@@ -29,7 +29,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-noto-sans-thai)", "system-ui", "sans-serif"],
+        sans: ["var(--font-anuphan)", "system-ui", "sans-serif"],
       },
     },
   },

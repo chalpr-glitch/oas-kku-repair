@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
-import { Noto_Sans_Thai, Sarabun } from "next/font/google";
+import { Anuphan, Sarabun } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 
-const notoSansThai = Noto_Sans_Thai({
+const anuphan = Anuphan({
   subsets: ["thai", "latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-noto-sans-thai",
+  variable: "--font-anuphan",
   display: "swap",
 });
 
@@ -29,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${notoSansThai.variable} ${sarabun.variable}`}>
+    <html lang="th" className={`${anuphan.variable} ${sarabun.variable}`}>
       <body className="font-sans min-h-screen bg-surface-50 text-stone-900">
         <AuthProvider>{children}</AuthProvider>
       </body>
