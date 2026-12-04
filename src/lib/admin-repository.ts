@@ -20,7 +20,7 @@ import type {
 
 const DEMO_USERS_KEY = "oas_repair_demo_users_v1";
 const DEMO_LOCATIONS_KEY = "oas_repair_demo_locations_v1";
-const DEMO_ASSETS_KEY = "oas_repair_demo_assets_v2";
+const DEMO_ASSETS_KEY = "oas_repair_demo_assets_v1";
 
 export async function adminUpdateUser(
   target: OasUser,
@@ -109,7 +109,7 @@ export async function adminUpdateLocation(
 
   const fb = getFirebaseClient();
   if (!fb) {
-    const all = await fetchLocations();
+    const all = await fetchLocations({ includeInactive: true });
     const next = all.map((l) => (l.id === target.id ? updated : l));
     if (typeof window !== "undefined") {
       window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));
@@ -179,7 +179,7 @@ export async function adminCreateLocation(input: {
 
   const fb = getFirebaseClient();
   if (!fb) {
-    const all = await fetchLocations();
+    const all = await fetchLocations({ includeInactive: true });
     const exists = all.some((l) => l.id === id);
     const next = exists
       ? all.map((l) => (l.id === id ? newLocation : l))
@@ -197,7 +197,7 @@ export async function adminCreateLocation(input: {
 export async function adminDeleteLocation(locationId: string): Promise<void> {
   const fb = getFirebaseClient();
   if (!fb) {
-    const all = await fetchLocations();
+    const all = await fetchLocations({ includeInactive: true });
     const next = all.filter((l) => l.id !== locationId);
     if (typeof window !== "undefined") {
       window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));

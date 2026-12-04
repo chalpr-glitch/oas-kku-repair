@@ -312,9 +312,36 @@ export async function POST(req: Request) {
       );
     }
 
-    const location = SEED_LOCATIONS.find(
-      (l) => l.id === body.locationId || l.roomCode === body.locationId
-    );
+    const db = getAdminDb();
+
+    let location: OasLocation | undefined;
+    if (db && body.locationId) {
+      const directSnap = await db
+        .collection("locations")
+        .doc(body.locationId)
+        .get();
+      if (directSnap.exists) {
+        location = {
+          id: directSnap.id,
+          ...(directSnap.data() as Omit<OasLocation, "id">),
+        };
+      } else {
+        const byCodeSnap = await db
+          .collection("locations")
+          .where("roomCode", "==", body.locationId)
+          .limit(1)
+          .get();
+        if (!byCodeSnap.empty) {
+          const d = byCodeSnap.docs[0];
+          location = { id: d.id, ...(d.data() as Omit<OasLocation, "id">) };
+        }
+      }
+    }
+    if (!location) {
+      location = SEED_LOCATIONS.find(
+        (l) => l.id === body.locationId || l.roomCode === body.locationId
+      );
+    }
     if (!location) {
       return NextResponse.json(
         { ok: false, error: "ไม่พบห้องหรือสถานที่ที่ระบุ" },
@@ -322,10 +349,22 @@ export async function POST(req: Request) {
       );
     }
 
-    // ถ้าอีเมลตรงกับบุคลากรในสำนักฯ ดึงข้อมูลสังกัดให้อัตโนมัติ
-    const matchedStaff = SEED_USERS.find(
-      (u) => u.email.toLowerCase() === reporterEmail
-    );
+    // ถ้าอีเมลตรงกับบุคลากรในสำนักฯ ดึงข้อมูลสังกัดให้อัตโนมัติ (เช็ค Firestore จริงก่อน)
+    let matchedStaff: OasUser | undefined;
+    if (db) {
+      const userSnap = await db.collection("users").doc(reporterEmail).get();
+      if (userSnap.exists) {
+        matchedStaff = {
+          id: userSnap.id,
+          ...(userSnap.data() as Omit<OasUser, "id">),
+        };
+      }
+    }
+    if (!matchedStaff) {
+      matchedStaff = SEED_USERS.find(
+        (u) => u.email.toLowerCase() === reporterEmail
+      );
+    }
     const requesterProfile: OasUser = matchedStaff
       ? { ...matchedStaff, fullName: reporterName || matchedStaff.fullName }
       : {
@@ -351,8 +390,6 @@ export async function POST(req: Request) {
           lineUserId: null,
           isActive: true,
         };
-
-    const db = getAdminDb();
 
     // กรณี Demo Mode (ยังไม่มี Firebase Service Account): คืนข้อมูลที่ตรวจสอบแล้วให้ Client บันทึกใน Demo Store
     if (!db) {

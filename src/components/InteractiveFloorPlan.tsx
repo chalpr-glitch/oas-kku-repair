@@ -279,7 +279,7 @@ export function InteractiveFloorPlan({
                 onChange={(e) => setZoneFilter(e.target.value)}
                 className="rounded-lg border border-surface-200 bg-white px-2.5 py-1.5 text-xs text-stone-700 focus:outline-none focus:ring-2 focus:ring-kku-500"
               >
-                <option value="all">ทุกโซน (26 จุด)</option>
+                <option value="all">ทุกโซน ({locations.length} จุด)</option>
                 <option value="meeting_room">ห้องประชุม / อบรม</option>
                 <option value="executive">สำนักงานผู้บริหาร</option>
                 <option value="office">ห้องปฏิบัติงาน</option>

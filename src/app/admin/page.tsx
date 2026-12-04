@@ -124,7 +124,7 @@ function AdminPageContent() {
     setLoading(true);
     Promise.all([
       fetchUsers(),
-      fetchLocations(),
+      fetchLocations({ includeInactive: true }),
       fetchAssets(),
       fetch("/api/notify-hub").then((r) => r.json()).catch(() => null),
     ])

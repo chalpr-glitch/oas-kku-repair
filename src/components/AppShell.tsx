@@ -131,7 +131,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     {
       href: "/qr-codes",
       label: "พิมพ์ป้าย QR หน้าห้อง",
-      desc: "สร้าง QR Code ประจำ 26 จุดบนชั้น 5",
+      desc: "สร้าง QR Code ประจำทุกห้อง/จุดบนชั้น 5",
       icon: QrCode,
     },
     ...(isAdmin

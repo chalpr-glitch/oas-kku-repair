@@ -91,7 +91,23 @@ function writeDemoAssets(items: AssetItem[]): void {
 export async function fetchAssets(): Promise<AssetItem[]> {
   const fb = getFirebaseClient();
   if (!fb) return readDemoAssets();
-  if (!fb.auth.currentUser) return SEED_ASSETS;
+  if (!fb.auth.currentUser) {
+    try {
+      const res = await fetch("/api/public-catalog", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          ok?: boolean;
+          assets?: AssetItem[];
+        };
+        if (data.ok && Array.isArray(data.assets) && data.assets.length > 0) {
+          return data.assets;
+        }
+      }
+    } catch {
+      // fallback to seed below
+    }
+    return SEED_ASSETS;
+  }
   try {
     const snap = await getDocs(collection(fb.db, "assets"));
     if (snap.empty) return SEED_ASSETS;

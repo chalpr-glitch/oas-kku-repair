@@ -37,6 +37,7 @@ const STORAGE_KEYS = {
   logs: "oas_repair_demo_logs_v1",
   seq: "oas_repair_demo_seq_v1",
   users: "oas_repair_demo_users_v1",
+  locations: "oas_repair_demo_locations_v1",
 };
 
 interface DemoStore {
@@ -88,6 +89,7 @@ export function resetDemoData(): void {
   window.localStorage.removeItem(STORAGE_KEYS.logs);
   window.localStorage.removeItem(STORAGE_KEYS.seq);
   window.localStorage.removeItem(STORAGE_KEYS.users);
+  window.localStorage.removeItem(STORAGE_KEYS.locations);
   window.localStorage.removeItem("oas_repair_demo_inventory_v1");
   window.localStorage.removeItem("oas_repair_demo_stock_tx_v1");
   window.localStorage.removeItem("oas_repair_demo_procurements_v1");
@@ -143,16 +145,47 @@ export async function fetchUserByEmail(email: string): Promise<OasUser | null> {
   return { id: snap.id, ...(snap.data() as Omit<OasUser, "id">) };
 }
 
-export async function fetchLocations(): Promise<OasLocation[]> {
+export async function fetchLocations(options?: {
+  includeInactive?: boolean;
+}): Promise<OasLocation[]> {
+  const includeInactive = options?.includeInactive ?? false;
   const fb = getFirebaseClient();
-  if (!fb || !fb.auth.currentUser) return SEED_LOCATIONS;
+  if (!fb) {
+    let list = SEED_LOCATIONS;
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem(STORAGE_KEYS.locations);
+      if (saved) list = JSON.parse(saved) as OasLocation[];
+    }
+    return includeInactive ? list : list.filter((loc) => loc.isActive !== false);
+  }
+
+  // ผู้ใช้ที่สแกน QR แบบไม่ Login: ดึงรายชื่อห้องล่าสุดจาก Public Catalog API (Firestore จริง)
+  if (!fb.auth.currentUser) {
+    try {
+      const res = await fetch("/api/public-catalog", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          ok?: boolean;
+          locations?: OasLocation[];
+        };
+        if (data.ok && Array.isArray(data.locations) && data.locations.length > 0) {
+          return data.locations;
+        }
+      }
+    } catch {
+      // fallback to seed below
+    }
+    return SEED_LOCATIONS.filter((loc) => loc.isActive !== false);
+  }
 
   try {
     const snap = await getDocs(collection(fb.db, "locations"));
     if (snap.empty) return SEED_LOCATIONS;
-    return snap.docs
-      .map((d) => ({ id: d.id, ...(d.data() as Omit<OasLocation, "id">) }))
-      .filter((loc) => loc.isActive);
+    const all = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<OasLocation, "id">),
+    }));
+    return includeInactive ? all : all.filter((loc) => loc.isActive !== false);
   } catch {
     return SEED_LOCATIONS;
   }

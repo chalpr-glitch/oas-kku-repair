@@ -58,7 +58,7 @@ export default function QrCodesPage() {
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-stone-900 flex items-center gap-2">
               <QrCode className="w-6 h-6 text-kku-600" />
-              สร้างและพิมพ์ป้าย QR Code แจ้งซ่อมประจำห้อง (26 จุด)
+              สร้างและพิมพ์ป้าย QR Code แจ้งซ่อมประจำห้อง ({locations.length} จุด)
             </h1>
             <p className="text-sm text-stone-600 mt-0.5">
               สแกนแล้วเข้าหน้าแจ้งซ่อมพร้อมเลือกห้องและระดับความเร่งด่วนให้อัตโนมัติ (/report?room=รหัสห้อง)
