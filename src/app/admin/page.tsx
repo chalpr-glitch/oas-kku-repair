@@ -64,9 +64,16 @@ export default function AdminPage() {
   // Integration health
   const [health, setHealth] = useState<{
     lineConfigured: boolean;
-    emailConfigured: boolean;
+    lineGroupConfigured: boolean;
     webhookConfigured: boolean;
+    gmailConfigured: boolean;
+    resendConfigured: boolean;
+    emailConfigured: boolean;
+    hubKeyConfigured: boolean;
   } | null>(null);
+  const [testEmail, setTestEmail] = useState("chalpr@kku.ac.th");
+  const [testSending, setTestSending] = useState(false);
+  const [testResult, setTestResult] = useState<string | null>(null);
 
   const isAdmin = isAdminUser(user);
 
@@ -75,19 +82,22 @@ export default function AdminPage() {
     Promise.all([
       fetchUsers(),
       fetchLocations(),
-      fetch("/api/notify").then((r) => r.json()).catch(() => null),
-      fetch("/api/line-webhook").then((r) => r.json()).catch(() => null),
+      fetch("/api/notify-hub").then((r) => r.json()).catch(() => null),
     ])
-      .then(([uList, lList, notifyInfo, webhookInfo]) => {
+      .then(([uList, lList, hubInfo]) => {
         setUsers(uList);
         setLocations(lList);
         setRoomNameEdits(
           Object.fromEntries(lList.map((l) => [l.id, l.name]))
         );
         setHealth({
-          lineConfigured: Boolean(notifyInfo?.lineConfigured),
-          emailConfigured: Boolean(notifyInfo?.emailConfigured),
-          webhookConfigured: Boolean(webhookInfo?.configured),
+          lineConfigured: Boolean(hubInfo?.lineConfigured),
+          lineGroupConfigured: Boolean(hubInfo?.lineGroupConfigured),
+          webhookConfigured: Boolean(hubInfo?.webhookConfigured),
+          gmailConfigured: Boolean(hubInfo?.gmailConfigured),
+          resendConfigured: Boolean(hubInfo?.resendConfigured),
+          emailConfigured: Boolean(hubInfo?.emailConfigured),
+          hubKeyConfigured: Boolean(hubInfo?.hubKeyConfigured),
         });
       })
       .finally(() => setLoading(false));
@@ -210,6 +220,49 @@ export default function AdminPage() {
     typeof window !== "undefined"
       ? `${window.location.origin}/api/line-webhook`
       : "https://oas-kku-repair.vercel.app/api/line-webhook";
+
+  const hubApiUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/api/notify-hub`
+      : "https://oas-kku-repair.vercel.app/api/notify-hub";
+
+  const handleTestSend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!testEmail.trim()) return;
+    setTestSending(true);
+    setTestResult(null);
+    try {
+      const res = await fetch("/api/notify-hub", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-oas-internal-test": "1",
+        },
+        body: JSON.stringify({
+          source: "portal",
+          title: "ทดสอบระบบแจ้งเตือนกลาง OAS KKU Notification Hub",
+          subtitle: "ข้อความทดสอบจากหน้า Admin Console",
+          recipientEmails: [testEmail.trim().toLowerCase()],
+          sendToDefaultLineGroup: true,
+          fields: [
+            { label: "ผู้ทดสอบ", value: user?.fullName || "Admin" },
+            { label: "สถานะ", value: "เชื่อมต่อ Notification Hub สำเร็จ" },
+          ],
+          actionUrl:
+            typeof window !== "undefined"
+              ? window.location.origin
+              : "https://oas-kku-repair.vercel.app",
+          actionLabel: "เปิดระบบ OAS KKU",
+        }),
+      });
+      const data = await res.json();
+      setTestResult(JSON.stringify(data.channels ?? data, null, 2));
+    } catch {
+      setTestResult("เกิดข้อผิดพลาดในการทดสอบส่งแจ้งเตือน");
+    } finally {
+      setTestSending(false);
+    }
+  };
 
   if (!isAdmin) {
     return (
@@ -503,11 +556,11 @@ export default function AdminPage() {
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-surface-200 p-5 space-y-5 shadow-sm">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
               <div className="rounded-xl border border-surface-200 p-4">
                 <p className="text-xs text-stone-500">LINE Messaging API</p>
                 <p
-                  className={`text-sm font-bold mt-1 ${
+                  className={`text-xs font-bold mt-1 ${
                     health?.lineConfigured
                       ? "text-emerald-700"
                       : "text-amber-700"
@@ -515,42 +568,93 @@ export default function AdminPage() {
                 >
                   {health?.lineConfigured
                     ? "เชื่อมต่อแล้ว ✓"
-                    : "รอใส่ LINE_CHANNEL_ACCESS_TOKEN"}
+                    : "รอ LINE_CHANNEL_ACCESS_TOKEN"}
                 </p>
               </div>
               <div className="rounded-xl border border-surface-200 p-4">
                 <p className="text-xs text-stone-500">LINE Auto-Link Webhook</p>
                 <p
-                  className={`text-sm font-bold mt-1 ${
+                  className={`text-xs font-bold mt-1 ${
                     health?.webhookConfigured
                       ? "text-emerald-700"
                       : "text-amber-700"
                   }`}
                 >
                   {health?.webhookConfigured
-                    ? "พร้อมรับข้อความผูก LINE ✓"
-                    : "รอใส่ LINE_CHANNEL_SECRET"}
+                    ? "พร้อมผูก LINE อัตโนมัติ ✓"
+                    : "รอ LINE_CHANNEL_SECRET"}
                 </p>
               </div>
               <div className="rounded-xl border border-surface-200 p-4">
-                <p className="text-xs text-stone-500">Email (Resend API)</p>
+                <p className="text-xs text-stone-500">
+                  Email (Gmail SMTP / Resend)
+                </p>
                 <p
-                  className={`text-sm font-bold mt-1 ${
+                  className={`text-xs font-bold mt-1 ${
                     health?.emailConfigured
                       ? "text-emerald-700"
                       : "text-amber-700"
                   }`}
                 >
-                  {health?.emailConfigured
-                    ? "เชื่อมต่อแล้ว ✓"
-                    : "รอใส่ RESEND_API_KEY"}
+                  {health?.gmailConfigured
+                    ? "Gmail SMTP พร้อมใช้ ✓"
+                    : health?.resendConfigured
+                    ? "Resend API พร้อมใช้ ✓"
+                    : "รอ GMAIL_USER / RESEND_API_KEY"}
+                </p>
+              </div>
+              <div className="rounded-xl border border-surface-200 p-4">
+                <p className="text-xs text-stone-500">Hub API Key (ระบบอื่น)</p>
+                <p
+                  className={`text-xs font-bold mt-1 ${
+                    health?.hubKeyConfigured
+                      ? "text-emerald-700"
+                      : "text-stone-600"
+                  }`}
+                >
+                  {health?.hubKeyConfigured
+                    ? "ตั้งค่ายืนยันสิทธิ์แล้ว ✓"
+                    : "ยังไม่ได้ตั้ง OAS_NOTIFY_HUB_KEY"}
                 </p>
               </div>
             </div>
 
+            {/* Test Send Form */}
+            <form
+              onSubmit={handleTestSend}
+              className="rounded-xl border border-surface-200 bg-surface-50 p-4 space-y-3"
+            >
+              <p className="text-xs font-bold text-stone-900">
+                ทดสอบยิงแจ้งเตือนจริง (LINE Flex Message + Email)
+              </p>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="email"
+                  required
+                  value={testEmail}
+                  onChange={(e) => setTestEmail(e.target.value)}
+                  placeholder="อีเมลผู้รับทดสอบ เช่น chalpr@kku.ac.th"
+                  className="flex-1 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={testSending}
+                  className="rounded-full bg-kku-600 text-white px-5 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60"
+                >
+                  {testSending ? "กำลังส่ง..." : "ส่งทดสอบทันที"}
+                </button>
+              </div>
+              {testResult && (
+                <pre className="rounded-xl bg-stone-900 text-emerald-300 p-3 text-[11px] overflow-x-auto">
+                  {testResult}
+                </pre>
+              )}
+            </form>
+
+            {/* LINE Webhook URL */}
             <div className="rounded-xl bg-kku-50 border border-kku-200 p-4 space-y-2">
               <p className="text-xs font-bold text-kku-900">
-                LINE Webhook URL (นำไปวางใน LINE Developers Console → Messaging API → Webhook URL):
+                1. LINE Webhook URL (วางใน LINE Developers Console → Messaging API):
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 rounded-lg bg-white border border-kku-200 px-3 py-2 text-xs font-mono text-stone-800 truncate">
@@ -560,7 +664,7 @@ export default function AdminPage() {
                   type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(webhookUrl);
-                    showToast("คัดลอก Webhook URL แล้ว");
+                    showToast("คัดลอก LINE Webhook URL แล้ว");
                   }}
                   className="inline-flex items-center gap-1 rounded-lg bg-kku-600 text-white px-3 py-2 text-xs font-semibold hover:bg-kku-700"
                 >
@@ -569,8 +673,46 @@ export default function AdminPage() {
                 </button>
               </div>
               <p className="text-[11px] text-kku-800">
-                เมื่อตั้งค่าเรียบร้อย บุคลากรแค่แอด LINE OA แล้วพิมพ์อีเมล <code>@kku.ac.th</code> ของตัวเอง ระบบจะผูก <code>lineUserId</code> ให้โดยอัตโนมัติ หรือพิมพ์ <code>id</code> ในกลุ่ม LINE เพื่อดึง Group ID ครับ
+                บุคลากรแอด LINE OA แล้วพิมพ์อีเมล <code>@kku.ac.th</code> เพื่อผูกบัญชีอัตโนมัติ หรือพิมพ์ <code>id</code> ในกลุ่ม LINE เพื่อดึง Group ID
               </p>
+            </div>
+
+            {/* Central Notification Hub API for other OAS systems */}
+            <div className="rounded-xl bg-surface-50 border border-surface-200 p-4 space-y-2">
+              <p className="text-xs font-bold text-stone-900">
+                2. Central Notification Hub Endpoint (สำหรับระบบขออนุมัติอบรม / ยืม-คืนอุปกรณ์ เรียกใช้ร่วมกัน):
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 rounded-lg bg-white border border-surface-200 px-3 py-2 text-xs font-mono text-stone-800 truncate">
+                  POST {hubApiUrl}
+                </code>
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(hubApiUrl);
+                    showToast("คัดลอก Hub API URL แล้ว");
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-stone-900 text-white px-3 py-2 text-xs font-semibold hover:bg-stone-800"
+                >
+                  <Copy className="w-3.5 h-3.5" />
+                  คัดลอก
+                </button>
+              </div>
+              <pre className="rounded-xl bg-stone-900 text-stone-100 p-3 text-[11px] overflow-x-auto">
+{`fetch("${hubApiUrl}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    "x-oas-hub-key": process.env.OAS_NOTIFY_HUB_KEY
+  },
+  body: JSON.stringify({
+    source: "training", // หรือ "borrow" | "repair"
+    title: "คำขออนุมัติฝึกอบรมใหม่",
+    recipientEmails: ["praysu@kku.ac.th"],
+    actionUrl: "https://oaskkuapprove.vercel.app"
+  })
+})`}
+              </pre>
             </div>
           </div>
         )}

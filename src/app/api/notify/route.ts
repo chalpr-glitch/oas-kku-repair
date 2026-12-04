@@ -4,6 +4,12 @@ import {
   PRIORITY_META,
   STATUS_META,
 } from "@/lib/constants";
+import {
+  getNotificationHubHealth,
+  lookupUserLineIdByEmail,
+  pushLineFlex,
+  sendEmailMessage,
+} from "@/lib/notification-service";
 import type { NotifyEventPayload } from "@/types/repair";
 
 const EVENT_TITLES: Record<NotifyEventPayload["event"], string> = {
@@ -270,8 +276,7 @@ function buildLineFlexMessage(payload: NotifyEventPayload, appUrl: string) {
 export async function GET() {
   return NextResponse.json({
     service: "OAS KKU Repair Notification Webhook",
-    lineConfigured: Boolean(process.env.LINE_CHANNEL_ACCESS_TOKEN),
-    emailConfigured: Boolean(process.env.RESEND_API_KEY),
+    ...getNotificationHubHealth(),
   });
 }
 
@@ -285,48 +290,14 @@ export async function POST(req: Request) {
       );
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3001";
-    const lineToken = process.env.LINE_CHANNEL_ACCESS_TOKEN;
+    const appUrl =
+      process.env.NEXT_PUBLIC_APP_URL || "https://oas-kku-repair.vercel.app";
     const defaultLineGroup = process.env.LINE_DEFAULT_GROUP_ID;
-    const resendKey = process.env.RESEND_API_KEY;
-    const fromEmail =
-      process.env.NOTIFY_FROM_EMAIL || "noreply@oas-repair.kku.ac.th";
 
     const flexMessage = buildLineFlexMessage(payload, appUrl);
 
-    // 1. LINE Messaging API Push
-    const targetLineId =
-      payload.event === "ticket_created"
-        ? payload.ticket?.assignee?.lineUserId || defaultLineGroup
-        : defaultLineGroup || payload.ticket?.assignee?.lineUserId;
-
-    let lineResult: Record<string, unknown> = {
-      status: "simulated",
-      reason: !lineToken
-        ? "LINE_CHANNEL_ACCESS_TOKEN not set"
-        : "No LINE recipient ID configured",
-    };
-
-    if (lineToken && targetLineId) {
-      const lineRes = await fetch("https://api.line.me/v2/bot/message/push", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${lineToken}`,
-        },
-        body: JSON.stringify({
-          to: targetLineId,
-          messages: [flexMessage],
-        }),
-      });
-      lineResult = {
-        status: lineRes.ok ? "sent" : "failed",
-        httpStatus: lineRes.status,
-      };
-    }
-
-    // 2. Email Notification (Resend API)
-    const emailRecipient =
+    // 1. ค้นหา LINE User ID อัตโนมัติจาก Firestore (หากบน ticket ยังไม่ได้เก็บ lineUserId)
+    const primaryRecipientEmail =
       payload.event === "low_stock_alert"
         ? "cprako@kku.ac.th"
         : payload.event === "pr_created"
@@ -335,60 +306,52 @@ export async function POST(req: Request) {
         ? payload.ticket?.assignee?.email || payload.ticket?.requester.email
         : payload.ticket?.requester.email || payload.procurement?.createdBy;
 
-    let emailResult: Record<string, unknown> = {
-      status: "simulated",
-      to: emailRecipient,
-      reason: "RESEND_API_KEY not set",
-    };
+    const lookedUpLineId = primaryRecipientEmail
+      ? await lookupUserLineIdByEmail(primaryRecipientEmail)
+      : null;
 
-    if (resendKey && emailRecipient) {
-      const refCode =
-        payload.ticket?.ticketNo ||
-        payload.procurement?.prNo ||
-        payload.inventoryItem?.sku ||
-        "OAS";
-      const subject = `[${refCode}] ${EVENT_TITLES[payload.event]}`;
-      const targetUrl = payload.ticket
-        ? `${appUrl.replace(/\/$/, "")}/tickets/${payload.ticket.id}`
-        : payload.procurement
-        ? `${appUrl.replace(/\/$/, "")}/procurements`
-        : `${appUrl.replace(/\/$/, "")}/inventory`;
+    const targetLineId =
+      payload.ticket?.assignee?.lineUserId ||
+      lookedUpLineId ||
+      defaultLineGroup ||
+      "";
 
-      const html = `
-        <div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
-          <h2 style="color:#A73B24;margin-bottom:4px">${EVENT_TITLES[payload.event]}</h2>
-          <p><strong>รหัสอ้างอิง:</strong> ${refCode}</p>
-          ${payload.ticket ? `<p><strong>หัวข้อ:</strong> ${payload.ticket.title}</p><p><strong>สถานที่:</strong> ห้อง ${payload.ticket.location.roomCode} ${payload.ticket.location.name}</p>` : ""}
-          ${payload.procurement ? `<p><strong>เรื่อง:</strong> ${payload.procurement.subject}</p><p><strong>วงเงินประมาณการ:</strong> ${payload.procurement.totalAmount.toLocaleString()} บาท</p>` : ""}
-          ${payload.inventoryItem ? `<p><strong>รายการพัสดุ:</strong> ${payload.inventoryItem.name} (คงเหลือ ${payload.inventoryItem.qtyOnHand} ${payload.inventoryItem.unit})</p>` : ""}
-          ${payload.note ? `<p><strong>หมายเหตุ:</strong> ${payload.note}</p>` : ""}
-          <p style="margin-top:16px">
-            <a href="${targetUrl}" style="background:#A73B24;color:#fff;padding:10px 16px;text-decoration:none;border-radius:6px">
-              เปิดดูในระบบ OAS KKU Repair
-            </a>
-          </p>
-        </div>
-      `;
+    const lineResult = await pushLineFlex(targetLineId, flexMessage);
 
-      const mailRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${resendKey}`,
-        },
-        body: JSON.stringify({
-          from: fromEmail,
-          to: [emailRecipient],
-          subject,
-          html,
-        }),
-      });
-      emailResult = {
-        status: mailRes.ok ? "sent" : "failed",
-        to: emailRecipient,
-        httpStatus: mailRes.status,
-      };
-    }
+    // 2. ส่ง Email (รองรับทั้ง Gmail SMTP และ Resend API อัตโนมัติ)
+    const refCode =
+      payload.ticket?.ticketNo ||
+      payload.procurement?.prNo ||
+      payload.inventoryItem?.sku ||
+      "OAS";
+    const subject = `[${refCode}] ${EVENT_TITLES[payload.event]}`;
+    const targetUrl = payload.ticket
+      ? `${appUrl.replace(/\/$/, "")}/tickets/${payload.ticket.id}`
+      : payload.procurement
+      ? `${appUrl.replace(/\/$/, "")}/procurements`
+      : `${appUrl.replace(/\/$/, "")}/inventory`;
+
+    const html = `
+      <div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
+        <h2 style="color:#246B45;margin-bottom:4px">${EVENT_TITLES[payload.event]}</h2>
+        <p><strong>รหัสอ้างอิง:</strong> ${refCode}</p>
+        ${payload.ticket ? `<p><strong>หัวข้อ:</strong> ${payload.ticket.title}</p><p><strong>สถานที่:</strong> ห้อง ${payload.ticket.location.roomCode} ${payload.ticket.location.name}</p>` : ""}
+        ${payload.procurement ? `<p><strong>เรื่อง:</strong> ${payload.procurement.subject}</p><p><strong>วงเงินประมาณการ:</strong> ${payload.procurement.totalAmount.toLocaleString()} บาท</p>` : ""}
+        ${payload.inventoryItem ? `<p><strong>รายการพัสดุ:</strong> ${payload.inventoryItem.name} (คงเหลือ ${payload.inventoryItem.qtyOnHand} ${payload.inventoryItem.unit})</p>` : ""}
+        ${payload.note ? `<p><strong>หมายเหตุ:</strong> ${payload.note}</p>` : ""}
+        <p style="margin-top:16px">
+          <a href="${targetUrl}" style="background:#246B45;color:#fff;padding:10px 18px;text-decoration:none;border-radius:999px;font-weight:bold">
+            เปิดดูในระบบ OAS KKU Repair
+          </a>
+        </p>
+      </div>
+    `;
+
+    const emailResult = await sendEmailMessage({
+      to: primaryRecipientEmail ? [primaryRecipientEmail] : [],
+      subject,
+      html,
+    });
 
     return NextResponse.json({
       ok: true,
