@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   BellRing,
@@ -54,10 +55,14 @@ const ALL_ROLES: Array<{ id: UserRole; label: string }> = [
   { id: "admin", label: "Admin" },
 ];
 
-export default function AdminPage() {
+function AdminPageContent() {
+  const searchParams = useSearchParams();
+  const initialTab = searchParams.get("tab");
   const { user } = useAuth();
   const [tab, setTab] = useState<"users" | "locations" | "integrations">(
-    "users"
+    initialTab === "locations" || initialTab === "integrations"
+      ? initialTab
+      : "users"
   );
   const [users, setUsers] = useState<OasUser[]>([]);
   const [locations, setLocations] = useState<OasLocation[]>([]);
@@ -156,6 +161,16 @@ export default function AdminPage() {
   useEffect(() => {
     loadAll();
   }, []);
+
+  useEffect(() => {
+    if (
+      initialTab === "users" ||
+      initialTab === "locations" ||
+      initialTab === "integrations"
+    ) {
+      setTab(initialTab);
+    }
+  }, [initialTab]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -1150,5 +1165,21 @@ export default function AdminPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
+            กำลังโหลดหน้าจัดการระบบ...
+          </div>
+        </AppShell>
+      }
+    >
+      <AdminPageContent />
+    </Suspense>
   );
 }

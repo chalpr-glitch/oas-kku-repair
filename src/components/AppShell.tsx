@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  Building2,
   CalendarClock,
   ChevronDown,
   Cpu,
   Home,
+  LayoutGrid,
   LogOut,
   Map,
   MapPin,
@@ -41,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [opsOpen, setOpsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const mobileDropdownRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!loading && !user) {
@@ -54,10 +57,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(e.target as Node)
-      ) {
+      const target = e.target as Node;
+      const insideDesktop = dropdownRef.current?.contains(target) ?? false;
+      const insideMobile = mobileDropdownRef.current?.contains(target) ?? false;
+      if (!insideDesktop && !insideMobile) {
         setOpsOpen(false);
       }
     };
@@ -78,9 +81,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isTech = isTechnicianUser(user);
   const isStock = isStockManagerUser(user);
+  const isAdmin = isAdminUser(user);
   const isApprover =
     isApprover1User(user) || isProcurementUser(user) || isFinanceUser(user);
-  const isStaffOps = isTech || isStock || isApprover;
+  const isStaffOps = isTech || isStock || isApprover || isAdmin;
   const roleLabels = getRoleLabels(user);
 
   const primaryNav = [
@@ -130,21 +134,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       desc: "สร้าง QR Code ประจำ 26 จุดบนชั้น 5",
       icon: QrCode,
     },
-    ...(isAdminUser(user)
+    ...(isAdmin
       ? [
           {
-            href: "/admin",
+            href: "/admin?tab=locations",
+            label: "จัดการห้อง / สถานที่",
+            desc: "เพิ่ม-แก้ไขชื่อห้อง โซน ชั้น & ซิงค์ครุภัณฑ์",
+            icon: Building2,
+          },
+          {
+            href: "/admin?tab=users",
             label: "จัดการระบบ (Admin)",
-            desc: "จัดการบุคลากร, ชื่อห้อง & สถานะ LINE/Email",
+            desc: "จัดการบุคลากร สิทธิ์ใช้งาน & LINE/Email",
             icon: Shield,
           },
         ]
       : []),
   ];
 
-  const isOpsRouteActive = opsMenuItems.some((item) =>
-    pathname.startsWith(item.href)
-  );
+  const isOpsRouteActive = opsMenuItems.some((item) => {
+    const baseHref = item.href.split("?")[0];
+    return pathname.startsWith(baseHref);
+  });
 
   const handleResetDemo = () => {
     if (window.confirm("รีเซ็ตข้อมูลทดสอบทั้งหมดกลับเป็นค่าเริ่มต้น?")) {
@@ -304,6 +315,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Right Circular Action Buttons */}
           <div className="flex items-center gap-2">
+            {/* Mobile Ops Menu Button */}
+            {isStaffOps && (
+              <div className="relative md:hidden" ref={mobileDropdownRef}>
+                <button
+                  type="button"
+                  onClick={() => setOpsOpen((v) => !v)}
+                  aria-label="เมนูงานจัดการ"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
+                    isOpsRouteActive || opsOpen
+                      ? "bg-kku-600 text-white"
+                      : "bg-kku-50 text-kku-700"
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+                {opsOpen && (
+                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-surface-200 shadow-xl p-2 z-50 space-y-0.5 max-h-[75vh] overflow-y-auto">
+                    {opsMenuItems.map((item) => {
+                      const Icon = item.icon;
+                      const baseHref = item.href.split("?")[0];
+                      const active = pathname === baseHref;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setOpsOpen(false)}
+                          className={`flex items-start gap-3 rounded-xl px-3 py-2.5 transition-colors ${
+                            active
+                              ? "bg-kku-50 text-kku-800"
+                              : "hover:bg-surface-50 text-stone-800"
+                          }`}
+                        >
+                          <Icon
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              active ? "text-kku-600" : "text-stone-500"
+                            }`}
+                          />
+                          <div>
+                            <p className="text-xs font-semibold leading-tight">
+                              {item.label}
+                            </p>
+                            <p className="text-[11px] text-stone-500 mt-0.5">
+                              {item.desc}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
             <NotificationBell />
             <Link
               href="/profile"
