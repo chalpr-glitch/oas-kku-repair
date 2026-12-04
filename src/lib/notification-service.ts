@@ -239,24 +239,39 @@ export async function sendEmailMessage(params: {
     };
   }
 
-  // 1. Gmail SMTP (App Password via nodemailer)
-  const gmailUser = process.env.GMAIL_USER?.trim();
-  const gmailPass = process.env.GMAIL_APP_PASSWORD?.trim();
-  if (gmailUser && gmailPass) {
+  // 1. SMTP (รองรับทั้ง SMTP_HOST/SMTP_USER/SMTP_PASS และ GMAIL_USER/GMAIL_APP_PASSWORD)
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpPort = Number(process.env.SMTP_PORT || "587");
+  const smtpUser = (process.env.SMTP_USER || process.env.GMAIL_USER)?.trim();
+  const smtpPass = (
+    process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD
+  )?.trim();
+  const smtpFrom =
+    process.env.SMTP_FROM?.trim() ||
+    (smtpUser ? `"OAS KKU System" <${smtpUser}>` : "");
+
+  if (smtpUser && smtpPass) {
     try {
-      const transporter = nodemailer.createTransport({
-        service: "gmail",
-        auth: { user: gmailUser, pass: gmailPass },
-      });
+      const transporter = smtpHost
+        ? nodemailer.createTransport({
+            host: smtpHost,
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: { user: smtpUser, pass: smtpPass },
+          })
+        : nodemailer.createTransport({
+            service: "gmail",
+            auth: { user: smtpUser, pass: smtpPass },
+          });
       await transporter.sendMail({
-        from: `"OAS KKU System" <${gmailUser}>`,
+        from: smtpFrom,
         to: recipients.join(", "),
         subject: params.subject,
         html: params.html,
       });
       return { provider: "gmail_smtp", status: "sent", to: recipients };
     } catch (err) {
-      console.error("Gmail SMTP send error:", err);
+      console.error("SMTP send error:", err);
       return {
         provider: "gmail_smtp",
         status: "failed",
@@ -269,7 +284,9 @@ export async function sendEmailMessage(params: {
   // 2. Resend API
   const resendKey = process.env.RESEND_API_KEY?.trim();
   const fromEmail =
-    process.env.NOTIFY_FROM_EMAIL || "noreply@oas-repair.kku.ac.th";
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    process.env.NOTIFY_FROM_EMAIL?.trim() ||
+    "noreply@oas-repair.kku.ac.th";
   if (resendKey) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -301,20 +318,19 @@ export async function sendEmailMessage(params: {
 }
 
 export function getNotificationHubHealth() {
+  const smtpReady = Boolean(
+    (process.env.SMTP_USER && process.env.SMTP_PASS) ||
+      (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD)
+  );
   return {
     lineConfigured: Boolean(process.env.LINE_CHANNEL_ACCESS_TOKEN),
     lineGroupConfigured: Boolean(process.env.LINE_DEFAULT_GROUP_ID),
     webhookConfigured: Boolean(
       process.env.LINE_CHANNEL_ACCESS_TOKEN && process.env.LINE_CHANNEL_SECRET
     ),
-    gmailConfigured: Boolean(
-      process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD
-    ),
+    gmailConfigured: smtpReady,
     resendConfigured: Boolean(process.env.RESEND_API_KEY),
-    emailConfigured: Boolean(
-      (process.env.GMAIL_USER && process.env.GMAIL_APP_PASSWORD) ||
-        process.env.RESEND_API_KEY
-    ),
+    emailConfigured: Boolean(smtpReady || process.env.RESEND_API_KEY),
     hubKeyConfigured: Boolean(process.env.OAS_NOTIFY_HUB_KEY),
   };
 }
