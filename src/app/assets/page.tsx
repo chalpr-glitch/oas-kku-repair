@@ -1,0 +1,479 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ChevronRight,
+  Cpu,
+  Download,
+  MapPin,
+  Plus,
+  Search,
+  Wrench,
+} from "lucide-react";
+import { AppShell } from "@/components/AppShell";
+import { useAuth } from "@/context/AuthContext";
+import { isStockManagerUser, isTechnicianUser } from "@/lib/constants";
+import { fetchLocations, fetchTickets } from "@/lib/repository";
+import {
+  ASSET_STATUS_META,
+  ASSET_TYPE_META,
+  createAssetItem,
+  exportAssetsCsv,
+  fetchAssets,
+} from "@/lib/assets-repository";
+import type {
+  AssetItem,
+  AssetType,
+  OasLocation,
+  RepairTicket,
+} from "@/types/repair";
+
+export default function AssetsRegistryPage() {
+  const { user } = useAuth();
+  const [assets, setAssets] = useState<AssetItem[]>([]);
+  const [tickets, setTickets] = useState<RepairTicket[]>([]);
+  const [locations, setLocations] = useState<OasLocation[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [search, setSearch] = useState("");
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [showAdd, setShowAdd] = useState(false);
+
+  // Add asset form states
+  const [assetCode, setAssetCode] = useState("");
+  const [name, setName] = useState("");
+  const [assetType, setAssetType] = useState<AssetType>("ac");
+  const [brandModel, setBrandModel] = useState("");
+  const [serialNo, setSerialNo] = useState("");
+  const [locationId, setLocationId] = useState("019");
+  const [purchaseYear, setPurchaseYear] = useState("2568");
+  const [warrantyUntil, setWarrantyUntil] = useState("");
+  const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const canManage = isTechnicianUser(user) || isStockManagerUser(user);
+
+  const loadAll = () => {
+    setLoading(true);
+    Promise.all([fetchAssets(), fetchTickets(), fetchLocations()])
+      .then(([ast, tks, locs]) => {
+        setAssets(ast);
+        setTickets(tks);
+        setLocations(locs);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadAll();
+  }, []);
+
+  const repairCountByAsset = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const t of tickets) {
+      if (t.asset?.id) {
+        map[t.asset.id] = (map[t.asset.id] || 0) + 1;
+      }
+    }
+    return map;
+  }, [tickets]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return assets.filter((a) => {
+      if (typeFilter !== "all" && a.assetType !== typeFilter) return false;
+      if (!q) return true;
+      return (
+        a.assetCode.toLowerCase().includes(q) ||
+        a.name.toLowerCase().includes(q) ||
+        a.brandModel.toLowerCase().includes(q) ||
+        a.roomLabel.toLowerCase().includes(q) ||
+        a.serialNo.toLowerCase().includes(q)
+      );
+    });
+  }, [assets, search, typeFilter]);
+
+  const stats = useMemo(() => {
+    return {
+      total: assets.length,
+      ac: assets.filter((a) => a.assetType === "ac").length,
+      it: assets.filter(
+        (a) => a.assetType === "computer" || a.assetType === "printer"
+      ).length,
+      underRepair: assets.filter((a) => a.status === "under_repair").length,
+    };
+  }, [assets]);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const loc = locations.find((l) => l.id === locationId);
+    if (!loc || !assetCode.trim() || !name.trim()) return;
+    setSaving(true);
+    try {
+      await createAssetItem({
+        assetCode,
+        name,
+        assetType,
+        brandModel,
+        serialNo,
+        location: loc,
+        purchaseYear,
+        warrantyUntil,
+        notes,
+      });
+      setAssetCode("");
+      setName("");
+      setBrandModel("");
+      setSerialNo("");
+      setNotes("");
+      setShowAdd(false);
+      loadAll();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <AppShell>
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 flex items-center gap-2">
+              <Cpu className="w-6 h-6 text-kku-600" />
+              ทะเบียนครุภัณฑ์ &amp; ประวัติซ่อมรายเครื่อง
+            </h1>
+            <p className="text-sm text-stone-600 mt-0.5">
+              บันทึกหมายเลขครุภัณฑ์ มข. (แอร์, ปริ้นเตอร์, คอมพิวเตอร์, โสตฯ) พร้อมประวัติการซ่อมและค่าซ่อมสะสมรายเครื่อง
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => exportAssetsCsv(assets)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+            >
+              <Download className="w-4 h-4" />
+              Export CSV
+            </button>
+            {canManage && (
+              <button
+                type="button"
+                onClick={() => setShowAdd((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700 shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                เพิ่มครุภัณฑ์ใหม่
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* KPI Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-white rounded-xl border border-surface-200 p-4">
+            <p className="text-xs text-stone-500 font-medium">ครุภัณฑ์ทั้งหมด</p>
+            <p className="text-2xl font-bold text-stone-900 mt-1">
+              {stats.total}
+            </p>
+          </div>
+          <div className="bg-white rounded-xl border border-surface-200 p-4">
+            <p className="text-xs text-cyan-700 font-medium">เครื่องปรับอากาศ</p>
+            <p className="text-2xl font-bold text-cyan-700 mt-1">{stats.ac}</p>
+          </div>
+          <div className="bg-white rounded-xl border border-surface-200 p-4">
+            <p className="text-xs text-sky-700 font-medium">
+              คอมพิวเตอร์ / ปริ้นเตอร์
+            </p>
+            <p className="text-2xl font-bold text-sky-700 mt-1">{stats.it}</p>
+          </div>
+          <div className="bg-white rounded-xl border border-surface-200 p-4">
+            <p className="text-xs text-amber-700 font-medium">
+              กำลังส่งซ่อม / ชำรุด
+            </p>
+            <p className="text-2xl font-bold text-amber-600 mt-1">
+              {stats.underRepair}
+            </p>
+          </div>
+        </div>
+
+        {/* Add Asset Form */}
+        {showAdd && canManage && (
+          <form
+            onSubmit={handleCreate}
+            className="bg-white rounded-2xl border border-kku-200 p-5 space-y-4 shadow-sm"
+          >
+            <h2 className="text-base font-bold text-stone-900">
+              ลงทะเบียนครุภัณฑ์ใหม่
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  หมายเลขครุภัณฑ์ มข. *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={assetCode}
+                  onChange={(e) => setAssetCode(e.target.value)}
+                  placeholder="เช่น 7440-001-0021/68"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ชื่ออุปกรณ์ / ตำแหน่งติดตั้ง *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="เช่น เครื่องปรับอากาศแบบแขวน 36,000 BTU ตัวที่ 1"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ประเภทครุภัณฑ์
+                </label>
+                <select
+                  value={assetType}
+                  onChange={(e) => setAssetType(e.target.value as AssetType)}
+                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {(Object.keys(ASSET_TYPE_META) as AssetType[]).map((t) => (
+                    <option key={t} value={t}>
+                      {ASSET_TYPE_META[t].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ยี่ห้อ / รุ่น
+                </label>
+                <input
+                  type="text"
+                  value={brandModel}
+                  onChange={(e) => setBrandModel(e.target.value)}
+                  placeholder="เช่น Daikin Inverter / HP M428fdn"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Serial Number
+                </label>
+                <input
+                  type="text"
+                  value={serialNo}
+                  onChange={(e) => setSerialNo(e.target.value)}
+                  placeholder="S/N ประจำเครื่อง"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ห้องที่ติดตั้ง
+                </label>
+                <select
+                  value={locationId}
+                  onChange={(e) => setLocationId(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {locations.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      ห้อง {l.roomCode} — {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ปี พ.ศ. ที่จัดซื้อ
+                </label>
+                <input
+                  type="text"
+                  value={purchaseYear}
+                  onChange={(e) => setPurchaseYear(e.target.value)}
+                  placeholder="2568"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  วันหมดประกัน (ถ้ามี)
+                </label>
+                <input
+                  type="text"
+                  value={warrantyUntil}
+                  onChange={(e) => setWarrantyUntil(e.target.value)}
+                  placeholder="เช่น 2571-09-30"
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  หมายเหตุ
+                </label>
+                <input
+                  type="text"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="เช่น IP เครื่องพิมพ์, รหัสห้อง, รอบบำรุงรักษา..."
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAdd(false)}
+                className="rounded-lg border border-surface-200 px-4 py-2 text-xs font-medium text-stone-600"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rounded-lg bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700"
+              >
+                {saving ? "กำลังบันทึก..." : "บันทึกทะเบียนครุภัณฑ์"}
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Filter & Search */}
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-surface-200 overflow-x-auto">
+            {(
+              [
+                { id: "all", label: "ทั้งหมด" },
+                { id: "ac", label: "แอร์" },
+                { id: "computer", label: "คอมพิวเตอร์" },
+                { id: "printer", label: "ปริ้นเตอร์" },
+                { id: "av_equipment", label: "โสตฯ" },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setTypeFilter(t.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                  typeFilter === t.id
+                    ? "bg-kku-600 text-white"
+                    : "text-stone-600 hover:bg-surface-100"
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative sm:w-80">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหาหมายเลขครุภัณฑ์, รุ่น, ห้อง..."
+              className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
+            />
+          </div>
+        </div>
+
+        {/* Asset List */}
+        {loading ? (
+          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
+            กำลังโหลดทะเบียนครุภัณฑ์...
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
+            ไม่พบครุภัณฑ์ที่ตรงกับเงื่อนไขการค้นหา
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {filtered.map((asset) => {
+              const typeMeta = ASSET_TYPE_META[asset.assetType];
+              const statusMeta = ASSET_STATUS_META[asset.status];
+              const repairCount = repairCountByAsset[asset.id] || 0;
+
+              return (
+                <div
+                  key={asset.id}
+                  className="bg-white rounded-2xl border border-surface-200 p-4 hover:border-kku-300 transition-all flex flex-col justify-between gap-3 shadow-sm"
+                >
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2 py-0.5 rounded">
+                        {asset.assetCode}
+                      </span>
+                      <span
+                        className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${statusMeta.badgeClass}`}
+                      >
+                        {statusMeta.label}
+                      </span>
+                    </div>
+
+                    <div>
+                      <Link
+                        href={`/assets/${asset.id}`}
+                        className="font-bold text-stone-900 hover:text-kku-700 text-sm leading-snug"
+                      >
+                        {asset.name}
+                      </Link>
+                      <p className="text-xs text-stone-500 mt-0.5">
+                        {asset.brandModel}
+                        {asset.serialNo && ` • S/N: ${asset.serialNo}`}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
+                      <span className="inline-flex items-center gap-1 font-medium text-stone-800">
+                        <MapPin className="w-3.5 h-3.5 text-kku-600" />
+                        {asset.roomLabel}
+                      </span>
+                      <span
+                        className={`rounded px-2 py-0.5 border text-[10px] font-medium ${typeMeta.badgeClass}`}
+                      >
+                        {typeMeta.label}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-surface-100 flex items-center justify-between gap-2">
+                    <span className="text-xs text-stone-500">
+                      ประวัติแจ้งซ่อม:{" "}
+                      <strong className="text-stone-900">
+                        {repairCount} ครั้ง
+                      </strong>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        href={`/report?room=${asset.locationId}&asset=${asset.id}`}
+                        className="inline-flex items-center gap-1 rounded-lg bg-kku-50 border border-kku-200 text-kku-700 px-2.5 py-1.5 text-xs font-semibold hover:bg-kku-100"
+                      >
+                        <Wrench className="w-3.5 h-3.5" />
+                        แจ้งซ่อม
+                      </Link>
+                      <Link
+                        href={`/assets/${asset.id}`}
+                        className="inline-flex items-center gap-0.5 rounded-lg border border-surface-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+                      >
+                        ประวัติเครื่อง
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </AppShell>
+  );
+}

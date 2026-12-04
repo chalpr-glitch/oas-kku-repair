@@ -1,0 +1,362 @@
+import fs from "node:fs";
+import path from "node:path";
+import { NextResponse } from "next/server";
+import admin from "firebase-admin";
+import rawLocations from "../../../../seed-locations.json";
+import rawUsers from "../../../../seed-users.json";
+import {
+  formatTicketNo,
+  getCurrentThaiYearKey,
+  resolveAutoAssignee,
+} from "@/lib/constants";
+import type {
+  OasLocation,
+  OasUser,
+  RepairCategory,
+  RepairTicket,
+  TicketAssetSnapshot,
+  TicketPriority,
+} from "@/types/repair";
+
+const SEED_LOCATIONS = rawLocations as OasLocation[];
+const SEED_USERS = rawUsers as OasUser[];
+const VALID_CATEGORIES: RepairCategory[] = [
+  "it_computer",
+  "electrical",
+  "ac",
+  "sanitary",
+  "other",
+];
+
+// Simple in-memory rate limit (max 10 requests per 10 minutes per IP)
+const rateMap = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_MAX = 10;
+const RATE_LIMIT_WINDOW_MS = 10 * 60 * 1000;
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = rateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    rateMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= RATE_LIMIT_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
+function getAdminDb(): admin.firestore.Firestore | null {
+  try {
+    if (admin.apps.length > 0) {
+      return admin.firestore();
+    }
+
+    // 1. รองรับ Vercel Environment Variable (JSON string หรือ Base64)
+    const rawEnvJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+    if (rawEnvJson) {
+      const jsonText = rawEnvJson.startsWith("{")
+        ? rawEnvJson
+        : Buffer.from(rawEnvJson, "base64").toString("utf8");
+      const serviceAccount = JSON.parse(jsonText);
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+      });
+      return admin.firestore();
+    }
+
+    // 2. Fallback: อ่านจากไฟล์ในเครื่อง (local dev)
+    const serviceAccountPath =
+      process.env.FIREBASE_SERVICE_ACCOUNT_PATH ||
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+      path.join(process.cwd(), "service-account.json");
+
+    if (!fs.existsSync(serviceAccountPath)) {
+      return null;
+    }
+    const serviceAccount = JSON.parse(
+      fs.readFileSync(serviceAccountPath, "utf8")
+    );
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount),
+    });
+    return admin.firestore();
+  } catch (err) {
+    console.error("Admin SDK init error:", err);
+    return null;
+  }
+}
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const ticketNo = searchParams.get("ticketNo")?.trim();
+  if (!ticketNo) {
+    return NextResponse.json(
+      { ok: false, error: "กรุณาระบุเลขใบงาน" },
+      { status: 400 }
+    );
+  }
+
+  const db = getAdminDb();
+  if (!db) {
+    return NextResponse.json({ ok: true, mode: "demo", ticket: null });
+  }
+
+  const snap = await db.collection("tickets").doc(ticketNo).get();
+  if (!snap.exists) {
+    return NextResponse.json(
+      { ok: false, error: "ไม่พบเลขใบงานนี้ในระบบ" },
+      { status: 404 }
+    );
+  }
+
+  const data = snap.data() as Omit<RepairTicket, "id">;
+  const logsSnap = await db
+    .collection("tickets")
+    .doc(ticketNo)
+    .collection("logs")
+    .orderBy("createdAt", "desc")
+    .get();
+
+  // ส่งกลับเฉพาะข้อมูลที่จำเป็นสำหรับการติดตามสถานะสาธารณะ
+  return NextResponse.json({
+    ok: true,
+    mode: "firebase",
+    ticket: {
+      id: snap.id,
+      ticketNo: data.ticketNo,
+      title: data.title,
+      description: data.description,
+      category: data.category,
+      location: data.location,
+      asset: data.asset ?? null,
+      priority: data.priority,
+      status: data.status,
+      requester: {
+        fullName: data.requester.fullName,
+        email: data.requester.email,
+      },
+      assignee: data.assignee
+        ? { fullName: data.assignee.fullName, tel: data.assignee.tel }
+        : null,
+      photosBefore: data.photosBefore ?? [],
+      photosAfter: data.photosAfter ?? [],
+      createdAt: data.createdAt,
+      updatedAt: data.updatedAt,
+      completedAt: data.completedAt ?? null,
+    },
+    logs: logsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+  });
+}
+
+export async function POST(req: Request) {
+  try {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    if (!checkRateLimit(ip)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่อีกครั้ง",
+        },
+        { status: 429 }
+      );
+    }
+
+    const body = (await req.json()) as {
+      reporterName?: string;
+      reporterEmail?: string;
+      locationId?: string;
+      category?: RepairCategory;
+      title?: string;
+      description?: string;
+      priority?: TicketPriority;
+      asset?: TicketAssetSnapshot | null;
+      photosBefore?: string[];
+      website?: string; // Honeypot field
+    };
+
+    // Anti-bot honeypot check
+    if (body.website && body.website.trim().length > 0) {
+      return NextResponse.json({ ok: true, mode: "ignored" });
+    }
+
+    const reporterName = (body.reporterName || "").trim();
+    const reporterEmail = (body.reporterEmail || "").trim().toLowerCase();
+    const title = (body.title || "").trim();
+    const description = (body.description || "").trim();
+    const category = body.category as RepairCategory;
+
+    if (reporterName.length < 2) {
+      return NextResponse.json(
+        { ok: false, error: "กรุณาระบุชื่อผู้แจ้งซ่อม" },
+        { status: 400 }
+      );
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
+      return NextResponse.json(
+        { ok: false, error: "กรุณาระบุอีเมลที่ถูกต้องเพื่อรับการแจ้งเตือนสถานะ" },
+        { status: 400 }
+      );
+    }
+    if (!VALID_CATEGORIES.includes(category)) {
+      return NextResponse.json(
+        { ok: false, error: "หมวดหมู่งานซ่อมไม่ถูกต้อง" },
+        { status: 400 }
+      );
+    }
+    if (title.length < 5 || description.length < 5) {
+      return NextResponse.json(
+        { ok: false, error: "กรุณาระบุหัวข้อและรายละเอียดอาการอย่างน้อย 5 ตัวอักษร" },
+        { status: 400 }
+      );
+    }
+
+    const location = SEED_LOCATIONS.find(
+      (l) => l.id === body.locationId || l.roomCode === body.locationId
+    );
+    if (!location) {
+      return NextResponse.json(
+        { ok: false, error: "ไม่พบห้องหรือสถานที่ที่ระบุ" },
+        { status: 400 }
+      );
+    }
+
+    // ถ้าอีเมลตรงกับบุคลากรในสำนักฯ ดึงข้อมูลสังกัดให้อัตโนมัติ
+    const matchedStaff = SEED_USERS.find(
+      (u) => u.email.toLowerCase() === reporterEmail
+    );
+    const requesterProfile: OasUser = matchedStaff
+      ? { ...matchedStaff, fullName: reporterName || matchedStaff.fullName }
+      : {
+          id: reporterEmail,
+          oasId: "GUEST",
+          prefix: "",
+          firstName: reporterName,
+          lastName: "",
+          fullName: reporterName,
+          position: "ผู้แจ้งซ่อม (QR Public)",
+          departmentMain: "สำนักบริการวิชาการ (แจ้งผ่าน QR)",
+          departmentSub: "-",
+          status: "ผู้แจ้งผ่าน QR",
+          email: reporterEmail,
+          supervisorEmail: "",
+          tel: "-",
+          sarabanPrefix: "อว 660206.1/",
+          staffType: "บุคคลภายนอก/ผู้ใช้งาน",
+          legacyUserType: "ผู้แจ้งผ่าน QR",
+          legacyRole: "ผู้ใช้งาน",
+          roles: ["user"],
+          assignedCategories: [],
+          lineUserId: null,
+          isActive: true,
+        };
+
+    const db = getAdminDb();
+
+    // กรณี Demo Mode (ยังไม่มี Firebase Service Account): คืนข้อมูลที่ตรวจสอบแล้วให้ Client บันทึกใน Demo Store
+    if (!db) {
+      return NextResponse.json({
+        ok: true,
+        mode: "demo",
+        requesterProfile,
+        locationId: location.id,
+      });
+    }
+
+    // Live Firebase Mode: เขียนผ่าน Admin SDK อย่างปลอดภัย (ไม่ต้องเปิด public write ใน firestore.rules)
+    const nowIso = new Date().toISOString();
+    const yearKey = getCurrentThaiYearKey();
+    const counterRef = db.collection("counters").doc(yearKey);
+
+    const nextSeq = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(counterRef);
+      const current = snap.exists ? Number(snap.data()?.ticketSeq || 0) : 0;
+      const updated = current + 1;
+      if (snap.exists) {
+        tx.update(counterRef, { ticketSeq: updated });
+      } else {
+        tx.set(counterRef, { ticketSeq: updated, prSeq: 0 });
+      }
+      return updated;
+    });
+
+    const ticketNo = formatTicketNo(nextSeq);
+    const autoAssignee = resolveAutoAssignee(category, SEED_USERS);
+    const priority: TicketPriority =
+      body.priority ?? location.defaultPriority ?? "normal";
+    const initialStatus = autoAssignee ? "assigned" : "pending";
+
+    const ticketData: Omit<RepairTicket, "id"> = {
+      ticketNo,
+      category,
+      title,
+      description,
+      location: {
+        id: location.id,
+        roomCode: location.roomCode,
+        name: location.name,
+        building: location.building,
+        floor: location.floor,
+        zone: location.zone,
+      },
+      asset: body.asset ?? null,
+      priority,
+      status: initialStatus,
+      requester: {
+        email: requesterProfile.email,
+        fullName: requesterProfile.fullName,
+        position: requesterProfile.position,
+        departmentMain: requesterProfile.departmentMain,
+        departmentSub: requesterProfile.departmentSub,
+        tel: requesterProfile.tel,
+        sarabanPrefix: requesterProfile.sarabanPrefix,
+      },
+      assignee: autoAssignee
+        ? {
+            email: autoAssignee.email.toLowerCase(),
+            fullName: autoAssignee.fullName,
+            tel: autoAssignee.tel,
+            lineUserId: autoAssignee.lineUserId,
+          }
+        : null,
+      photosBefore: (body.photosBefore ?? []).slice(0, 4),
+      photosAfter: [],
+      usedParts: [],
+      procurementId: null,
+      rating: null,
+      assignedAt: autoAssignee ? nowIso : null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      completedAt: null,
+    };
+
+    await db.collection("tickets").doc(ticketNo).set(ticketData);
+    await db
+      .collection("tickets")
+      .doc(ticketNo)
+      .collection("logs")
+      .add({
+        action: "created",
+        fromStatus: null,
+        toStatus: initialStatus,
+        actionBy: requesterProfile.email,
+        actorName: requesterProfile.fullName,
+        note: autoAssignee
+          ? `แจ้งซ่อมผ่าน QR (ไม่ต้อง Login) และจ่ายงานอัตโนมัติให้ ${autoAssignee.fullName}`
+          : "แจ้งซ่อมผ่าน QR (รอจ่ายงาน)",
+        createdAt: nowIso,
+      });
+
+    return NextResponse.json({
+      ok: true,
+      mode: "firebase",
+      ticket: { id: ticketNo, ...ticketData },
+    });
+  } catch (err) {
+    console.error("Public report API error:", err);
+    return NextResponse.json(
+      { ok: false, error: "ไม่สามารถบันทึกใบแจ้งซ่อมได้ กรุณาลองใหม่อีกครั้ง" },
+      { status: 500 }
+    );
+  }
+}

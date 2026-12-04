@@ -1,0 +1,98 @@
+[
+  {
+    "id": "INV-EL-001",
+    "sku": "EL-LED-T8-18W",
+    "name": "หลอดไฟ LED T8 18W Daylight (120 ซม.)",
+    "category": "electrical",
+    "unit": "หลอด",
+    "qtyOnHand": 18,
+    "minStock": 6,
+    "unitPrice": 120,
+    "locationNote": "ชั้น A1 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-EL-002",
+    "sku": "EL-PLUG-3W",
+    "name": "รางปลั๊กไฟ มอก. 4 ช่อง สายยาว 5 เมตร",
+    "category": "electrical",
+    "unit": "ชุด",
+    "qtyOnHand": 4,
+    "minStock": 3,
+    "unitPrice": 390,
+    "locationNote": "ชั้น A2 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-IT-001",
+    "sku": "IT-LAN-CAT6-5M",
+    "name": "สาย LAN Cat6 สำเร็จรูป ยาว 5 เมตร",
+    "category": "it_computer",
+    "unit": "เส้น",
+    "qtyOnHand": 12,
+    "minStock": 5,
+    "unitPrice": 150,
+    "locationNote": "ชั้น B1 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-IT-002",
+    "sku": "IT-HDMI-3M",
+    "name": "สายสัญญาณ HDMI 2.0 ยาว 3 เมตร (ห้องประชุม)",
+    "category": "it_computer",
+    "unit": "เส้น",
+    "qtyOnHand": 5,
+    "minStock": 3,
+    "unitPrice": 280,
+    "locationNote": "ชั้น B1 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-IT-003",
+    "sku": "IT-UPS-BAT-7AH",
+    "name": "แบตเตอรี่เครื่องสำรองไฟ UPS 12V 7.2Ah",
+    "category": "it_computer",
+    "unit": "ลูก",
+    "qtyOnHand": 2,
+    "minStock": 3,
+    "unitPrice": 650,
+    "locationNote": "ชั้น B2 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-AC-001",
+    "sku": "AC-REM-UNI",
+    "name": "รีโมทเครื่องปรับอากาศ Universal พร้อมถ่าน AAA",
+    "category": "ac",
+    "unit": "อัน",
+    "qtyOnHand": 6,
+    "minStock": 2,
+    "unitPrice": 220,
+    "locationNote": "ชั้น C1 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-SN-001",
+    "sku": "SN-BIDET-SS",
+    "name": "ชุดสายฉีดชำระสแตนเลส 304 พร้อมหัวฉีด",
+    "category": "sanitary",
+    "unit": "ชุด",
+    "qtyOnHand": 3,
+    "minStock": 3,
+    "unitPrice": 320,
+    "locationNote": "ชั้น C2 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "INV-OT-001",
+    "sku": "OT-KNOB-SS",
+    "name": "ลูกบิดประตูสแตนเลส มาตรฐานสำนักงาน",
+    "category": "other",
+    "unit": "ชุด",
+    "qtyOnHand": 5,
+    "minStock": 2,
+    "unitPrice": 380,
+    "locationNote": "ชั้น D1 ห้อง 015",
+    "updatedAt": "2026-12-01T09:00:00.000Z"
+  }
+]

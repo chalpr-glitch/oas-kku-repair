@@ -1,0 +1,224 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
+import rawAssets from "../../seed-assets.json";
+import { getFirebaseClient } from "@/lib/firebase";
+import type {
+  AssetItem,
+  AssetStatus,
+  AssetType,
+  OasLocation,
+  RepairCategory,
+} from "@/types/repair";
+
+export const SEED_ASSETS: AssetItem[] = rawAssets as AssetItem[];
+
+const ASSETS_STORAGE_KEY = "oas_repair_demo_assets_v1";
+
+export const ASSET_TYPE_META: Record<
+  AssetType,
+  { label: string; defaultCategory: RepairCategory; badgeClass: string }
+> = {
+  ac: {
+    label: "เครื่องปรับอากาศ (แอร์)",
+    defaultCategory: "ac",
+    badgeClass: "bg-cyan-50 text-cyan-800 border-cyan-200",
+  },
+  computer: {
+    label: "คอมพิวเตอร์ / โน้ตบุ๊ก",
+    defaultCategory: "it_computer",
+    badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
+  },
+  printer: {
+    label: "เครื่องพิมพ์ / สแกนเนอร์",
+    defaultCategory: "it_computer",
+    badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  },
+  av_equipment: {
+    label: "โปรเจคเตอร์ / โสตทัศนูปกรณ์",
+    defaultCategory: "other",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+  other: {
+    label: "ครุภัณฑ์อื่นๆ",
+    defaultCategory: "other",
+    badgeClass: "bg-stone-100 text-stone-800 border-stone-200",
+  },
+};
+
+export const ASSET_STATUS_META: Record<
+  AssetStatus,
+  { label: string; badgeClass: string }
+> = {
+  active: {
+    label: "ใช้งานปกติ",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  },
+  under_repair: {
+    label: "กำลังส่งซ่อม / ชำรุด",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
+  },
+  decommissioned: {
+    label: "รอจำหน่าย / เลิกใช้งาน",
+    badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
+  },
+};
+
+function readDemoAssets(): AssetItem[] {
+  if (typeof window === "undefined") return SEED_ASSETS;
+  const raw = window.localStorage.getItem(ASSETS_STORAGE_KEY);
+  if (!raw) {
+    window.localStorage.setItem(
+      ASSETS_STORAGE_KEY,
+      JSON.stringify(SEED_ASSETS)
+    );
+    return SEED_ASSETS;
+  }
+  return JSON.parse(raw) as AssetItem[];
+}
+
+function writeDemoAssets(items: AssetItem[]): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(ASSETS_STORAGE_KEY, JSON.stringify(items));
+}
+
+export async function fetchAssets(): Promise<AssetItem[]> {
+  const fb = getFirebaseClient();
+  if (!fb) return readDemoAssets();
+  const snap = await getDocs(collection(fb.db, "assets"));
+  if (snap.empty) return SEED_ASSETS;
+  return snap.docs.map((d) => ({
+    id: d.id,
+    ...(d.data() as Omit<AssetItem, "id">),
+  }));
+}
+
+export async function fetchAssetById(
+  assetId: string
+): Promise<AssetItem | null> {
+  const fb = getFirebaseClient();
+  if (!fb) {
+    return readDemoAssets().find((a) => a.id === assetId) ?? null;
+  }
+  const snap = await getDoc(doc(fb.db, "assets", assetId));
+  if (!snap.exists()) return null;
+  return { id: snap.id, ...(snap.data() as Omit<AssetItem, "id">) };
+}
+
+export async function createAssetItem(input: {
+  assetCode: string;
+  name: string;
+  assetType: AssetType;
+  brandModel: string;
+  serialNo: string;
+  location: OasLocation;
+  purchaseYear: string;
+  warrantyUntil: string;
+  notes: string;
+}): Promise<AssetItem> {
+  const nowIso = new Date().toISOString();
+  const id = `AST-${Date.now()}`;
+  const item: AssetItem = {
+    id,
+    assetCode: input.assetCode.trim(),
+    name: input.name.trim(),
+    assetType: input.assetType,
+    category: ASSET_TYPE_META[input.assetType].defaultCategory,
+    brandModel: input.brandModel.trim(),
+    serialNo: input.serialNo.trim(),
+    locationId: input.location.id,
+    roomLabel: `ห้อง ${input.location.roomCode} ${input.location.name}`,
+    purchaseYear: input.purchaseYear.trim(),
+    warrantyUntil: input.warrantyUntil.trim(),
+    status: "active",
+    notes: input.notes.trim(),
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets([item, ...readDemoAssets()]);
+    return item;
+  }
+  await setDoc(doc(fb.db, "assets", id), item);
+  return item;
+}
+
+export async function updateAssetStatus(
+  asset: AssetItem,
+  status: AssetStatus,
+  notes?: string
+): Promise<AssetItem> {
+  const nowIso = new Date().toISOString();
+  const updated: AssetItem = {
+    ...asset,
+    status,
+    notes: notes !== undefined ? notes.trim() : asset.notes,
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets(
+      readDemoAssets().map((a) => (a.id === asset.id ? updated : a))
+    );
+    return updated;
+  }
+  await updateDoc(doc(fb.db, "assets", asset.id), {
+    status: updated.status,
+    notes: updated.notes,
+    updatedAt: nowIso,
+  });
+  return updated;
+}
+
+export function exportAssetsCsv(assets: AssetItem[]): void {
+  const headers = [
+    "หมายเลขครุภัณฑ์",
+    "ชื่ออุปกรณ์",
+    "ประเภท",
+    "ยี่ห้อ/รุ่น",
+    "Serial No.",
+    "สถานที่ติดตั้ง",
+    "ปีที่จัดซื้อ",
+    "หมดประกัน",
+    "สถานะ",
+    "หมายเหตุ",
+  ];
+  const escape = (v: unknown) => {
+    const s = String(v ?? "");
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const rows = assets.map((a) => [
+    a.assetCode,
+    a.name,
+    ASSET_TYPE_META[a.assetType].label,
+    a.brandModel,
+    a.serialNo,
+    a.roomLabel,
+    a.purchaseYear,
+    a.warrantyUntil,
+    ASSET_STATUS_META[a.status].label,
+    a.notes,
+  ]);
+  const bom = "\uFEFF";
+  const csv = [
+    headers.map(escape).join(","),
+    ...rows.map((r) => r.map(escape).join(",")),
+  ].join("\r\n");
+
+  const blob = new Blob([bom + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `oas-kku-assets-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

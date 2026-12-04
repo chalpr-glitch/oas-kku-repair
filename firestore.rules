@@ -1,0 +1,293 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // 1. HELPER FUNCTIONS (ฟังก์ชันตรวจสอบตัวตนและบทบาทจาก users/{email})
+    // =========================================================================
+
+    // ตรวจสอบว่า Login ด้วย Google Account ที่ยืนยันตัวตนแล้ว และใช้อีเมล @kku.ac.th
+    function isKkuSignedIn() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower().matches('.*@kku\\.ac\\.th$');
+    }
+
+    function userEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    // ดึงข้อมูลโปรไฟล์บุคลากร (นับเป็น 1 Firestore Read ต่อ 1 Request)
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(userEmail()));
+    }
+
+    // ต้องมีรายชื่ออยู่ในฐานข้อมูลบุคลากร 27 คน และสถานะ isActive == true
+    function isActiveUser() {
+      return isKkuSignedIn()
+        && exists(/databases/$(database)/documents/users/$(userEmail()))
+        && userDoc().data.isActive == true;
+    }
+
+    function hasRole(role) {
+      return isActiveUser() && role in userDoc().data.roles;
+    }
+
+    // บทบาทหลักในระบบ (อ้างอิง seed-users.json)
+    function isAdmin()        { return hasRole('admin'); }          // chalpr@kku.ac.th
+    function isTechIT()       { return hasRole('tech_it'); }        // chalpr@kku.ac.th
+    function isTechBuilding() { return hasRole('tech_building'); }  // tiwaga@kku.ac.th
+    function isTechnician()   { return isTechIT() || isTechBuilding() || isAdmin(); }
+    function isApprover1()    { return hasRole('approver_1'); }     // praysu@kku.ac.th
+    function isProcurement()  { return hasRole('procurement'); }    // cprako@, somyla@
+    function isStockManager() { return hasRole('stock_manager') || isProcurement() || isAdmin(); }
+    function isFinance()      { return hasRole('finance'); }        // karnchanabo@, wassjo@
+
+    // ตรวจสอบว่าช่างมีสิทธิ์รับผิดชอบหมวดหมู่นี้หรือไม่
+    function canHandleCategory(category) {
+      return isAdmin()
+        || (isTechIT() && category == 'it_computer')
+        || (isTechBuilding() && category in ['electrical', 'ac', 'sanitary', 'other']);
+    }
+
+    // ตรวจสอบว่าฟิลด์ที่ถูกแก้ไขมีเฉพาะรายการที่อนุญาตเท่านั้น
+    function onlyUpdating(allowedKeys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
+    }
+
+    // =========================================================================
+    // 2. USERS COLLECTION: users/{email} (ข้อมูลบุคลากร 27 คน)
+    // =========================================================================
+    match /users/{email} {
+      // บุคลากรทุกคนอ่านรายชื่อได้ (ใช้แสดงชื่อผู้แจ้ง ช่าง ผู้อนุมัติ และเลขสารบรรณ)
+      allow read: if isActiveUser();
+
+      // เจ้าตัวแก้ได้เฉพาะ lineUserId (ตอนผูก LINE OA) และเบอร์โทรภายใน (tel)
+      // Admin แก้ไขได้ทั้งหมด (เช่น ปรับบทบาท, ปิดการใช้งาน isActive)
+      allow update: if isAdmin() || (
+        isActiveUser()
+        && email == userEmail()
+        && onlyUpdating(['lineUserId', 'tel'])
+      );
+
+      allow create, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 3. LOCATIONS COLLECTION: locations/{roomId} (22 ห้องชั้น 5 + 4 ส่วนกลาง)
+    // =========================================================================
+    match /locations/{roomId} {
+      allow read: if isActiveUser();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 4. TICKETS COLLECTION: tickets/{ticketId} (ใบแจ้งซ่อม)
+    // =========================================================================
+    match /tickets/{ticketId} {
+      allow read: if isActiveUser();
+
+      // บุคลากรทุกคนแจ้งซ่อมได้ โดยต้องระบุผู้แจ้งเป็นตัวเองและสถานะเริ่มต้นต้องถูกต้อง
+      allow create: if isActiveUser()
+        && request.resource.data.requester.email == userEmail()
+        && request.resource.data.status in ['pending', 'assigned']
+        && request.resource.data.category in ['it_computer', 'electrical', 'ac', 'sanitary', 'other'];
+
+      // การอัปเดตใบแจ้งซ่อม แยกตามบทบาทอย่างชัดเจน
+      allow update: if isAdmin()
+        // (ก) ช่างผู้รับผิดชอบตามหมวดหมู่: อัปเดตสถานะซ่อม, รูปหลังซ่อม, อะไหล่ที่ใช้, ลิงก์ใบจัดหา
+        || (
+          canHandleCategory(resource.data.category)
+          && onlyUpdating(['status', 'assignee', 'photosAfter', 'usedParts', 'procurementId', 'assignedAt', 'completedAt', 'updatedAt'])
+        )
+        // (ข) สายงานอนุมัติ/พัสดุ/การเงิน: เปลี่ยนสถานะงานเมื่ออนุมัติหรือปฏิเสธใบจัดหา
+        || (
+          (isApprover1() || isProcurement() || isFinance())
+          && onlyUpdating(['status', 'procurementId', 'updatedAt'])
+          && request.resource.data.status in ['waiting_procurement', 'approved_procurement', 'in_progress']
+        )
+        // (ค) ผู้แจ้งซ่อม: ประเมินความพึงพอใจเมื่อซ่อมเสร็จแล้ว หรือขอยกเลิกเฉพาะตอนยังไม่เริ่มซ่อม
+        || (
+          isActiveUser()
+          && resource.data.requester.email == userEmail()
+          && (
+            (resource.data.status == 'completed' && onlyUpdating(['rating']))
+            || (resource.data.status in ['pending', 'assigned'] && onlyUpdating(['status', 'updatedAt']) && request.resource.data.status == 'cancelled')
+          )
+        );
+
+      allow delete: if isAdmin();
+
+      // Sub-collection: Timeline ประวัติการเปลี่ยนสถานะ (ห้ามแก้ไข/ลบย้อนหลัง)
+      match /logs/{logId} {
+        allow read: if isActiveUser();
+        allow create: if isActiveUser()
+          && request.resource.data.actionBy == userEmail();
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // =========================================================================
+    // 5. INVENTORY COLLECTION: inventory/{itemId} (คลัง Stock ห้อง 015)
+    // =========================================================================
+    match /inventory/{itemId} {
+      allow read: if isActiveUser();
+
+      // เจ้าหน้าที่พัสดุ (นางประคอง, นางสาวสมยงค์) และ Admin จัดการรายการสต็อกได้เต็มรูปแบบ
+      allow create, delete: if isStockManager();
+
+      allow update: if isStockManager()
+        // ช่างซ่อมสามารถ "ตัดสต็อกลดลง" เท่านั้น (ห้ามเพิ่มยอดเอง และห้ามติดลบ)
+        || (
+          isTechnician()
+          && onlyUpdating(['qtyOnHand', 'updatedAt'])
+          && request.resource.data.qtyOnHand is number
+          && request.resource.data.qtyOnHand >= 0
+          && request.resource.data.qtyOnHand < resource.data.qtyOnHand
+        );
+    }
+
+    // =========================================================================
+    // 6. STOCK TRANSACTIONS: stock_transactions/{txId} (ประวัติรับเข้า-เบิกออก)
+    // =========================================================================
+    match /stock_transactions/{txId} {
+      allow read: if isActiveUser();
+
+      // เจ้าหน้าที่พัสดุบันทึกได้ทั้ง IN, OUT, ADJUST
+      // ช่างซ่อมบันทึกได้เฉพาะรายการเบิกออก (OUT) และต้องระบุผู้ทำรายการเป็นตัวเอง
+      allow create: if (
+        isStockManager()
+        && request.resource.data.type in ['IN', 'OUT', 'ADJUST']
+        && request.resource.data.performedBy == userEmail()
+      ) || (
+        isTechnician()
+        && request.resource.data.type == 'OUT'
+        && request.resource.data.qty > 0
+        && request.resource.data.performedBy == userEmail()
+      );
+
+      // ป้องกันการแก้ประวัติสต็อกย้อนหลัง (Audit Trail)
+      allow update, delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 7. PROCUREMENTS: procurements/{prId} (ใบขอจัดหา / บันทึกข้อความ PDF)
+    // =========================================================================
+    match /procurements/{prId} {
+      allow read: if isActiveUser();
+
+      // ช่างซ่อมหรือพัสดุสร้างใบขอจัดหาได้ โดยต้องเริ่มที่สถานะรออนุมัติลำดับที่ 1
+      allow create: if (isTechnician() || isStockManager())
+        && request.resource.data.createdBy == userEmail()
+        && request.resource.data.status == 'pending_approver_1';
+
+      // บังคับลำดับการอนุมัติ 3 ขั้นตอนตามสายงานจริง
+      allow update: if isAdmin()
+        // ขั้นที่ 1: หัวหน้าพัสดุ/ผอ.กองฯ (praysu@kku.ac.th) อนุมัติหรือส่งกลับ
+        || (
+          isApprover1()
+          && resource.data.status == 'pending_approver_1'
+          && request.resource.data.status in ['pending_procurement', 'rejected']
+          && onlyUpdating(['status', 'approvals', 'updatedAt'])
+        )
+        // ขั้นที่ 2: เจ้าหน้าที่พัสดุ (cprako@, somyla@) ตรวจสอบและส่งต่อการเงิน
+        || (
+          isProcurement()
+          && resource.data.status == 'pending_procurement'
+          && request.resource.data.status in ['pending_finance', 'rejected']
+          && onlyUpdating(['status', 'approvals', 'updatedAt'])
+        )
+        // ขั้นที่ 3: เจ้าหน้าที่การเงิน (karnchanabo@, wassjo@) ตรวจสอบงบประมาณและอนุมัติขั้นสุดท้าย
+        || (
+          isFinance()
+          && resource.data.status == 'pending_finance'
+          && request.resource.data.status in ['approved', 'rejected']
+          && onlyUpdating(['status', 'approvals', 'updatedAt'])
+        )
+        // ผู้สร้างใบขอจัดหา: แก้ไขรายละเอียดรายการวัสดุได้เฉพาะตอนยังไม่ถูกอนุมัติ หรือถูกตีกลับ (rejected)
+        || (
+          isTechnician()
+          && resource.data.createdBy == userEmail()
+          && resource.data.status in ['pending_approver_1', 'rejected']
+          && request.resource.data.status == 'pending_approver_1'
+        );
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8. COUNTERS: counters/{yearKey} (รันเลข REP-69-XXXX / PR-69-XXXX)
+    // =========================================================================
+    match /counters/{yearKey} {
+      allow read: if isActiveUser();
+
+      // อนุญาตให้สร้างได้โดย Admin หรืออัปเดตเพิ่มทีละ +1 เท่านั้น ป้องกันการรีเซ็ตเลขเอกสาร
+      allow create: if isAdmin();
+      allow update: if isAdmin() || (
+        isActiveUser()
+        && (
+          (onlyUpdating(['ticketSeq']) && request.resource.data.ticketSeq == resource.data.ticketSeq + 1)
+          || (onlyUpdating(['prSeq']) && request.resource.data.prSeq == resource.data.prSeq + 1)
+        )
+      );
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8.5 PM SCHEDULES: pm_schedules/{pmId} (แผนบำรุงรักษาเชิงป้องกัน)
+    // =========================================================================
+    match /pm_schedules/{pmId} {
+      allow read: if isActiveUser();
+      allow create, update: if isTechnician();
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 8.6 ASSETS: assets/{assetId} (ทะเบียนครุภัณฑ์ประจำเครื่อง: แอร์/คอมฯ/ปริ้นเตอร์)
+    // =========================================================================
+    match /assets/{assetId} {
+      function isValidAsset(data) {
+        return data.keys().hasOnly([
+            'id', 'assetCode', 'name', 'assetType', 'category',
+            'brandModel', 'serialNo', 'locationId', 'roomLabel',
+            'purchaseYear', 'warrantyUntil', 'status', 'notes', 'updatedAt'
+          ])
+          && data.keys().hasAll([
+            'id', 'assetCode', 'name', 'assetType', 'category',
+            'brandModel', 'serialNo', 'locationId', 'roomLabel',
+            'purchaseYear', 'warrantyUntil', 'status', 'notes', 'updatedAt'
+          ])
+          && data.id is string && data.id == assetId && data.id.size() > 0 && data.id.size() <= 100
+          && data.assetCode is string && data.assetCode.size() <= 100
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+          && data.assetType in ['ac', 'computer', 'printer', 'av_equipment', 'other']
+          && data.category in ['it_computer', 'electrical', 'ac', 'sanitary', 'other']
+          && data.brandModel is string && data.brandModel.size() <= 200
+          && data.serialNo is string && data.serialNo.size() <= 100
+          && data.locationId is string && data.locationId.size() > 0 && data.locationId.size() <= 50
+          && data.roomLabel is string && data.roomLabel.size() > 0 && data.roomLabel.size() <= 200
+          && data.purchaseYear is string && data.purchaseYear.size() <= 20
+          && data.warrantyUntil is string && data.warrantyUntil.size() <= 30
+          && data.status in ['active', 'under_repair', 'decommissioned']
+          && data.notes is string && data.notes.size() <= 1000
+          && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 50;
+      }
+
+      allow read: if isActiveUser();
+      allow create: if (isTechnician() || isStockManager())
+        && isValidAsset(request.resource.data);
+      allow update: if (isTechnician() || isStockManager())
+        && isValidAsset(request.resource.data)
+        && request.resource.data.id == resource.data.id;
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // 9. DEFAULT DENY (บล็อกทุก Collection อื่นที่ไม่ได้ระบุไว้)
+    // =========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

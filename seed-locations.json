@@ -1,0 +1,366 @@
+[
+  {
+    "id": "01",
+    "roomCode": "01",
+    "name": "ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 27
+    },
+    "isActive": true
+  },
+  {
+    "id": "02",
+    "roomCode": "02",
+    "name": "ห้องหัวหน้าภารกิจ",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 29
+    },
+    "isActive": true
+  },
+  {
+    "id": "03",
+    "roomCode": "03",
+    "name": "ห้องเจ้าหน้าที่พัสดุ (นางประคอง เชียงนางาม)",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "office",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 32
+    },
+    "isActive": true
+  },
+  {
+    "id": "04",
+    "roomCode": "04",
+    "name": "ห้องเจ้าหน้าที่ การเงิน",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "office",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 34
+    },
+    "isActive": true
+  },
+  {
+    "id": "05",
+    "roomCode": "05",
+    "name": "ประตูเข้าสำนักงานผู้บริหาร",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 66,
+      "y": 38
+    },
+    "isActive": true
+  },
+  {
+    "id": "06",
+    "roomCode": "06",
+    "name": "ห้องมณีเทวา",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 72,
+      "y": 38
+    },
+    "isActive": true
+  },
+  {
+    "id": "07",
+    "roomCode": "07",
+    "name": "ห้องผู้อำนวยการศูนย์บริการวิชาการสังคม",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 42
+    },
+    "isActive": true
+  },
+  {
+    "id": "08",
+    "roomCode": "08",
+    "name": "ห้องผู้อำนวยการศูนย์จัดการศึกษาตลอดชีวิต",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 44
+    },
+    "isActive": true
+  },
+  {
+    "id": "09",
+    "roomCode": "09",
+    "name": "ห้อง 09 (รอระบุชื่อห้อง)",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 47
+    },
+    "isActive": true
+  },
+  {
+    "id": "010",
+    "roomCode": "010",
+    "name": "ห้องอาหารผู้บริหาร",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 49
+    },
+    "isActive": true
+  },
+  {
+    "id": "011",
+    "roomCode": "011",
+    "name": "ห้องผู้อำนวยการสำนักบริการวิชาการ",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 69,
+      "y": 47
+    },
+    "isActive": true
+  },
+  {
+    "id": "012",
+    "roomCode": "012",
+    "name": "ห้องรับรองผู้อำนวยการสำนักบริการวิชาการ",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "executive",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 69,
+      "y": 49
+    },
+    "isActive": true
+  },
+  {
+    "id": "013",
+    "roomCode": "013",
+    "name": "ห้องศูนย์บริการวิชาการสังคม",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "office",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 50,
+      "y": 43
+    },
+    "isActive": true
+  },
+  {
+    "id": "014",
+    "roomCode": "014",
+    "name": "ห้องศูนย์จัดการศึกษาตลอดชีวิต",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "office",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 47,
+      "y": 48
+    },
+    "isActive": true
+  },
+  {
+    "id": "015",
+    "roomCode": "015",
+    "name": "ห้องเก็บพัสดุ",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "storage",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 33,
+      "y": 48
+    },
+    "isActive": true
+  },
+  {
+    "id": "016",
+    "roomCode": "016",
+    "name": "ห้องสรัสจันทร",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 26,
+      "y": 48
+    },
+    "isActive": true
+  },
+  {
+    "id": "017",
+    "roomCode": "017",
+    "name": "ห้อง Production",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "office",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 25,
+      "y": 43
+    },
+    "isActive": true
+  },
+  {
+    "id": "018",
+    "roomCode": "018",
+    "name": "ห้องสุพรรณิการ์",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 25,
+      "y": 38
+    },
+    "isActive": true
+  },
+  {
+    "id": "019",
+    "roomCode": "019",
+    "name": "ห้องดุสิตา",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 24,
+      "y": 31
+    },
+    "isActive": true
+  },
+  {
+    "id": "020",
+    "roomCode": "020",
+    "name": "ห้องสร้อยสุวรรณา",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 31,
+      "y": 29
+    },
+    "isActive": true
+  },
+  {
+    "id": "021",
+    "roomCode": "021",
+    "name": "ห้องราชาวดี",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 47,
+      "y": 29
+    },
+    "isActive": true
+  },
+  {
+    "id": "022",
+    "roomCode": "022",
+    "name": "ห้องสโมสรนักศึกษา",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "meeting_room",
+    "defaultPriority": "high",
+    "mapCoords": {
+      "x": 50,
+      "y": 34
+    },
+    "isActive": true
+  },
+  {
+    "id": "C01",
+    "roomCode": "C01",
+    "name": "ห้องน้ำส่วนกลาง (ฝั่งซ้ายบน ใกล้ห้อง 020-021)",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "common",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 38,
+      "y": 28
+    },
+    "isActive": true
+  },
+  {
+    "id": "C02",
+    "roomCode": "C02",
+    "name": "ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "common",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 39,
+      "y": 48
+    },
+    "isActive": true
+  },
+  {
+    "id": "C03",
+    "roomCode": "C03",
+    "name": "ห้องน้ำส่วนกลาง (ฝั่งสำนักงานผู้บริหาร ใกล้ห้อง 04-07)",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "common",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 63,
+      "y": 39
+    },
+    "isActive": true
+  },
+  {
+    "id": "C04",
+    "roomCode": "C04",
+    "name": "โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "building": "อาคารพิมล กลกิจ",
+    "floor": 5,
+    "zone": "common",
+    "defaultPriority": "normal",
+    "mapCoords": {
+      "x": 58,
+      "y": 38
+    },
+    "isActive": true
+  }
+]

@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #f7faf8;
+    color: #14261d;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Modern Web Guidance: defer validation feedback until after user interaction */
+  input:user-invalid,
+  textarea:user-invalid,
+  select:user-invalid {
+    border-color: #dc2626;
+    background-color: #fef2f2;
+  }
+
+  input:user-invalid + .field-error-msg,
+  textarea:user-invalid + .field-error-msg,
+  select:user-invalid + .field-error-msg {
+    display: flex;
+  }
+}
+
+.field-error-msg {
+  display: none;
+}
+
+/* Official Thai Memo A4 Print Styles (TH Sarabun New / Sarabun) */
+.memo-a4-sheet {
+  font-family: "TH Sarabun New", var(--font-sarabun), serif;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .memo-a4-sheet {
+    width: 100% !important;
+    min-height: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}
