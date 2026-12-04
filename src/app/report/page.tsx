@@ -278,8 +278,8 @@ function ReportFormContent() {
       setError("กรุณาเลือกห้องหรือสถานที่ที่พบปัญหา");
       return;
     }
-    if (!title.trim() || !description.trim()) {
-      setError("กรุณากรอกหัวข้อและรายละเอียดอาการชำรุด");
+    if (!title.trim()) {
+      setError("กรุณากรอกหัวข้ออาการชำรุด");
       return;
     }
     if (isGuest) {
@@ -763,21 +763,18 @@ function ReportFormContent() {
               className="block text-sm font-semibold text-stone-800"
             >
               4. รายละเอียดอาการ / ตำแหน่งที่พบ{" "}
-              <span className="text-red-600">*</span>
+              <span className="text-xs font-normal text-stone-500">
+                (ไม่บังคับ)
+              </span>
             </label>
             <textarea
               id="description"
-              required
               rows={3}
-              minLength={5}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="ระบุตำแหน่งในห้อง หรือช่วงเวลาที่สะดวกให้ช่างเข้าซ่อม..."
               className="w-full rounded-xl border border-surface-200 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
             />
-            <p className="field-error-msg items-center gap-1 text-xs text-red-600">
-              กรุณาระบุรายละเอียดอาการชำรุด
-            </p>
           </div>
         </div>
 

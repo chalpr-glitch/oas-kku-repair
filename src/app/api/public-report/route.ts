@@ -305,9 +305,9 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    if (title.length < 5 || description.length < 5) {
+    if (title.length < 5) {
       return NextResponse.json(
-        { ok: false, error: "กรุณาระบุหัวข้อและรายละเอียดอาการอย่างน้อย 5 ตัวอักษร" },
+        { ok: false, error: "กรุณาระบุหัวข้ออาการอย่างน้อย 5 ตัวอักษร" },
         { status: 400 }
       );
     }
