@@ -89,19 +89,46 @@ function getAdminDb(): admin.firestore.Firestore | null {
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const ticketNo = searchParams.get("ticketNo")?.trim();
-  if (!ticketNo) {
+  const email = searchParams.get("email")?.trim().toLowerCase();
+
+  if (!ticketNo && !email) {
     return NextResponse.json(
-      { ok: false, error: "กรุณาระบุเลขใบงาน" },
+      { ok: false, error: "กรุณาระบุเลขใบงานหรืออีเมลผู้แจ้ง" },
       { status: 400 }
     );
   }
 
   const db = getAdminDb();
   if (!db) {
-    return NextResponse.json({ ok: true, mode: "demo", ticket: null });
+    return NextResponse.json({ ok: true, mode: "demo", ticket: null, tickets: [] });
   }
 
-  const snap = await db.collection("tickets").doc(ticketNo).get();
+  // ค้นหาด้วยอีเมลผู้แจ้ง (คืนรายการใบงานเฉพาะของอีเมลนั้น)
+  if (email) {
+    const snap = await db
+      .collection("tickets")
+      .where("requester.email", "==", email)
+      .orderBy("createdAt", "desc")
+      .limit(20)
+      .get();
+    const list = snap.docs.map((d) => {
+      const data = d.data() as Omit<RepairTicket, "id">;
+      return {
+        id: d.id,
+        ticketNo: data.ticketNo,
+        title: data.title,
+        category: data.category,
+        location: data.location,
+        status: data.status,
+        priority: data.priority,
+        rating: data.rating ?? null,
+        createdAt: data.createdAt,
+      };
+    });
+    return NextResponse.json({ ok: true, mode: "firebase", tickets: list });
+  }
+
+  const snap = await db.collection("tickets").doc(ticketNo!).get();
   if (!snap.exists) {
     return NextResponse.json(
       { ok: false, error: "ไม่พบเลขใบงานนี้ในระบบ" },
@@ -112,7 +139,7 @@ export async function GET(req: Request) {
   const data = snap.data() as Omit<RepairTicket, "id">;
   const logsSnap = await db
     .collection("tickets")
-    .doc(ticketNo)
+    .doc(ticketNo!)
     .collection("logs")
     .orderBy("createdAt", "desc")
     .get();
@@ -140,12 +167,86 @@ export async function GET(req: Request) {
         : null,
       photosBefore: data.photosBefore ?? [],
       photosAfter: data.photosAfter ?? [],
+      rating: data.rating ?? null,
       createdAt: data.createdAt,
       updatedAt: data.updatedAt,
       completedAt: data.completedAt ?? null,
     },
     logs: logsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
   });
+}
+
+// ให้คะแนนความพึงพอใจ 1–5 ดาว สำหรับผู้แจ้งผ่าน QR (ยืนยันอีเมลผู้แจ้งก่อนบันทึก)
+export async function PATCH(req: Request) {
+  try {
+    const body = (await req.json()) as {
+      ticketNo?: string;
+      email?: string;
+      score?: number;
+      comment?: string;
+    };
+    const ticketNo = (body.ticketNo || "").trim();
+    const email = (body.email || "").trim().toLowerCase();
+    const score = Number(body.score || 0);
+    const comment = (body.comment || "").trim();
+
+    if (!ticketNo || !email || score < 1 || score > 5) {
+      return NextResponse.json(
+        { ok: false, error: "ข้อมูลการให้คะแนนไม่ครบถ้วน" },
+        { status: 400 }
+      );
+    }
+
+    const db = getAdminDb();
+    if (!db) {
+      return NextResponse.json({ ok: true, mode: "demo" });
+    }
+
+    const docRef = db.collection("tickets").doc(ticketNo);
+    const snap = await docRef.get();
+    if (!snap.exists) {
+      return NextResponse.json(
+        { ok: false, error: "ไม่พบใบแจ้งซ่อมนี้" },
+        { status: 404 }
+      );
+    }
+    const data = snap.data() as Omit<RepairTicket, "id">;
+    if (data.status !== "completed") {
+      return NextResponse.json(
+        { ok: false, error: "สามารถประเมินได้เฉพาะใบงานที่ซ่อมเสร็จสิ้นแล้ว" },
+        { status: 400 }
+      );
+    }
+    if (data.requester.email.toLowerCase() !== email) {
+      return NextResponse.json(
+        { ok: false, error: "อีเมลไม่ตรงกับผู้แจ้งซ่อมของใบงานนี้" },
+        { status: 403 }
+      );
+    }
+
+    const nowIso = new Date().toISOString();
+    const rating = { score, comment, ratedAt: nowIso };
+    await docRef.update({ rating });
+    await docRef.collection("logs").add({
+      action: "rated",
+      fromStatus: data.status,
+      toStatus: data.status,
+      actionBy: email,
+      actorName: data.requester.fullName,
+      note: `ให้คะแนนความพึงพอใจผ่านหน้าติดตามสาธารณะ ${score}/5 ดาว${
+        comment ? `: "${comment}"` : ""
+      }`,
+      createdAt: nowIso,
+    });
+
+    return NextResponse.json({ ok: true, mode: "firebase", rating });
+  } catch (err) {
+    console.error("Public rating PATCH error:", err);
+    return NextResponse.json(
+      { ok: false, error: "ไม่สามารถบันทึกคะแนนได้" },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(req: Request) {

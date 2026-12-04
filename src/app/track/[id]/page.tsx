@@ -9,6 +9,8 @@ import {
   LogIn,
   MapPin,
   PlusCircle,
+  Search,
+  Star,
   Wrench,
 } from "lucide-react";
 import {
@@ -17,8 +19,12 @@ import {
   PRIORITY_META,
   STATUS_META,
 } from "@/lib/constants";
-import { fetchTicketById, fetchTicketLogs } from "@/lib/repository";
-import type { RepairTicket, TicketLog } from "@/types/repair";
+import {
+  fetchTicketById,
+  fetchTicketLogs,
+  rateRepairTicket,
+} from "@/lib/repository";
+import type { OasUser, RepairTicket, TicketLog } from "@/types/repair";
 
 export default function PublicTrackTicketPage() {
   const params = useParams<{ id: string }>();
@@ -28,6 +34,11 @@ export default function PublicTrackTicketPage() {
   const [ticket, setTicket] = useState<RepairTicket | null>(null);
   const [logs, setLogs] = useState<TicketLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [rateScore, setRateScore] = useState(5);
+  const [rateComment, setRateComment] = useState("");
+  const [verifyEmail, setVerifyEmail] = useState("");
+  const [rateSaving, setRateSaving] = useState(false);
+  const [rateError, setRateError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!params?.id) return;
@@ -52,6 +63,58 @@ export default function PublicTrackTicketPage() {
       .finally(() => setLoading(false));
   }, [params?.id]);
 
+  const handlePublicRate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ticket) return;
+    const email = verifyEmail.trim().toLowerCase();
+    if (!email) {
+      setRateError("กรุณากรอกอีเมลที่ใช้แจ้งซ่อมเพื่อยืนยันตัวตน");
+      return;
+    }
+    setRateSaving(true);
+    setRateError(null);
+    try {
+      const res = await fetch("/api/public-report", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ticketNo: ticket.ticketNo,
+          email,
+          score: rateScore,
+          comment: rateComment,
+        }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        mode?: "firebase" | "demo";
+        error?: string;
+        rating?: RepairTicket["rating"];
+      };
+      if (!res.ok || !data.ok) {
+        setRateError(data.error || "ไม่สามารถบันทึกคะแนนได้");
+        return;
+      }
+      if (data.mode === "firebase" && data.rating) {
+        setTicket({ ...ticket, rating: data.rating });
+      } else {
+        // Demo Mode fallback
+        if (ticket.requester.email.toLowerCase() !== email) {
+          setRateError("อีเมลไม่ตรงกับผู้แจ้งซ่อมของใบงานนี้");
+          return;
+        }
+        const updated = await rateRepairTicket(
+          ticket,
+          rateScore,
+          rateComment,
+          { email, fullName: ticket.requester.fullName } as OasUser
+        );
+        setTicket(updated);
+      }
+    } finally {
+      setRateSaving(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-surface-50 pb-12">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200">
@@ -67,8 +130,15 @@ export default function PublicTrackTicketPage() {
           </Link>
           <div className="flex items-center gap-2">
             <Link
+              href="/track"
+              className="inline-flex items-center gap-1 rounded-full border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+            >
+              <Search className="w-3.5 h-3.5" />
+              ค้นหาใบงาน
+            </Link>
+            <Link
               href="/report"
-              className="inline-flex items-center gap-1 rounded-lg bg-kku-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-kku-700"
+              className="inline-flex items-center gap-1 rounded-full bg-kku-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-kku-700"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               แจ้งซ่อมใหม่
@@ -191,6 +261,82 @@ export default function PublicTrackTicketPage() {
                 </div>
               </div>
             </div>
+
+            {/* Public Rating Panel (เมื่อซ่อมเสร็จสิ้นแล้ว) */}
+            {ticket.status === "completed" && (
+              <div className="bg-white rounded-2xl border border-surface-200 p-5 shadow-sm space-y-3">
+                <h2 className="text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                  <Star className="w-4 h-4 text-amber-500 fill-amber-400" />
+                  ประเมินความพึงพอใจการซ่อม
+                </h2>
+                {ticket.rating ? (
+                  <div className="space-y-1">
+                    <p className="text-sm font-bold text-amber-600">
+                      ★ {ticket.rating.score} / 5 ดาว
+                    </p>
+                    {ticket.rating.comment && (
+                      <p className="text-xs text-stone-600">
+                        &ldquo;{ticket.rating.comment}&rdquo;
+                      </p>
+                    )}
+                    <p className="text-[11px] text-stone-400">
+                      ขอบคุณสำหรับการประเมินเมื่อ{" "}
+                      {formatThaiDateTime(ticket.rating.ratedAt)}
+                    </p>
+                  </div>
+                ) : (
+                  <form onSubmit={handlePublicRate} className="space-y-3">
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setRateScore(n)}
+                          aria-label={`ให้ ${n} ดาว`}
+                          className="p-1"
+                        >
+                          <Star
+                            className={`w-7 h-7 ${
+                              n <= rateScore
+                                ? "fill-amber-400 text-amber-500"
+                                : "text-stone-300"
+                            }`}
+                          />
+                        </button>
+                      ))}
+                      <span className="text-xs font-semibold text-stone-700 ml-2">
+                        {rateScore} ดาว
+                      </span>
+                    </div>
+                    <input
+                      type="email"
+                      required
+                      value={verifyEmail}
+                      onChange={(e) => setVerifyEmail(e.target.value)}
+                      placeholder="ยืนยันอีเมลที่ใช้แจ้งซ่อมใบงานนี้ *"
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={rateComment}
+                      onChange={(e) => setRateComment(e.target.value)}
+                      placeholder="ข้อเสนอแนะเพิ่มเติม (ไม่บังคับ)..."
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                    />
+                    {rateError && (
+                      <p className="text-xs text-red-600">{rateError}</p>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={rateSaving}
+                      className="rounded-full bg-kku-600 text-white px-5 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60"
+                    >
+                      {rateSaving ? "กำลังบันทึก..." : "ส่งคะแนนประเมิน"}
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
 
             {/* Timeline */}
             <div className="bg-white rounded-2xl border border-surface-200 p-5 shadow-sm">

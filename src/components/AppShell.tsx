@@ -16,6 +16,7 @@ import {
   PlusCircle,
   QrCode,
   RotateCcw,
+  Shield,
   ShoppingCart,
   UserCircle,
   Wrench,
@@ -24,6 +25,7 @@ import { useAuth } from "@/context/AuthContext";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   getRoleLabels,
+  isAdminUser,
   isApprover1User,
   isFinanceUser,
   isProcurementUser,
@@ -128,6 +130,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       desc: "สร้าง QR Code ประจำ 26 จุดบนชั้น 5",
       icon: QrCode,
     },
+    ...(isAdminUser(user)
+      ? [
+          {
+            href: "/admin",
+            label: "จัดการระบบ (Admin)",
+            desc: "จัดการบุคลากร, ชื่อห้อง & สถานะ LINE/Email",
+            icon: Shield,
+          },
+        ]
+      : []),
   ];
 
   const isOpsRouteActive = opsMenuItems.some((item) =>

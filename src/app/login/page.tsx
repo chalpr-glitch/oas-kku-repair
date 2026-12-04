@@ -131,14 +131,20 @@ export default function LoginPage() {
             </p>
           </div>
 
-          {/* Public QR / Guest Report Shortcut */}
-          <div className="pt-3 border-t border-surface-100">
+          {/* Public QR / Guest Report & Track Shortcuts */}
+          <div className="pt-3 border-t border-surface-100 space-y-2">
             <Link
               href="/report"
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-kku-300 bg-kku-50/50 hover:bg-kku-50 px-4 py-2.5 text-xs font-semibold text-kku-800 transition-colors"
             >
               <QrCode className="w-4 h-4 text-kku-600" />
               แจ้งซ่อมด่วนโดยไม่ต้องเข้าสู่ระบบ (กรอกชื่อ + อีเมล) →
+            </Link>
+            <Link
+              href="/track"
+              className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white hover:bg-surface-50 px-4 py-2 text-xs font-medium text-stone-700 transition-colors"
+            >
+              ติดตามสถานะใบแจ้งซ่อมด้วยเลขใบงาน / อีเมล →
             </Link>
           </div>
 
