@@ -61,8 +61,8 @@ const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
 
   // ===== ฝั่งขวา แถวนอก (กองบริหารงานสำนัก หน้าห้อง 01-02, ห้องมณีเทวา & ห้อง ผอ.สำนักฯ) =====
   "05": { x: 728, y: 214, w: 58, h: 72, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
-  "023": { x: 734, y: 26, w: 150, h: 176, wallHeight: 34 }, // กองบริหารงานสำนัก (หน้าห้อง 01-02 ข้างห้องมณีเทวา ขนาดใหญ่กว่า)
-  "06": { x: 892, y: 26, w: 112, h: 150, wallHeight: 38 }, // ห้องมณีเทวา
+  "023": { x: 734, y: 22, w: 184, h: 184, wallHeight: 34 }, // กองบริหารงานสำนัก (หน้าห้อง 01-02 ขนาดใหญ่ชัดเจน)
+  "06": { x: 926, y: 22, w: 98, h: 130, wallHeight: 38 }, // ห้องมณีเทวา
   "011": { x: 734, y: 300, w: 120, h: 92, wallHeight: 38 }, // ห้อง ผอ.สำนักฯ
   "012": { x: 734, y: 400, w: 120, h: 90, wallHeight: 36 }, // ห้องรับรอง ผอ.สำนักฯ
 };
@@ -130,7 +130,7 @@ export function FloorPlan3D({
   // Camera orbit state (degrees + scale)
   const [rotX, setRotX] = useState(56);
   const [rotZ, setRotZ] = useState(-28);
-  const [zoom, setZoom] = useState(0.76);
+  const [zoom, setZoom] = useState(0.62);
   const draggingRef = useRef<{
     active: boolean;
     startX: number;
@@ -178,7 +178,7 @@ export function FloorPlan3D({
   const resetCamera = () => {
     setRotX(56);
     setRotZ(-28);
-    setZoom(0.76);
+    setZoom(0.62);
   };
 
   return (
@@ -266,7 +266,7 @@ export function FloorPlan3D({
         <div
           className="relative transition-transform duration-150 ease-out"
           style={{
-            width: "1030px",
+            width: "1050px",
             height: "520px",
             transformStyle: "preserve-3d",
             transform: `scale(${zoom}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`,
@@ -303,7 +303,7 @@ export function FloorPlan3D({
             style={{ transform: "translateZ(1px)" }}
           />
           <div
-            className="absolute left-[606px] top-[18px] w-[406px] h-[484px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            className="absolute left-[606px] top-[18px] w-[426px] h-[484px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
             style={{ transform: "translateZ(1px)" }}
           />
           <div
