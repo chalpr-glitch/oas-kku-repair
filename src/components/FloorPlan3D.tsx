@@ -23,49 +23,50 @@ interface RoomGeometry {
 }
 
 /**
- * ผังสถาปัตยกรรม 3 มิติ อาคารพิมล กลกิจ ชั้น 5 (880 x 520)
- * จัดวางตามตำแหน่งจริงจาก seed-locations.json (ฝั่งซ้ายห้องประชุม/ปฏิบัติงาน, กลางโถงลิฟต์, ฝั่งขวาผู้บริหาร)
+ * ผังสถาปัตยกรรม 3 มิติ อาคารพิมล กลกิจ ชั้น 5 (980 x 540)
+ * จัดวางตามแปลนจริงทุกห้อง (ฝั่งซ้ายวงแหวนรอบลานกลาง, สะพานเชื่อมกลาง, ฝั่งขวาสำนักงานผู้บริหาร)
  */
 const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
-  // ===== ฝั่งซ้ายบน (ห้องประชุม + ห้องน้ำซ้ายบน) =====
-  "019": { x: 26, y: 26, w: 120, h: 108, wallHeight: 34 }, // ห้องดุสิตา
-  "020": { x: 154, y: 26, w: 112, h: 92, wallHeight: 34 }, // ห้องสร้อยสุวรรณา
-  C01: { x: 274, y: 26, w: 74, h: 92, wallHeight: 24 }, // ห้องน้ำซ้ายบน
-  "021": { x: 356, y: 26, w: 118, h: 92, wallHeight: 34 }, // ห้องราชาวดี
-  "022": { x: 406, y: 126, w: 110, h: 86, wallHeight: 32 }, // ห้องสโมสรนักศึกษา
+  // ===== ฝั่งซ้ายบน (019, 020, ห้องน้ำ C01, 021, 022) =====
+  "019": { x: 24, y: 24, w: 92, h: 196, wallHeight: 34 }, // ห้องดุสิตา (แนวตั้งมุมซ้ายบน)
+  "020": { x: 122, y: 24, w: 128, h: 86, wallHeight: 34 }, // ห้องสร้อยสุวรรณา
+  C01: { x: 256, y: 24, w: 74, h: 86, wallHeight: 24 }, // ห้องน้ำซ้ายบน
+  "021": { x: 336, y: 24, w: 206, h: 86, wallHeight: 34 }, // ห้องราชาวดี
+  "022": { x: 438, y: 116, w: 104, h: 118, wallHeight: 32 }, // ห้องสโมสรนักศึกษา
 
-  // ===== ฝั่งซ้ายกลาง-ล่าง (ห้องประชุม + Production) =====
-  "018": { x: 26, y: 142, w: 120, h: 102, wallHeight: 34 }, // ห้องสุพรรณิการ์
-  "017": { x: 26, y: 252, w: 120, h: 96, wallHeight: 28 }, // ห้อง Production
-  "016": { x: 26, y: 356, w: 126, h: 132, wallHeight: 34 }, // ห้องสรัสจันทร
+  // ===== ฝั่งซ้ายกลาง-ล่าง (018, 017, 016, 015, ห้องน้ำ C02, 014, 013) =====
+  "018": { x: 24, y: 226, w: 92, h: 48, wallHeight: 30 }, // ห้องสุพรรณิการ์
+  "017": { x: 24, y: 280, w: 92, h: 138, wallHeight: 28 }, // ห้อง Production
+  "016": { x: 24, y: 424, w: 136, h: 88, wallHeight: 34 }, // ห้องสรัสจันทร
+  "015": { x: 166, y: 424, w: 84, h: 88, wallHeight: 28 }, // ห้องเก็บพัสดุ
+  C02: { x: 256, y: 424, w: 74, h: 88, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
+  "014": { x: 336, y: 424, w: 206, h: 88, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
+  "013": { x: 438, y: 296, w: 104, h: 122, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
 
-  // ===== ฝั่งล่าง (คลังพัสดุ 015 + ห้องน้ำ + ศูนย์ฯ) =====
-  "015": { x: 160, y: 392, w: 96, h: 96, wallHeight: 28 }, // ห้องเก็บพัสดุ
-  C02: { x: 264, y: 392, w: 74, h: 96, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
-  "014": { x: 346, y: 392, w: 116, h: 96, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
-  "013": { x: 406, y: 288, w: 110, h: 96, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
+  // ===== สะพานเชื่อมกลาง (โถงทางเดินเชื่อมฝั่งซ้าย-ขวา) =====
+  C04: { x: 548, y: 238, w: 146, h: 52, wallHeight: 14 }, // โถงลิฟต์ / ทางเดินส่วนกลาง
 
-  // ===== โถงกลาง / ลิฟต์ =====
-  C04: { x: 526, y: 186, w: 76, h: 146, wallHeight: 16 }, // โถงลิฟต์ / ทางเดินส่วนกลาง
+  // ===== ฝั่งขวาส่วนบน (01–04 + กองบริหารงานสำนัก 023) =====
+  "01": { x: 702, y: 24, w: 74, h: 40, wallHeight: 28 }, // ผอ.กองฯ
+  "02": { x: 702, y: 68, w: 74, h: 40, wallHeight: 26 }, // หัวหน้าภารกิจ
+  "03": { x: 702, y: 112, w: 74, h: 40, wallHeight: 26 }, // พัสดุ
+  "04": { x: 702, y: 156, w: 74, h: 40, wallHeight: 26 }, // การเงิน
+  "023": { x: 786, y: 24, w: 76, h: 172, wallHeight: 32 }, // กองบริหารงานสำนัก (หน้าห้อง 01-04)
 
-  // ===== ฝั่งขวา แถวใน (กองบริหารงานสำนัก & ผู้บริหาร) =====
-  "01": { x: 614, y: 26, w: 106, h: 52, wallHeight: 28 }, // ผอ.กองฯ
-  "02": { x: 614, y: 84, w: 106, h: 48, wallHeight: 26 }, // หัวหน้าภารกิจ
-  "03": { x: 614, y: 138, w: 106, h: 48, wallHeight: 26 }, // พัสดุ
-  "04": { x: 614, y: 192, w: 106, h: 48, wallHeight: 26 }, // การเงิน
-  C03: { x: 614, y: 246, w: 106, h: 46, wallHeight: 22 }, // ห้องน้ำฝั่งผู้บริหาร
-  "07": { x: 614, y: 298, w: 106, h: 46, wallHeight: 28 }, // ผอ.ศูนย์บริการฯ
-  "08": { x: 614, y: 350, w: 106, h: 44, wallHeight: 28 }, // ผอ.ศูนย์ตลอดชีวิต
-  "09": { x: 614, y: 400, w: 106, h: 42, wallHeight: 24 }, // ห้อง 09
-  "010": { x: 614, y: 448, w: 106, h: 42, wallHeight: 24 }, // ห้องอาหารผู้บริหาร
+  // ===== ฝั่งขวาส่วนกลาง (ประตูเข้าผู้บริหาร 05 + ห้องมณีเทวา 06 ยื่นด้านขวา) =====
+  "05": { x: 774, y: 224, w: 46, h: 52, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
+  "06": { x: 868, y: 196, w: 88, h: 126, wallHeight: 38 }, // ห้องมณีเทวา
 
-  // ===== ฝั่งขวา แถวนอก (กองบริหารงานสำนัก หน้าห้อง 01-02, ห้องมณีเทวา, หน้าห้องผู้บริหาร 024 & ห้อง ผอ.สำนักฯ) =====
-  "05": { x: 728, y: 214, w: 58, h: 72, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
-  "023": { x: 734, y: 22, w: 184, h: 184, wallHeight: 34 }, // กองบริหารงานสำนัก (หน้าห้อง 01-02 ขนาดใหญ่ชัดเจน)
-  "06": { x: 926, y: 22, w: 98, h: 130, wallHeight: 38 }, // ห้องมณีเทวา
-  "024": { x: 734, y: 298, w: 140, h: 96, wallHeight: 20 }, // หน้าห้องผู้บริหาร (หน้าห้อง 07-08)
-  "011": { x: 882, y: 298, w: 142, h: 96, wallHeight: 38 }, // ห้อง ผอ.สำนักฯ
-  "012": { x: 882, y: 402, w: 142, h: 88, wallHeight: 36 }, // ห้องรับรอง ผอ.สำนักฯ
+  // ===== ฝั่งขวาส่วนล่าง (ห้องน้ำ C03, 07–010, หน้าห้องผู้บริหาร 024, 011, ห้องครัว 025, 012) =====
+  C03: { x: 702, y: 294, w: 74, h: 40, wallHeight: 22 }, // ห้องน้ำฝั่งผู้บริหาร
+  "07": { x: 702, y: 338, w: 74, h: 40, wallHeight: 28 }, // รอง ผอ.ฝ่ายเรียนรู้ตลอดชีวิตฯ
+  "08": { x: 702, y: 382, w: 74, h: 40, wallHeight: 28 }, // รอง ผอ.ฝ่ายขับเคลื่อนยุทธศาสตร์ฯ
+  "09": { x: 702, y: 426, w: 74, h: 40, wallHeight: 26 }, // ห้อง 09
+  "010": { x: 702, y: 470, w: 74, h: 42, wallHeight: 26 }, // ห้องอาหารผู้บริหาร
+  "024": { x: 788, y: 338, w: 74, h: 84, wallHeight: 20 }, // หน้าห้องผู้บริหาร (หน้าห้อง 07-08)
+  "011": { x: 814, y: 426, w: 48, h: 40, wallHeight: 34 }, // ห้อง ผอ.สำนักฯ
+  "025": { x: 780, y: 470, w: 34, h: 42, wallHeight: 24 }, // ห้องครัว (ระหว่าง 010 กับ 012)
+  "012": { x: 818, y: 470, w: 44, h: 42, wallHeight: 32 }, // ห้องรับรอง ผอ.สำนักฯ
 };
 
 const SEVERITY_3D: Record<
@@ -131,7 +132,7 @@ export function FloorPlan3D({
   // Camera orbit state (degrees + scale)
   const [rotX, setRotX] = useState(56);
   const [rotZ, setRotZ] = useState(-28);
-  const [zoom, setZoom] = useState(0.62);
+  const [zoom, setZoom] = useState(0.66);
   const draggingRef = useRef<{
     active: boolean;
     startX: number;
@@ -179,7 +180,7 @@ export function FloorPlan3D({
   const resetCamera = () => {
     setRotX(56);
     setRotZ(-28);
-    setZoom(0.62);
+    setZoom(0.66);
   };
 
   return (
@@ -267,8 +268,8 @@ export function FloorPlan3D({
         <div
           className="relative transition-transform duration-150 ease-out"
           style={{
-            width: "1050px",
-            height: "520px",
+            width: "980px",
+            height: "540px",
             transformStyle: "preserve-3d",
             transform: `scale(${zoom}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`,
           }}
@@ -300,19 +301,22 @@ export function FloorPlan3D({
 
           {/* Wing Floor Markings */}
           <div
-            className="absolute left-[18px] top-[18px] w-[506px] h-[484px] rounded-xl border border-dashed border-stone-300/80 pointer-events-none"
+            className="absolute left-[18px] top-[18px] w-[530px] h-[502px] rounded-xl border border-dashed border-stone-300/80 pointer-events-none"
             style={{ transform: "translateZ(1px)" }}
           />
+          {/* Central Courtyard Outline */}
           <div
-            className="absolute left-[606px] top-[18px] w-[426px] h-[484px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            className="absolute left-[146px] top-[134px] w-[264px] h-[264px] rounded-xl border border-dashed border-stone-300/70 bg-stone-200/35 pointer-events-none flex items-center justify-center"
             style={{ transform: "translateZ(1px)" }}
-          />
-          <div
-            className="absolute left-[180px] top-[235px] text-[12px] font-semibold tracking-wider text-stone-400 pointer-events-none"
-            style={{ transform: "translateZ(2px)" }}
           >
-            ทางเดินกลาง ชั้น 5 • อาคารพิมล กลกิจ
+            <span className="text-[11px] font-semibold tracking-wider text-stone-400">
+              ลานกลางอาคาร ชั้น 5
+            </span>
           </div>
+          <div
+            className="absolute left-[696px] top-[18px] w-[268px] h-[502px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            style={{ transform: "translateZ(1px)" }}
+          />
 
           {/* 3D Extruded Rooms */}
           {locations.map((loc, idx) => {
