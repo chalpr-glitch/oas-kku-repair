@@ -44,7 +44,6 @@ const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
   C02: { x: 264, y: 392, w: 74, h: 96, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
   "014": { x: 346, y: 392, w: 116, h: 96, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
   "013": { x: 406, y: 288, w: 110, h: 96, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
-  "023": { x: 264, y: 288, w: 134, h: 96, wallHeight: 30 }, // กองบริหารงานสำนัก
 
   // ===== โถงกลาง / ลิฟต์ =====
   C04: { x: 526, y: 186, w: 76, h: 146, wallHeight: 16 }, // โถงลิฟต์ / ทางเดินส่วนกลาง
@@ -63,6 +62,7 @@ const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
   // ===== ฝั่งขวา แถวนอก (ห้องประชุมมณีเทวา & ห้อง ผอ.สำนักฯ) =====
   "05": { x: 728, y: 214, w: 58, h: 72, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
   "06": { x: 734, y: 26, w: 120, h: 176, wallHeight: 38 }, // ห้องมณีเทวา
+  "023": { x: 862, y: 26, w: 142, h: 224, wallHeight: 34 }, // กองบริหารงานสำนัก (ข้างห้องมณีเทวา ขนาดใหญ่กว่า)
   "011": { x: 734, y: 300, w: 120, h: 92, wallHeight: 38 }, // ห้อง ผอ.สำนักฯ
   "012": { x: 734, y: 400, w: 120, h: 90, wallHeight: 36 }, // ห้องรับรอง ผอ.สำนักฯ
 };
@@ -266,7 +266,7 @@ export function FloorPlan3D({
         <div
           className="relative transition-transform duration-150 ease-out"
           style={{
-            width: "880px",
+            width: "1030px",
             height: "520px",
             transformStyle: "preserve-3d",
             transform: `scale(${zoom}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`,
@@ -303,7 +303,7 @@ export function FloorPlan3D({
             style={{ transform: "translateZ(1px)" }}
           />
           <div
-            className="absolute left-[606px] top-[18px] w-[256px] h-[484px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            className="absolute left-[606px] top-[18px] w-[406px] h-[484px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
             style={{ transform: "translateZ(1px)" }}
           />
           <div
