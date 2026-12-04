@@ -155,21 +155,38 @@ function AssetsRegistryContent() {
     return map;
   }, [tickets]);
 
+  const locationById = useMemo(() => {
+    const map: Record<string, OasLocation> = {};
+    for (const l of locations) {
+      map[l.id] = l;
+    }
+    return map;
+  }, [locations]);
+
+  const getLiveRoomLabel = (asset: AssetItem) => {
+    const loc = locationById[asset.locationId];
+    return loc ? `ห้อง ${loc.roomCode} — ${loc.name}` : asset.roomLabel;
+  };
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return assets.filter((a) => {
       if (typeFilter !== "all" && a.assetType !== typeFilter) return false;
       if (roomFilter !== "all" && a.locationId !== roomFilter) return false;
       if (!q) return true;
+      const liveLoc = locationById[a.locationId];
+      const liveRoomText = liveLoc
+        ? `ห้อง ${liveLoc.roomCode} — ${liveLoc.name}`.toLowerCase()
+        : a.roomLabel.toLowerCase();
       return (
         a.assetCode.toLowerCase().includes(q) ||
         a.name.toLowerCase().includes(q) ||
         a.brandModel.toLowerCase().includes(q) ||
-        a.roomLabel.toLowerCase().includes(q) ||
+        liveRoomText.includes(q) ||
         a.serialNo.toLowerCase().includes(q)
       );
     });
-  }, [assets, search, typeFilter, roomFilter]);
+  }, [assets, search, typeFilter, roomFilter, locationById]);
 
   const stats = useMemo(() => {
     return {
@@ -625,7 +642,7 @@ function AssetsRegistryContent() {
                     <div className="flex flex-wrap items-center gap-2 text-xs text-stone-600">
                       <span className="inline-flex items-center gap-1 font-medium text-stone-800">
                         <MapPin className="w-3.5 h-3.5 text-kku-600" />
-                        {asset.roomLabel}
+                        {getLiveRoomLabel(asset)}
                       </span>
                       <span
                         className={`rounded px-2 py-0.5 border text-[10px] font-medium ${typeMeta.badgeClass}`}

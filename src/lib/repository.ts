@@ -145,6 +145,15 @@ export async function fetchUserByEmail(email: string): Promise<OasUser | null> {
   return { id: snap.id, ...(snap.data() as Omit<OasUser, "id">) };
 }
 
+export function sortLocations(list: OasLocation[]): OasLocation[] {
+  return [...list].sort((a, b) => {
+    const aNum = /^\d+$/.test(a.roomCode) ? Number(a.roomCode) : Number.POSITIVE_INFINITY;
+    const bNum = /^\d+$/.test(b.roomCode) ? Number(b.roomCode) : Number.POSITIVE_INFINITY;
+    if (aNum !== bNum) return aNum - bNum;
+    return a.roomCode.localeCompare(b.roomCode, "th", { numeric: true });
+  });
+}
+
 export async function fetchLocations(options?: {
   includeInactive?: boolean;
 }): Promise<OasLocation[]> {
@@ -156,7 +165,10 @@ export async function fetchLocations(options?: {
       const saved = window.localStorage.getItem(STORAGE_KEYS.locations);
       if (saved) list = JSON.parse(saved) as OasLocation[];
     }
-    return includeInactive ? list : list.filter((loc) => loc.isActive !== false);
+    const filtered = includeInactive
+      ? list
+      : list.filter((loc) => loc.isActive !== false);
+    return sortLocations(filtered);
   }
 
   // ผู้ใช้ที่สแกน QR แบบไม่ Login: ดึงรายชื่อห้องล่าสุดจาก Public Catalog API (Firestore จริง)
@@ -169,25 +181,30 @@ export async function fetchLocations(options?: {
           locations?: OasLocation[];
         };
         if (data.ok && Array.isArray(data.locations) && data.locations.length > 0) {
-          return data.locations;
+          return sortLocations(data.locations);
         }
       }
     } catch {
       // fallback to seed below
     }
-    return SEED_LOCATIONS.filter((loc) => loc.isActive !== false);
+    return sortLocations(
+      SEED_LOCATIONS.filter((loc) => loc.isActive !== false)
+    );
   }
 
   try {
     const snap = await getDocs(collection(fb.db, "locations"));
-    if (snap.empty) return SEED_LOCATIONS;
+    if (snap.empty) return sortLocations(SEED_LOCATIONS);
     const all = snap.docs.map((d) => ({
       id: d.id,
       ...(d.data() as Omit<OasLocation, "id">),
     }));
-    return includeInactive ? all : all.filter((loc) => loc.isActive !== false);
+    const filtered = includeInactive
+      ? all
+      : all.filter((loc) => loc.isActive !== false);
+    return sortLocations(filtered);
   } catch {
-    return SEED_LOCATIONS;
+    return sortLocations(SEED_LOCATIONS);
   }
 }
 

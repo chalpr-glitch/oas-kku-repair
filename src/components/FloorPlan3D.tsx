@@ -44,6 +44,7 @@ const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
   C02: { x: 264, y: 392, w: 74, h: 96, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
   "014": { x: 346, y: 392, w: 116, h: 96, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
   "013": { x: 406, y: 288, w: 110, h: 96, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
+  "023": { x: 264, y: 288, w: 134, h: 96, wallHeight: 30 }, // กองบริหารงานสำนัก
 
   // ===== โถงกลาง / ลิฟต์ =====
   C04: { x: 526, y: 186, w: 76, h: 146, wallHeight: 16 }, // โถงลิฟต์ / ทางเดินส่วนกลาง
@@ -313,9 +314,14 @@ export function FloorPlan3D({
           </div>
 
           {/* 3D Extruded Rooms */}
-          {locations.map((loc) => {
-            const geom = ROOM_LAYOUT_3D[loc.id];
-            if (!geom) return null;
+          {locations.map((loc, idx) => {
+            const geom = ROOM_LAYOUT_3D[loc.id] ?? {
+              x: Math.min(740, Math.max(26, Math.round((loc.mapCoords?.x ?? 45) * 7.6))),
+              y: Math.min(430, Math.max(26, Math.round((loc.mapCoords?.y ?? 45) * 4.2) + (idx % 3) * 14)),
+              w: 108,
+              h: 64,
+              wallHeight: 28,
+            };
 
             const roomTickets = ticketsByRoom[loc.id] ?? [];
             const activeCount = roomTickets.filter(

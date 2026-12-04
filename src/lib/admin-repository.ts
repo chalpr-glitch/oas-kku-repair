@@ -97,13 +97,21 @@ export async function adminUpdateLocation(
   patch: Partial<
     Pick<
       OasLocation,
-      "name" | "zone" | "building" | "floor" | "defaultPriority" | "isActive"
+      | "roomCode"
+      | "name"
+      | "zone"
+      | "building"
+      | "floor"
+      | "defaultPriority"
+      | "isActive"
     >
   >
 ): Promise<{ location: OasLocation; syncedAssets: number }> {
   const updated: OasLocation = { ...target, ...patch };
-  const nameChanged =
-    typeof patch.name === "string" && patch.name.trim() !== target.name;
+  const labelChanged =
+    (typeof patch.name === "string" && patch.name.trim() !== target.name) ||
+    (typeof patch.roomCode === "string" &&
+      patch.roomCode.trim() !== target.roomCode);
   const nextRoomLabel = `ห้อง ${updated.roomCode} — ${updated.name}`;
   let syncedAssets = 0;
 
@@ -114,7 +122,7 @@ export async function adminUpdateLocation(
     if (typeof window !== "undefined") {
       window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));
     }
-    if (nameChanged) {
+    if (labelChanged) {
       const allAssets = await fetchAssets();
       const nextAssets = allAssets.map((a) => {
         if (a.locationId === target.id) {
@@ -136,7 +144,7 @@ export async function adminUpdateLocation(
 
   await updateDoc(doc(fb.db, "locations", target.id), patch);
 
-  if (nameChanged) {
+  if (labelChanged) {
     const snap = await getDocs(
       query(collection(fb.db, "assets"), where("locationId", "==", target.id))
     );

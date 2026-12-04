@@ -96,6 +96,7 @@ function AdminPageContent() {
     Record<
       string,
       {
+        roomCode: string;
         name: string;
         zone: LocationZone;
         building: string;
@@ -137,6 +138,7 @@ function AdminPageContent() {
             lList.map((l) => [
               l.id,
               {
+                roomCode: l.roomCode,
                 name: l.name,
                 zone: l.zone,
                 building: l.building,
@@ -265,8 +267,9 @@ function AdminPageContent() {
 
   const handleSaveLocation = async (loc: OasLocation) => {
     const draft = roomDrafts[loc.id];
+    const nextCode = (draft?.roomCode ?? loc.roomCode).trim();
     const nextName = (draft?.name ?? loc.name).trim();
-    if (!nextName) return;
+    if (!nextCode || !nextName) return;
     const nextZone = draft?.zone ?? loc.zone;
     const nextBuilding = (draft?.building ?? loc.building).trim() || "อาคารพิมล กลกิจ";
     const nextFloor = Number(draft?.floor ?? loc.floor) || 5;
@@ -276,6 +279,7 @@ function AdminPageContent() {
       const { location: updated, syncedAssets } = await adminUpdateLocation(
         loc,
         {
+          roomCode: nextCode,
           name: nextName,
           zone: nextZone,
           building: nextBuilding,
@@ -295,8 +299,8 @@ function AdminPageContent() {
       }
       showToast(
         syncedAssets > 0
-          ? `บันทึกห้อง ${loc.roomCode} และซิงค์ชื่อห้องไปยังครุภัณฑ์ ${syncedAssets} เครื่องแล้ว`
-          : `บันทึกข้อมูลห้อง ${loc.roomCode} เรียบร้อย`
+          ? `บันทึกห้อง ${updated.roomCode} และซิงค์เลขห้อง/ชื่อห้องไปยังครุภัณฑ์ ${syncedAssets} เครื่องแล้ว`
+          : `บันทึกข้อมูลห้อง ${updated.roomCode} เรียบร้อย`
       );
     } finally {
       setSavingId(null);
@@ -358,6 +362,7 @@ function AdminPageContent() {
       setRoomDrafts((prev) => ({
         ...prev,
         [created.id]: {
+          roomCode: created.roomCode,
           name: created.name,
           zone: created.zone,
           building: created.building,
@@ -840,6 +845,7 @@ function AdminPageContent() {
             <div className="bg-white rounded-2xl border border-surface-200 divide-y divide-surface-100 shadow-sm">
               {filteredLocations.map((loc) => {
                 const draft = roomDrafts[loc.id] ?? {
+                  roomCode: loc.roomCode,
                   name: loc.name,
                   zone: loc.zone,
                   building: loc.building,
@@ -849,6 +855,7 @@ function AdminPageContent() {
                   (a) => a.locationId === loc.id
                 ).length;
                 const isDirty =
+                  draft.roomCode.trim() !== loc.roomCode ||
                   draft.name.trim() !== loc.name ||
                   draft.zone !== loc.zone ||
                   draft.building.trim() !== loc.building ||
@@ -863,9 +870,18 @@ function AdminPageContent() {
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 justify-between">
                       <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-1 min-w-0">
-                        <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2.5 py-1.5 rounded-lg shrink-0">
-                          {loc.roomCode}
-                        </span>
+                        <input
+                          type="text"
+                          aria-label={`รหัสห้อง ${loc.roomCode}`}
+                          value={draft.roomCode}
+                          onChange={(e) =>
+                            setRoomDrafts((prev) => ({
+                              ...prev,
+                              [loc.id]: { ...draft, roomCode: e.target.value },
+                            }))
+                          }
+                          className="w-16 font-mono text-xs font-bold text-center text-kku-700 bg-kku-50 border border-kku-200 px-2 py-1.5 rounded-lg shrink-0"
+                        />
                         <input
                           type="text"
                           aria-label={`ชื่อห้อง ${loc.roomCode}`}

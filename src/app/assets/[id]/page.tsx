@@ -167,6 +167,15 @@ export default function AssetDetailPage() {
     }).then((url) => setQrUrl(url));
   }, [asset]);
 
+  const liveLocation = useMemo(
+    () =>
+      asset ? locations.find((l) => l.id === asset.locationId) ?? null : null,
+    [asset, locations]
+  );
+  const liveRoomLabel = liveLocation
+    ? `ห้อง ${liveLocation.roomCode} — ${liveLocation.name}`
+    : asset?.roomLabel ?? "-";
+
   const machineTickets = useMemo(() => {
     if (!asset) return [];
     return tickets.filter(
@@ -499,7 +508,7 @@ export default function AssetDetailPage() {
                 <dt className="text-stone-500">สถานที่ติดตั้ง</dt>
                 <dd className="font-semibold text-stone-900 mt-0.5 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-kku-600" />
-                  {asset.roomLabel}
+                  {liveRoomLabel}
                 </dd>
               </div>
               <div>
