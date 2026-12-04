@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -137,7 +138,7 @@ export async function createAssetItem(input: {
     brandModel: input.brandModel.trim(),
     serialNo: input.serialNo.trim(),
     locationId: input.location.id,
-    roomLabel: `ห้อง ${input.location.roomCode} ${input.location.name}`,
+    roomLabel: `ห้อง ${input.location.roomCode} — ${input.location.name}`,
     purchaseYear: input.purchaseYear.trim(),
     warrantyUntil: input.warrantyUntil.trim(),
     status: "active",
@@ -154,6 +155,73 @@ export async function createAssetItem(input: {
   return item;
 }
 
+export async function updateAssetItem(
+  asset: AssetItem,
+  input: {
+    assetCode: string;
+    name: string;
+    assetType: AssetType;
+    brandModel: string;
+    serialNo: string;
+    location: OasLocation;
+    purchaseYear: string;
+    warrantyUntil: string;
+    status: AssetStatus;
+    notes: string;
+  }
+): Promise<AssetItem> {
+  const nowIso = new Date().toISOString();
+  const updated: AssetItem = {
+    ...asset,
+    assetCode: input.assetCode.trim(),
+    name: input.name.trim(),
+    assetType: input.assetType,
+    category: ASSET_TYPE_META[input.assetType].defaultCategory,
+    brandModel: input.brandModel.trim(),
+    serialNo: input.serialNo.trim(),
+    locationId: input.location.id,
+    roomLabel: `ห้อง ${input.location.roomCode} — ${input.location.name}`,
+    purchaseYear: input.purchaseYear.trim(),
+    warrantyUntil: input.warrantyUntil.trim(),
+    status: input.status,
+    notes: input.notes.trim(),
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets(
+      readDemoAssets().map((a) => (a.id === asset.id ? updated : a))
+    );
+    return updated;
+  }
+  await updateDoc(doc(fb.db, "assets", asset.id), {
+    assetCode: updated.assetCode,
+    name: updated.name,
+    assetType: updated.assetType,
+    category: updated.category,
+    brandModel: updated.brandModel,
+    serialNo: updated.serialNo,
+    locationId: updated.locationId,
+    roomLabel: updated.roomLabel,
+    purchaseYear: updated.purchaseYear,
+    warrantyUntil: updated.warrantyUntil,
+    status: updated.status,
+    notes: updated.notes,
+    updatedAt: nowIso,
+  });
+  return updated;
+}
+
+export async function deleteAssetItem(assetId: string): Promise<void> {
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets(readDemoAssets().filter((a) => a.id !== assetId));
+    return;
+  }
+  await deleteDoc(doc(fb.db, "assets", assetId));
+}
+
 export async function updateAssetLocation(
   asset: AssetItem,
   location: OasLocation
@@ -162,7 +230,7 @@ export async function updateAssetLocation(
   const updated: AssetItem = {
     ...asset,
     locationId: location.id,
-    roomLabel: `ห้อง ${location.roomCode} ${location.name}`,
+    roomLabel: `ห้อง ${location.roomCode} — ${location.name}`,
     updatedAt: nowIso,
   };
 

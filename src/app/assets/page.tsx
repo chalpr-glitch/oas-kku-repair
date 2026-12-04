@@ -4,27 +4,37 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
+  CheckCircle2,
   ChevronRight,
   Cpu,
   Download,
   MapPin,
+  Pencil,
   Plus,
   Search,
+  Trash2,
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
-import { isStockManagerUser, isTechnicianUser } from "@/lib/constants";
+import {
+  isAdminUser,
+  isStockManagerUser,
+  isTechnicianUser,
+} from "@/lib/constants";
 import { fetchLocations, fetchTickets } from "@/lib/repository";
 import {
   ASSET_STATUS_META,
   ASSET_TYPE_META,
   createAssetItem,
+  deleteAssetItem,
   exportAssetsCsv,
   fetchAssets,
+  updateAssetItem,
 } from "@/lib/assets-repository";
 import type {
   AssetItem,
+  AssetStatus,
   AssetType,
   OasLocation,
   RepairTicket,
@@ -43,8 +53,10 @@ function AssetsRegistryContent() {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [roomFilter, setRoomFilter] = useState<string>(initialRoomParam);
   const [showAdd, setShowAdd] = useState(false);
+  const [editingAsset, setEditingAsset] = useState<AssetItem | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-  // Add asset form states
+  // Add / Edit asset form states
   const [assetCode, setAssetCode] = useState("");
   const [name, setName] = useState("");
   const [assetType, setAssetType] = useState<AssetType>("ac");
@@ -53,10 +65,50 @@ function AssetsRegistryContent() {
   const [locationId, setLocationId] = useState("019");
   const [purchaseYear, setPurchaseYear] = useState("2568");
   const [warrantyUntil, setWarrantyUntil] = useState("");
+  const [assetStatus, setAssetStatus] = useState<AssetStatus>("active");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
   const canManage = isTechnicianUser(user) || isStockManagerUser(user);
+  const isAdmin = isAdminUser(user);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const resetForm = () => {
+    setEditingAsset(null);
+    setAssetCode("");
+    setName("");
+    setAssetType("ac");
+    setBrandModel("");
+    setSerialNo("");
+    setLocationId("019");
+    setPurchaseYear("2568");
+    setWarrantyUntil("");
+    setAssetStatus("active");
+    setNotes("");
+    setShowAdd(false);
+  };
+
+  const startEditAsset = (asset: AssetItem) => {
+    setEditingAsset(asset);
+    setAssetCode(asset.assetCode);
+    setName(asset.name);
+    setAssetType(asset.assetType);
+    setBrandModel(asset.brandModel);
+    setSerialNo(asset.serialNo);
+    setLocationId(asset.locationId);
+    setPurchaseYear(asset.purchaseYear);
+    setWarrantyUntil(asset.warrantyUntil);
+    setAssetStatus(asset.status);
+    setNotes(asset.notes);
+    setShowAdd(true);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const loadAll = () => {
     setLoading(true);
@@ -130,30 +182,67 @@ function AssetsRegistryContent() {
     };
   }, [assets]);
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreateOrUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     const loc = locations.find((l) => l.id === locationId);
     if (!loc || !assetCode.trim() || !name.trim()) return;
     setSaving(true);
     try {
-      await createAssetItem({
-        assetCode,
-        name,
-        assetType,
-        brandModel,
-        serialNo,
-        location: loc,
-        purchaseYear,
-        warrantyUntil,
-        notes,
-      });
-      setAssetCode("");
-      setName("");
-      setBrandModel("");
-      setSerialNo("");
-      setNotes("");
-      setShowAdd(false);
-      loadAll();
+      if (editingAsset) {
+        const updated = await updateAssetItem(editingAsset, {
+          assetCode,
+          name,
+          assetType,
+          brandModel,
+          serialNo,
+          location: loc,
+          purchaseYear,
+          warrantyUntil,
+          status: assetStatus,
+          notes,
+        });
+        setAssets((prev) =>
+          prev.map((a) => (a.id === updated.id ? updated : a))
+        );
+        resetForm();
+        showToast(`บันทึกการแก้ไขครุภัณฑ์ ${updated.assetCode} เรียบร้อย`);
+      } else {
+        await createAssetItem({
+          assetCode,
+          name,
+          assetType,
+          brandModel,
+          serialNo,
+          location: loc,
+          purchaseYear,
+          warrantyUntil,
+          notes,
+        });
+        resetForm();
+        loadAll();
+        showToast("เพิ่มทะเบียนครุภัณฑ์ใหม่เรียบร้อย");
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteAsset = async (asset: AssetItem) => {
+    if (
+      !window.confirm(
+        `ยืนยันการลบครุภัณฑ์ ${asset.assetCode} — ${asset.name}?`
+      )
+    ) {
+      return;
+    }
+    setSaving(true);
+    try {
+      await deleteAssetItem(asset.id);
+      setAssets((prev) => prev.filter((a) => a.id !== asset.id));
+      if (editingAsset?.id === asset.id) {
+        resetForm();
+      }
+      showToast(`ลบครุภัณฑ์ ${asset.assetCode} เรียบร้อย`);
     } finally {
       setSaving(false);
     }
@@ -185,7 +274,14 @@ function AssetsRegistryContent() {
             {canManage && (
               <button
                 type="button"
-                onClick={() => setShowAdd((v) => !v)}
+                onClick={() => {
+                  if (showAdd && !editingAsset) {
+                    resetForm();
+                  } else {
+                    resetForm();
+                    setShowAdd(true);
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700 shadow-sm"
               >
                 <Plus className="w-4 h-4" />
@@ -194,6 +290,13 @@ function AssetsRegistryContent() {
             )}
           </div>
         </div>
+
+        {toast && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            {toast}
+          </div>
+        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -223,15 +326,30 @@ function AssetsRegistryContent() {
           </div>
         </div>
 
-        {/* Add Asset Form */}
+        {/* Add / Edit Asset Form */}
         {showAdd && canManage && (
           <form
-            onSubmit={handleCreate}
+            onSubmit={handleCreateOrUpdate}
             className="bg-white rounded-2xl border border-kku-200 p-5 space-y-4 shadow-sm"
           >
-            <h2 className="text-base font-bold text-stone-900">
-              ลงทะเบียนครุภัณฑ์ใหม่
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-stone-900">
+                {editingAsset
+                  ? `แก้ไขข้อมูลครุภัณฑ์ (${editingAsset.assetCode})`
+                  : "ลงทะเบียนครุภัณฑ์ใหม่"}
+              </h2>
+              {editingAsset && isAdmin && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => handleDeleteAsset(editingAsset)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  ลบครุภัณฑ์
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
@@ -339,6 +457,28 @@ function AssetsRegistryContent() {
                   className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
                 />
               </div>
+              {editingAsset && (
+                <div>
+                  <label className="block text-xs font-semibold text-stone-700 mb-1">
+                    สถานะครุภัณฑ์
+                  </label>
+                  <select
+                    value={assetStatus}
+                    onChange={(e) =>
+                      setAssetStatus(e.target.value as AssetStatus)
+                    }
+                    className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                  >
+                    {(Object.keys(ASSET_STATUS_META) as AssetStatus[]).map(
+                      (st) => (
+                        <option key={st} value={st}>
+                          {ASSET_STATUS_META[st].label}
+                        </option>
+                      )
+                    )}
+                  </select>
+                </div>
+              )}
               <div className="sm:col-span-3">
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
                   หมายเหตุ
@@ -355,7 +495,7 @@ function AssetsRegistryContent() {
             <div className="flex justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setShowAdd(false)}
+                onClick={resetForm}
                 className="rounded-lg border border-surface-200 px-4 py-2 text-xs font-medium text-stone-600"
               >
                 ยกเลิก
@@ -365,7 +505,11 @@ function AssetsRegistryContent() {
                 disabled={saving}
                 className="rounded-lg bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700"
               >
-                {saving ? "กำลังบันทึก..." : "บันทึกทะเบียนครุภัณฑ์"}
+                {saving
+                  ? "กำลังบันทึก..."
+                  : editingAsset
+                  ? "บันทึกการแก้ไข"
+                  : "บันทึกทะเบียนครุภัณฑ์"}
               </button>
             </div>
           </form>
@@ -498,7 +642,17 @@ function AssetsRegistryContent() {
                         {repairCount} ครั้ง
                       </strong>
                     </span>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {canManage && (
+                        <button
+                          type="button"
+                          onClick={() => startEditAsset(asset)}
+                          className="inline-flex items-center gap-1 rounded-lg border border-surface-200 bg-white text-stone-700 px-2.5 py-1.5 text-xs font-semibold hover:bg-surface-100"
+                        >
+                          <Pencil className="w-3.5 h-3.5 text-kku-600" />
+                          แก้ไข
+                        </button>
+                      )}
                       <Link
                         href={`/report?room=${asset.locationId}&asset=${asset.id}`}
                         className="inline-flex items-center gap-1 rounded-lg bg-kku-50 border border-kku-200 text-kku-700 px-2.5 py-1.5 text-xs font-semibold hover:bg-kku-100"

@@ -2,32 +2,43 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import {
   ArrowLeft,
+  CheckCircle2,
   Cpu,
   History,
   MapPin,
+  Pencil,
   Printer,
+  Save,
+  Trash2,
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { TicketCard } from "@/components/TicketCard";
 import { useAuth } from "@/context/AuthContext";
-import { isStockManagerUser, isTechnicianUser } from "@/lib/constants";
+import {
+  isAdminUser,
+  isStockManagerUser,
+  isTechnicianUser,
+} from "@/lib/constants";
 import { fetchLocations, fetchTickets } from "@/lib/repository";
 import { fetchProcurements } from "@/lib/phase2-repository";
 import {
   ASSET_STATUS_META,
   ASSET_TYPE_META,
+  deleteAssetItem,
   fetchAssetById,
+  updateAssetItem,
   updateAssetLocation,
   updateAssetStatus,
 } from "@/lib/assets-repository";
 import type {
   AssetItem,
   AssetStatus,
+  AssetType,
   OasLocation,
   ProcurementRequest,
   RepairTicket,
@@ -35,6 +46,7 @@ import type {
 
 export default function AssetDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const { user } = useAuth();
   const [asset, setAsset] = useState<AssetItem | null>(null);
   const [locations, setLocations] = useState<OasLocation[]>([]);
@@ -43,8 +55,88 @@ export default function AssetDetailPage() {
   const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+
+  // Edit form states
+  const [editCode, setEditCode] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editType, setEditType] = useState<AssetType>("ac");
+  const [editBrand, setEditBrand] = useState("");
+  const [editSerial, setEditSerial] = useState("");
+  const [editLocationId, setEditLocationId] = useState("");
+  const [editYear, setEditYear] = useState("");
+  const [editWarranty, setEditWarranty] = useState("");
+  const [editStatus, setEditStatus] = useState<AssetStatus>("active");
+  const [editNotes, setEditNotes] = useState("");
 
   const canManage = isTechnicianUser(user) || isStockManagerUser(user);
+  const isAdmin = isAdminUser(user);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const openEditForm = () => {
+    if (!asset) return;
+    setEditCode(asset.assetCode);
+    setEditName(asset.name);
+    setEditType(asset.assetType);
+    setEditBrand(asset.brandModel);
+    setEditSerial(asset.serialNo);
+    setEditLocationId(asset.locationId);
+    setEditYear(asset.purchaseYear);
+    setEditWarranty(asset.warrantyUntil);
+    setEditStatus(asset.status);
+    setEditNotes(asset.notes);
+    setEditing(true);
+  };
+
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!asset) return;
+    const loc = locations.find((l) => l.id === editLocationId);
+    if (!loc || !editName.trim()) return;
+    setUpdating(true);
+    try {
+      const updated = await updateAssetItem(asset, {
+        assetCode: editCode,
+        name: editName,
+        assetType: editType,
+        brandModel: editBrand,
+        serialNo: editSerial,
+        location: loc,
+        purchaseYear: editYear,
+        warrantyUntil: editWarranty,
+        status: editStatus,
+        notes: editNotes,
+      });
+      setAsset(updated);
+      setEditing(false);
+      showToast("บันทึกการแก้ไขข้อมูลครุภัณฑ์เรียบร้อย");
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!asset) return;
+    if (
+      !window.confirm(
+        `ยืนยันการลบครุภัณฑ์ ${asset.assetCode} — ${asset.name}?`
+      )
+    ) {
+      return;
+    }
+    setUpdating(true);
+    try {
+      await deleteAssetItem(asset.id);
+      router.push("/assets");
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   useEffect(() => {
     if (!params?.id) return;
@@ -166,7 +258,17 @@ export default function AssetDetailPage() {
             <ArrowLeft className="w-4 h-4" />
             กลับทะเบียนครุภัณฑ์
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canManage && !editing && (
+              <button
+                type="button"
+                onClick={openEditForm}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-kku-200 bg-kku-50 px-3.5 py-2 text-xs font-semibold text-kku-700 hover:bg-kku-100"
+              >
+                <Pencil className="w-4 h-4" />
+                แก้ไขข้อมูลครุภัณฑ์
+              </button>
+            )}
             <button
               type="button"
               onClick={() => window.print()}
@@ -184,6 +286,186 @@ export default function AssetDetailPage() {
             </Link>
           </div>
         </div>
+
+        {toast && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center gap-2 print:hidden">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            {toast}
+          </div>
+        )}
+
+        {/* Inline Edit Form */}
+        {editing && canManage && (
+          <form
+            onSubmit={handleSaveEdit}
+            className="bg-white rounded-2xl border border-kku-200 p-5 space-y-4 shadow-sm print:hidden"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-stone-900">
+                แก้ไขข้อมูลครุภัณฑ์
+              </h2>
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={handleDelete}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  ลบครุภัณฑ์
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  หมายเลขครุภัณฑ์ *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editCode}
+                  onChange={(e) => setEditCode(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ชื่ออุปกรณ์ *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ประเภทครุภัณฑ์
+                </label>
+                <select
+                  value={editType}
+                  onChange={(e) => setEditType(e.target.value as AssetType)}
+                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {(Object.keys(ASSET_TYPE_META) as AssetType[]).map((t) => (
+                    <option key={t} value={t}>
+                      {ASSET_TYPE_META[t].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ยี่ห้อ / รุ่น
+                </label>
+                <input
+                  type="text"
+                  value={editBrand}
+                  onChange={(e) => setEditBrand(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  Serial Number
+                </label>
+                <input
+                  type="text"
+                  value={editSerial}
+                  onChange={(e) => setEditSerial(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ห้องที่ติดตั้ง
+                </label>
+                <select
+                  value={editLocationId}
+                  onChange={(e) => setEditLocationId(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {locations.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      ห้อง {l.roomCode} — {l.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ปี พ.ศ. ที่จัดซื้อ
+                </label>
+                <input
+                  type="text"
+                  value={editYear}
+                  onChange={(e) => setEditYear(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  วันหมดประกัน
+                </label>
+                <input
+                  type="text"
+                  value={editWarranty}
+                  onChange={(e) => setEditWarranty(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  สถานะเครื่อง
+                </label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as AssetStatus)}
+                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {(Object.keys(ASSET_STATUS_META) as AssetStatus[]).map(
+                    (st) => (
+                      <option key={st} value={st}>
+                        {ASSET_STATUS_META[st].label}
+                      </option>
+                    )
+                  )}
+                </select>
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  หมายเหตุ
+                </label>
+                <input
+                  type="text"
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditing(false)}
+                className="rounded-lg border border-surface-200 px-4 py-2 text-xs font-medium text-stone-600"
+              >
+                ยกเลิก
+              </button>
+              <button
+                type="submit"
+                disabled={updating}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700"
+              >
+                <Save className="w-3.5 h-3.5" />
+                {updating ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
+              </button>
+            </div>
+          </form>
+        )}
 
         {/* Main Info + QR Sticker */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
