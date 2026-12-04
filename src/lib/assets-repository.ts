@@ -90,12 +90,17 @@ function writeDemoAssets(items: AssetItem[]): void {
 export async function fetchAssets(): Promise<AssetItem[]> {
   const fb = getFirebaseClient();
   if (!fb) return readDemoAssets();
-  const snap = await getDocs(collection(fb.db, "assets"));
-  if (snap.empty) return SEED_ASSETS;
-  return snap.docs.map((d) => ({
-    id: d.id,
-    ...(d.data() as Omit<AssetItem, "id">),
-  }));
+  if (!fb.auth.currentUser) return SEED_ASSETS;
+  try {
+    const snap = await getDocs(collection(fb.db, "assets"));
+    if (snap.empty) return SEED_ASSETS;
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<AssetItem, "id">),
+    }));
+  } catch {
+    return SEED_ASSETS;
+  }
 }
 
 export async function fetchAssetById(

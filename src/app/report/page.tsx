@@ -36,7 +36,8 @@ import {
   fetchTickets,
   uploadTicketPhoto,
 } from "@/lib/repository";
-import { fetchAssets } from "@/lib/assets-repository";
+import { SEED_LOCATIONS } from "@/lib/seed-data";
+import { fetchAssets, SEED_ASSETS } from "@/lib/assets-repository";
 import type {
   AssetItem,
   LocationZone,
@@ -94,11 +95,27 @@ function ReportFormContent() {
   const initialAssetParam = searchParams.get("asset") ?? "";
   const initialCatParam = searchParams.get("cat") as RepairCategory | null;
 
-  const [locations, setLocations] = useState<OasLocation[]>([]);
-  const [assets, setAssets] = useState<AssetItem[]>([]);
+  const [locations, setLocations] = useState<OasLocation[]>(SEED_LOCATIONS);
+  const [assets, setAssets] = useState<AssetItem[]>(SEED_ASSETS);
   const [existingTickets, setExistingTickets] = useState<RepairTicket[]>([]);
-  const [locationId, setLocationId] = useState(initialRoomParam);
-  const [editingRoom, setEditingRoom] = useState(!initialRoomParam && !initialAssetParam);
+  const [locationId, setLocationId] = useState(() => {
+    if (initialRoomParam) {
+      const m = SEED_LOCATIONS.find(
+        (l) => l.id === initialRoomParam || l.roomCode === initialRoomParam
+      );
+      if (m) return m.id;
+    }
+    if (initialAssetParam) {
+      const a = SEED_ASSETS.find(
+        (x) => x.id === initialAssetParam || x.assetCode === initialAssetParam
+      );
+      if (a) return a.locationId;
+    }
+    return initialRoomParam;
+  });
+  const [editingRoom, setEditingRoom] = useState(
+    !initialRoomParam && !initialAssetParam
+  );
   const [selectedAssetId, setSelectedAssetId] = useState(initialAssetParam);
   const [manualAssetCode, setManualAssetCode] = useState("");
   const [category, setCategory] = useState<RepairCategory>(
@@ -118,7 +135,15 @@ function ReportFormContent() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TicketPriority>("normal");
+  const [priority, setPriority] = useState<TicketPriority>(() => {
+    if (initialRoomParam) {
+      const m = SEED_LOCATIONS.find(
+        (l) => l.id === initialRoomParam || l.roomCode === initialRoomParam
+      );
+      if (m) return m.defaultPriority;
+    }
+    return "normal";
+  });
   const [contactTel, setContactTel] = useState("");
   const [photoFiles, setPhotoFiles] = useState<
     Array<{ file: File; previewUrl: string }>

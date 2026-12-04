@@ -145,13 +145,17 @@ export async function fetchUserByEmail(email: string): Promise<OasUser | null> {
 
 export async function fetchLocations(): Promise<OasLocation[]> {
   const fb = getFirebaseClient();
-  if (!fb) return SEED_LOCATIONS;
+  if (!fb || !fb.auth.currentUser) return SEED_LOCATIONS;
 
-  const snap = await getDocs(collection(fb.db, "locations"));
-  if (snap.empty) return SEED_LOCATIONS;
-  return snap.docs
-    .map((d) => ({ id: d.id, ...(d.data() as Omit<OasLocation, "id">) }))
-    .filter((loc) => loc.isActive);
+  try {
+    const snap = await getDocs(collection(fb.db, "locations"));
+    if (snap.empty) return SEED_LOCATIONS;
+    return snap.docs
+      .map((d) => ({ id: d.id, ...(d.data() as Omit<OasLocation, "id">) }))
+      .filter((loc) => loc.isActive);
+  } catch {
+    return SEED_LOCATIONS;
+  }
 }
 
 export async function fetchTickets(): Promise<RepairTicket[]> {
