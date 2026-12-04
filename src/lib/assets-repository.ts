@@ -154,6 +154,33 @@ export async function createAssetItem(input: {
   return item;
 }
 
+export async function updateAssetLocation(
+  asset: AssetItem,
+  location: OasLocation
+): Promise<AssetItem> {
+  const nowIso = new Date().toISOString();
+  const updated: AssetItem = {
+    ...asset,
+    locationId: location.id,
+    roomLabel: `ห้อง ${location.roomCode} ${location.name}`,
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets(
+      readDemoAssets().map((a) => (a.id === asset.id ? updated : a))
+    );
+    return updated;
+  }
+  await updateDoc(doc(fb.db, "assets", asset.id), {
+    locationId: updated.locationId,
+    roomLabel: updated.roomLabel,
+    updatedAt: nowIso,
+  });
+  return updated;
+}
+
 export async function updateAssetStatus(
   asset: AssetItem,
   status: AssetStatus,

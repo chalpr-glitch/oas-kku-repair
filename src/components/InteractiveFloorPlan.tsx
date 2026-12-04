@@ -6,6 +6,7 @@ import {
   AlertCircle,
   Box,
   CheckCircle2,
+  Cpu,
   ExternalLink,
   ImagePlus,
   Layers,
@@ -16,6 +17,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { FloorPlan3D } from "@/components/FloorPlan3D";
+import { fetchAssets } from "@/lib/assets-repository";
 import {
   CATEGORY_MAP,
   formatThaiDateTime,
@@ -23,7 +25,7 @@ import {
   STATUS_META,
   ZONE_LABELS,
 } from "@/lib/constants";
-import type { OasLocation, RepairTicket } from "@/types/repair";
+import type { AssetItem, OasLocation, RepairTicket } from "@/types/repair";
 
 interface InteractiveFloorPlanProps {
   locations: OasLocation[];
@@ -112,6 +114,16 @@ export function InteractiveFloorPlan({
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [zoneFilter, setZoneFilter] = useState<string>("all");
   const [onlyIssues, setOnlyIssues] = useState(false);
+  const [assets, setAssets] = useState<AssetItem[]>([]);
+
+  React.useEffect(() => {
+    fetchAssets().then((list) => setAssets(list));
+  }, []);
+
+  const selectedRoomAssets = useMemo(() => {
+    if (!selectedId) return [];
+    return assets.filter((a) => a.locationId === selectedId);
+  }, [assets, selectedId]);
   const [customBgUrl, setCustomBgUrl] = useState<string | null>(() => {
     if (typeof window === "undefined") return null;
     return window.localStorage.getItem(CUSTOM_BG_STORAGE_KEY);
@@ -623,6 +635,56 @@ export function InteractiveFloorPlan({
                       </strong>
                     </div>
                   )}
+              </div>
+
+              {/* Linked Assets inside this room */}
+              <div className="pt-3 border-t border-surface-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-stone-700 flex items-center gap-1.5">
+                    <Cpu className="w-3.5 h-3.5 text-kku-600" />
+                    ครุภัณฑ์ในห้องนี้ ({selectedRoomAssets.length} เครื่อง)
+                  </p>
+                  {selectedRoomAssets.length > 0 && (
+                    <Link
+                      href={`/assets`}
+                      className="text-[11px] font-semibold text-kku-600 hover:underline"
+                    >
+                      ดูทั้งหมด
+                    </Link>
+                  )}
+                </div>
+                {selectedRoomAssets.length === 0 ? (
+                  <p className="text-[11px] text-stone-400">
+                    ยังไม่มีครุภัณฑ์ที่ลงทะเบียนในห้องนี้
+                  </p>
+                ) : (
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-0.5">
+                    {selectedRoomAssets.map((ast) => (
+                      <div
+                        key={ast.id}
+                        className="rounded-xl border border-surface-200 bg-surface-50/70 px-2.5 py-2 flex items-center justify-between gap-2"
+                      >
+                        <Link
+                          href={`/assets/${ast.id}`}
+                          className="min-w-0 flex-1 hover:text-kku-700"
+                        >
+                          <p className="font-mono text-[10px] font-bold text-kku-700 truncate">
+                            {ast.assetCode}
+                          </p>
+                          <p className="text-[11px] font-medium text-stone-800 truncate">
+                            {ast.name}
+                          </p>
+                        </Link>
+                        <Link
+                          href={`/report?room=${selectedLocation.roomCode}&asset=${ast.id}`}
+                          className="shrink-0 rounded-full bg-kku-600 text-white px-2.5 py-1 text-[10px] font-semibold hover:bg-kku-700"
+                        >
+                          แจ้งซ่อม
+                        </Link>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </>
           ) : (

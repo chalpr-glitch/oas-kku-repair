@@ -18,12 +18,13 @@ import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
 import { isAdminUser, ZONE_LABELS } from "@/lib/constants";
 import { fetchLocations, fetchUsers } from "@/lib/repository";
+import { fetchAssets } from "@/lib/assets-repository";
 import {
   adminCreateUser,
   adminUpdateLocation,
   adminUpdateUser,
 } from "@/lib/admin-repository";
-import type { OasLocation, OasUser, UserRole } from "@/types/repair";
+import type { AssetItem, OasLocation, OasUser, UserRole } from "@/types/repair";
 
 const ALL_ROLES: Array<{ id: UserRole; label: string }> = [
   { id: "user", label: "ผู้แจ้งซ่อม" },
@@ -43,6 +44,7 @@ export default function AdminPage() {
   );
   const [users, setUsers] = useState<OasUser[]>([]);
   const [locations, setLocations] = useState<OasLocation[]>([]);
+  const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -82,11 +84,13 @@ export default function AdminPage() {
     Promise.all([
       fetchUsers(),
       fetchLocations(),
+      fetchAssets(),
       fetch("/api/notify-hub").then((r) => r.json()).catch(() => null),
     ])
-      .then(([uList, lList, hubInfo]) => {
+      .then(([uList, lList, aList, hubInfo]) => {
         setUsers(uList);
         setLocations(lList);
+        setAssets(aList);
         setRoomNameEdits(
           Object.fromEntries(lList.map((l) => [l.id, l.name]))
         );
@@ -523,7 +527,12 @@ export default function AdminPage() {
                       className="w-full rounded-xl border border-surface-200 px-3 py-1.5 text-xs font-medium text-stone-900"
                     />
                     <p className="text-[11px] text-stone-400 mt-0.5">
-                      โซน: {ZONE_LABELS[loc.zone]}
+                      โซน: {ZONE_LABELS[loc.zone]} •{" "}
+                      <span className="text-kku-700 font-semibold">
+                        ครุภัณฑ์ผูกอยู่{" "}
+                        {assets.filter((a) => a.locationId === loc.id).length}{" "}
+                        เครื่อง
+                      </span>
                     </p>
                   </div>
                 </div>

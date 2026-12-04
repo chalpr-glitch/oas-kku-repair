@@ -224,6 +224,7 @@ function ReportFormContent() {
 
   const handleLocationChange = (nextId: string) => {
     setLocationId(nextId);
+    setSelectedAssetId("");
     const found = locations.find((l) => l.id === nextId);
     if (found) {
       setPriority(found.defaultPriority);
@@ -624,6 +625,60 @@ function ReportFormContent() {
                 </div>
               )}
             </>
+          )}
+          {/* Linked Assets in Selected Room (1-tap quick select) */}
+          {locationId && roomAssets.length > 0 && (
+            <div className="rounded-2xl bg-surface-50 border border-surface-200 p-3.5 space-y-2.5 mt-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-stone-800">
+                  <Cpu className="w-3.5 h-3.5 text-kku-600" />
+                  ครุภัณฑ์ที่ผูกอยู่ในห้องนี้ ({roomAssets.length} เครื่อง)
+                </span>
+                <span className="text-[11px] text-stone-500">
+                  แตะเลือกเครื่องที่เสีย (ไม่บังคับ)
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-0.5">
+                {roomAssets.map((ast) => {
+                  const active = selectedAssetId === ast.id;
+                  return (
+                    <button
+                      key={ast.id}
+                      type="button"
+                      onClick={() => {
+                        if (active) {
+                          setSelectedAssetId("");
+                        } else {
+                          setSelectedAssetId(ast.id);
+                          setCategory(ast.category);
+                          setManualAssetCode("");
+                        }
+                      }}
+                      className={`text-left rounded-xl border px-3 py-2 transition-all ${
+                        active
+                          ? "border-kku-600 bg-kku-50 ring-1 ring-kku-600"
+                          : "border-surface-200 bg-white hover:border-kku-300"
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span className="text-xs font-bold text-stone-900 truncate">
+                          {ast.name}
+                        </span>
+                        {active && (
+                          <CheckCircle2 className="w-3.5 h-3.5 text-kku-600 shrink-0" />
+                        )}
+                      </div>
+                      <p className="text-[11px] text-stone-500 truncate mt-0.5">
+                        {ast.brandModel || "-"}
+                      </p>
+                      <p className="text-[10px] font-mono text-kku-700 truncate">
+                        {ast.assetCode}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
           )}
         </div>
 

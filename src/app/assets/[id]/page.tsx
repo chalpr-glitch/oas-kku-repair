@@ -16,17 +16,19 @@ import { AppShell } from "@/components/AppShell";
 import { TicketCard } from "@/components/TicketCard";
 import { useAuth } from "@/context/AuthContext";
 import { isStockManagerUser, isTechnicianUser } from "@/lib/constants";
-import { fetchTickets } from "@/lib/repository";
+import { fetchLocations, fetchTickets } from "@/lib/repository";
 import { fetchProcurements } from "@/lib/phase2-repository";
 import {
   ASSET_STATUS_META,
   ASSET_TYPE_META,
   fetchAssetById,
+  updateAssetLocation,
   updateAssetStatus,
 } from "@/lib/assets-repository";
 import type {
   AssetItem,
   AssetStatus,
+  OasLocation,
   ProcurementRequest,
   RepairTicket,
 } from "@/types/repair";
@@ -35,6 +37,7 @@ export default function AssetDetailPage() {
   const params = useParams<{ id: string }>();
   const { user } = useAuth();
   const [asset, setAsset] = useState<AssetItem | null>(null);
+  const [locations, setLocations] = useState<OasLocation[]>([]);
   const [tickets, setTickets] = useState<RepairTicket[]>([]);
   const [procurements, setProcurements] = useState<ProcurementRequest[]>([]);
   const [qrUrl, setQrUrl] = useState<string | null>(null);
@@ -49,11 +52,13 @@ export default function AssetDetailPage() {
       fetchAssetById(params.id),
       fetchTickets(),
       fetchProcurements(),
+      fetchLocations(),
     ])
-      .then(([ast, tks, prs]) => {
+      .then(([ast, tks, prs, locs]) => {
         setAsset(ast);
         setTickets(tks);
         setProcurements(prs);
+        setLocations(locs);
       })
       .finally(() => setLoading(false));
   }, [params?.id]);
@@ -101,6 +106,19 @@ export default function AssetDetailPage() {
     setUpdating(true);
     try {
       const updated = await updateAssetStatus(asset, nextStatus);
+      setAsset(updated);
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  const handleRoomChange = async (nextLocId: string) => {
+    if (!asset || nextLocId === asset.locationId) return;
+    const loc = locations.find((l) => l.id === nextLocId);
+    if (!loc) return;
+    setUpdating(true);
+    try {
+      const updated = await updateAssetLocation(asset, loc);
       setAsset(updated);
     } finally {
       setUpdating(false);
@@ -228,28 +246,54 @@ export default function AssetDetailPage() {
               </p>
             )}
 
-            {/* Status Switcher for Technicians / Stock Managers */}
+            {/* Status & Room Reassignment for Technicians / Stock Managers */}
             {canManage && (
-              <div className="pt-3 border-t border-surface-100 flex flex-wrap items-center gap-2 print:hidden">
-                <span className="text-xs font-semibold text-stone-600">
-                  ปรับสถานะเครื่อง:
-                </span>
-                {(["active", "under_repair", "decommissioned"] as const).map(
-                  (st) => (
-                    <button
-                      key={st}
-                      type="button"
-                      disabled={updating || asset.status === st}
-                      onClick={() => handleStatusChange(st)}
-                      className={`rounded-lg px-2.5 py-1 text-xs font-semibold border transition-colors ${
-                        asset.status === st
-                          ? "bg-stone-900 text-white border-stone-900"
-                          : "bg-white text-stone-700 border-surface-200 hover:bg-surface-100"
-                      }`}
+              <div className="pt-3 border-t border-surface-100 space-y-3 print:hidden">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-semibold text-stone-600">
+                    ปรับสถานะเครื่อง:
+                  </span>
+                  {(["active", "under_repair", "decommissioned"] as const).map(
+                    (st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        disabled={updating || asset.status === st}
+                        onClick={() => handleStatusChange(st)}
+                        className={`rounded-lg px-2.5 py-1 text-xs font-semibold border transition-colors ${
+                          asset.status === st
+                            ? "bg-stone-900 text-white border-stone-900"
+                            : "bg-white text-stone-700 border-surface-200 hover:bg-surface-100"
+                        }`}
+                      >
+                        {ASSET_STATUS_META[st].label}
+                      </button>
+                    )
+                  )}
+                </div>
+
+                {locations.length > 0 && (
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                    <label
+                      htmlFor="move-room-select"
+                      className="text-xs font-semibold text-stone-600 shrink-0"
                     >
-                      {ASSET_STATUS_META[st].label}
-                    </button>
-                  )
+                      ย้ายห้องที่ผูกครุภัณฑ์:
+                    </label>
+                    <select
+                      id="move-room-select"
+                      disabled={updating}
+                      value={asset.locationId}
+                      onChange={(e) => handleRoomChange(e.target.value)}
+                      className="flex-1 rounded-xl border border-surface-200 bg-white px-3 py-1.5 text-xs text-stone-900"
+                    >
+                      {locations.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          ห้อง {l.roomCode} — {l.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 )}
               </div>
             )}
