@@ -98,6 +98,7 @@ function ReportFormContent() {
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [existingTickets, setExistingTickets] = useState<RepairTicket[]>([]);
   const [locationId, setLocationId] = useState(initialRoomParam);
+  const [editingRoom, setEditingRoom] = useState(!initialRoomParam && !initialAssetParam);
   const [selectedAssetId, setSelectedAssetId] = useState(initialAssetParam);
   const [manualAssetCode, setManualAssetCode] = useState("");
   const [category, setCategory] = useState<RepairCategory>(
@@ -149,6 +150,7 @@ function ReportFormContent() {
         if (matched) {
           setLocationId(matched.id);
           setPriority(matched.defaultPriority);
+          setEditingRoom(false);
         }
       }
       if (initialAssetParam) {
@@ -162,6 +164,7 @@ function ReportFormContent() {
           setShowOptional(true);
           if (!initialRoomParam) {
             setLocationId(matchedAsset.locationId);
+            setEditingRoom(false);
             const matchedLoc = locs.find(
               (l) => l.id === matchedAsset.locationId
             );
@@ -505,49 +508,97 @@ function ReportFormContent() {
           </div>
         )}
 
-        {/* 1. Location */}
+        {/* 1. Location (QR Default Card + ปุ่มเปลี่ยนห้องทีหลังได้) */}
         <div className="space-y-1.5">
-          <label
-            htmlFor="locationId"
-            className="block text-sm font-semibold text-stone-800"
-          >
-            1. สถานที่ / ห้องที่พบปัญหา <span className="text-red-600">*</span>
-          </label>
-          <span id="location-hint" className="block text-xs text-stone-500">
-            อาคารพิมล กลกิจ ชั้น 5 (สแกน QR หน้าห้องระบบจะเลือกห้องให้อัตโนมัติ)
-          </span>
-          <select
-            id="locationId"
-            required
-            aria-describedby="location-hint"
-            value={locationId}
-            onChange={(e) => handleLocationChange(e.target.value)}
-            className="w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
-          >
-            <option value="">-- เลือกห้องหรือพื้นที่ส่วนกลาง --</option>
-            {groupedLocations.map((group) => (
-              <optgroup key={group.zone} label={group.label}>
-                {group.items.map((loc) => (
-                  <option key={loc.id} value={loc.id}>
-                    ห้อง {loc.roomCode} — {loc.name}
-                    {loc.defaultPriority === "high" ? " ★" : ""}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-          <p className="field-error-msg items-center gap-1 text-xs text-red-600 mt-1">
-            กรุณาเลือกสถานที่ที่พบปัญหา
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="locationId"
+              className="block text-sm font-semibold text-stone-800"
+            >
+              1. สถานที่ / ห้องที่พบปัญหา{" "}
+              <span className="text-red-600">*</span>
+            </label>
+            {selectedLocation && !editingRoom && (
+              <button
+                type="button"
+                onClick={() => setEditingRoom(true)}
+                className="text-xs font-semibold text-kku-600 hover:text-kku-700 underline underline-offset-2"
+              >
+                เปลี่ยนห้อง
+              </button>
+            )}
+          </div>
 
-          {selectedLocation?.defaultPriority === "high" && (
-            <div className="flex items-center gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 mt-2">
-              <MapPin className="w-4 h-4 shrink-0" />
-              <span>
-                ห้องประชุม/ห้องผู้บริหาร: ระบบปรับระดับความสำคัญเริ่มต้นเป็น{" "}
-                <strong>สำคัญ (High Priority)</strong> ให้อัตโนมัติ
-              </span>
+          {selectedLocation && !editingRoom ? (
+            <div className="rounded-2xl bg-kku-50 border border-kku-200 p-4 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-kku-600 text-white flex items-center justify-center shrink-0">
+                  <MapPin className="w-5 h-5" />
+                </div>
+                <div>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-kku-200 px-2 py-0.5 text-[10px] font-bold text-kku-700 mb-1">
+                    ✓ เลือกสถานที่จาก QR Code อัตโนมัติ
+                  </span>
+                  <p className="font-bold text-stone-900 text-base leading-snug">
+                    ห้อง {selectedLocation.roomCode} — {selectedLocation.name}
+                  </p>
+                  <p className="text-xs text-stone-600 mt-0.5">
+                    {selectedLocation.building} ชั้น {selectedLocation.floor}
+                    {selectedLocation.defaultPriority === "high" && (
+                      <span className="ml-1.5 font-semibold text-orange-700">
+                        • ★ High Priority
+                      </span>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingRoom(true)}
+                className="shrink-0 rounded-full bg-white border border-kku-200 px-3 py-1.5 text-xs font-semibold text-kku-700 hover:bg-kku-100 transition-colors"
+              >
+                เปลี่ยน
+              </button>
             </div>
+          ) : (
+            <>
+              <span id="location-hint" className="block text-xs text-stone-500">
+                อาคารพิมล กลกิจ ชั้น 5 (สแกน QR หน้าห้องระบบจะเลือกห้องให้อัตโนมัติ)
+              </span>
+              <select
+                id="locationId"
+                required
+                aria-describedby="location-hint"
+                value={locationId}
+                onChange={(e) => handleLocationChange(e.target.value)}
+                className="w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+              >
+                <option value="">-- เลือกห้องหรือพื้นที่ส่วนกลาง --</option>
+                {groupedLocations.map((group) => (
+                  <optgroup key={group.zone} label={group.label}>
+                    {group.items.map((loc) => (
+                      <option key={loc.id} value={loc.id}>
+                        ห้อง {loc.roomCode} — {loc.name}
+                        {loc.defaultPriority === "high" ? " ★" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <p className="field-error-msg items-center gap-1 text-xs text-red-600 mt-1">
+                กรุณาเลือกสถานที่ที่พบปัญหา
+              </p>
+
+              {selectedLocation?.defaultPriority === "high" && (
+                <div className="flex items-center gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 mt-2">
+                  <MapPin className="w-4 h-4 shrink-0" />
+                  <span>
+                    ห้องประชุม/ห้องผู้บริหาร: ระบบปรับระดับความสำคัญเริ่มต้นเป็น{" "}
+                    <strong>สำคัญ (High Priority)</strong> ให้อัตโนมัติ
+                  </span>
+                </div>
+              )}
+            </>
           )}
         </div>
 
