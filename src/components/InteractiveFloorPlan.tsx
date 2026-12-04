@@ -646,7 +646,7 @@ export function InteractiveFloorPlan({
                   </p>
                   {selectedRoomAssets.length > 0 && (
                     <Link
-                      href={`/assets`}
+                      href={`/assets?room=${encodeURIComponent(selectedLocation.id)}`}
                       className="text-[11px] font-semibold text-kku-600 hover:underline"
                     >
                       ดูทั้งหมด

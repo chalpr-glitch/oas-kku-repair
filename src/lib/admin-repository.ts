@@ -1,10 +1,26 @@
-import { doc, setDoc, updateDoc } from "firebase/firestore";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from "firebase/firestore";
 import { getFirebaseClient } from "@/lib/firebase";
 import { fetchLocations, fetchUsers } from "@/lib/repository";
-import type { OasLocation, OasUser, UserRole } from "@/types/repair";
+import { fetchAssets } from "@/lib/assets-repository";
+import type {
+  LocationZone,
+  OasLocation,
+  OasUser,
+  UserRole,
+} from "@/types/repair";
 
 const DEMO_USERS_KEY = "oas_repair_demo_users_v1";
 const DEMO_LOCATIONS_KEY = "oas_repair_demo_locations_v1";
+const DEMO_ASSETS_KEY = "oas_repair_demo_assets_v2";
 
 export async function adminUpdateUser(
   target: OasUser,
@@ -78,9 +94,19 @@ export async function adminCreateUser(input: {
 
 export async function adminUpdateLocation(
   target: OasLocation,
-  patch: Partial<Pick<OasLocation, "name" | "defaultPriority" | "isActive">>
-): Promise<OasLocation> {
+  patch: Partial<
+    Pick<
+      OasLocation,
+      "name" | "zone" | "building" | "floor" | "defaultPriority" | "isActive"
+    >
+  >
+): Promise<{ location: OasLocation; syncedAssets: number }> {
   const updated: OasLocation = { ...target, ...patch };
+  const nameChanged =
+    typeof patch.name === "string" && patch.name.trim() !== target.name;
+  const nextRoomLabel = `ห้อง ${updated.roomCode} — ${updated.name}`;
+  let syncedAssets = 0;
+
   const fb = getFirebaseClient();
   if (!fb) {
     const all = await fetchLocations();
@@ -88,9 +114,96 @@ export async function adminUpdateLocation(
     if (typeof window !== "undefined") {
       window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));
     }
-    return updated;
+    if (nameChanged) {
+      const allAssets = await fetchAssets();
+      const nextAssets = allAssets.map((a) => {
+        if (a.locationId === target.id) {
+          syncedAssets += 1;
+          return {
+            ...a,
+            roomLabel: nextRoomLabel,
+            updatedAt: new Date().toISOString(),
+          };
+        }
+        return a;
+      });
+      if (typeof window !== "undefined" && syncedAssets > 0) {
+        window.localStorage.setItem(DEMO_ASSETS_KEY, JSON.stringify(nextAssets));
+      }
+    }
+    return { location: updated, syncedAssets };
   }
 
   await updateDoc(doc(fb.db, "locations", target.id), patch);
-  return updated;
+
+  if (nameChanged) {
+    const snap = await getDocs(
+      query(collection(fb.db, "assets"), where("locationId", "==", target.id))
+    );
+    const now = new Date().toISOString();
+    await Promise.all(
+      snap.docs.map((d) =>
+        updateDoc(d.ref, {
+          roomLabel: nextRoomLabel,
+          updatedAt: now,
+        })
+      )
+    );
+    syncedAssets = snap.size;
+  }
+
+  return { location: updated, syncedAssets };
+}
+
+export async function adminCreateLocation(input: {
+  roomCode: string;
+  name: string;
+  zone: LocationZone;
+  building: string;
+  floor: number;
+  defaultPriority: "normal" | "high";
+}): Promise<OasLocation> {
+  const roomCode = input.roomCode.trim();
+  const id = roomCode.replace(/\s+/g, "_");
+  const newLocation: OasLocation = {
+    id,
+    roomCode,
+    name: input.name.trim(),
+    building: input.building.trim() || "อาคารพิมล กลกิจ",
+    floor: Number.isFinite(input.floor) ? input.floor : 5,
+    zone: input.zone,
+    defaultPriority: input.defaultPriority,
+    mapCoords: { x: 50, y: 50 },
+    isActive: true,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    const all = await fetchLocations();
+    const exists = all.some((l) => l.id === id);
+    const next = exists
+      ? all.map((l) => (l.id === id ? newLocation : l))
+      : [...all, newLocation];
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));
+    }
+    return newLocation;
+  }
+
+  await setDoc(doc(fb.db, "locations", id), newLocation);
+  return newLocation;
+}
+
+export async function adminDeleteLocation(locationId: string): Promise<void> {
+  const fb = getFirebaseClient();
+  if (!fb) {
+    const all = await fetchLocations();
+    const next = all.filter((l) => l.id !== locationId);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(DEMO_LOCATIONS_KEY, JSON.stringify(next));
+    }
+    return;
+  }
+
+  await deleteDoc(doc(fb.db, "locations", locationId));
 }

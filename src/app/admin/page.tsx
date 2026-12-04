@@ -12,6 +12,7 @@ import {
   Save,
   Search,
   Shield,
+  Trash2,
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
@@ -20,11 +21,27 @@ import { isAdminUser, ZONE_LABELS } from "@/lib/constants";
 import { fetchLocations, fetchUsers } from "@/lib/repository";
 import { fetchAssets } from "@/lib/assets-repository";
 import {
+  adminCreateLocation,
   adminCreateUser,
+  adminDeleteLocation,
   adminUpdateLocation,
   adminUpdateUser,
 } from "@/lib/admin-repository";
-import type { AssetItem, OasLocation, OasUser, UserRole } from "@/types/repair";
+import type {
+  AssetItem,
+  LocationZone,
+  OasLocation,
+  OasUser,
+  UserRole,
+} from "@/types/repair";
+
+const ALL_ZONES: LocationZone[] = [
+  "meeting_room",
+  "executive",
+  "office",
+  "storage",
+  "common",
+];
 
 const ALL_ROLES: Array<{ id: UserRole; label: string }> = [
   { id: "user", label: "ผู้แจ้งซ่อม" },
@@ -58,10 +75,29 @@ export default function AdminPage() {
   const [newDept, setNewDept] = useState("กองบริหารงานสำนัก");
   const [newTel, setNewTel] = useState("50400");
 
-  // Room inline edits
-  const [roomNameEdits, setRoomNameEdits] = useState<Record<string, string>>(
-    {}
+  // Room management states
+  const [roomSearch, setRoomSearch] = useState("");
+  const [roomZoneFilter, setRoomZoneFilter] = useState<string>("all");
+  const [showAddRoom, setShowAddRoom] = useState(false);
+  const [newRoomCode, setNewRoomCode] = useState("");
+  const [newRoomName, setNewRoomName] = useState("");
+  const [newRoomZone, setNewRoomZone] = useState<LocationZone>("office");
+  const [newRoomBuilding, setNewRoomBuilding] = useState("อาคารพิมล กลกิจ");
+  const [newRoomFloor, setNewRoomFloor] = useState(5);
+  const [newRoomPriority, setNewRoomPriority] = useState<"normal" | "high">(
+    "normal"
   );
+  const [roomDrafts, setRoomDrafts] = useState<
+    Record<
+      string,
+      {
+        name: string;
+        zone: LocationZone;
+        building: string;
+        floor: number;
+      }
+    >
+  >({});
 
   // Integration health
   const [health, setHealth] = useState<{
@@ -91,8 +127,18 @@ export default function AdminPage() {
         setUsers(uList);
         setLocations(lList);
         setAssets(aList);
-        setRoomNameEdits(
-          Object.fromEntries(lList.map((l) => [l.id, l.name]))
+        setRoomDrafts(
+          Object.fromEntries(
+            lList.map((l) => [
+              l.id,
+              {
+                name: l.name,
+                zone: l.zone,
+                building: l.building,
+                floor: l.floor,
+              },
+            ])
+          )
         );
         setHealth({
           lineConfigured: Boolean(hubInfo?.lineConfigured),
@@ -189,16 +235,54 @@ export default function AdminPage() {
     }
   };
 
+  const filteredLocations = useMemo(() => {
+    const q = roomSearch.trim().toLowerCase();
+    return locations.filter((l) => {
+      if (roomZoneFilter !== "all" && l.zone !== roomZoneFilter) return false;
+      if (!q) return true;
+      return (
+        l.roomCode.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q) ||
+        l.building.toLowerCase().includes(q)
+      );
+    });
+  }, [locations, roomSearch, roomZoneFilter]);
+
   const handleSaveLocation = async (loc: OasLocation) => {
-    const nextName = (roomNameEdits[loc.id] || loc.name).trim();
+    const draft = roomDrafts[loc.id];
+    const nextName = (draft?.name ?? loc.name).trim();
     if (!nextName) return;
+    const nextZone = draft?.zone ?? loc.zone;
+    const nextBuilding = (draft?.building ?? loc.building).trim() || "อาคารพิมล กลกิจ";
+    const nextFloor = Number(draft?.floor ?? loc.floor) || 5;
+
     setSavingId(loc.id);
     try {
-      const updated = await adminUpdateLocation(loc, { name: nextName });
+      const { location: updated, syncedAssets } = await adminUpdateLocation(
+        loc,
+        {
+          name: nextName,
+          zone: nextZone,
+          building: nextBuilding,
+          floor: nextFloor,
+        }
+      );
       setLocations((prev) =>
         prev.map((l) => (l.id === updated.id ? updated : l))
       );
-      showToast(`บันทึกชื่อห้อง ${loc.roomCode} เรียบร้อย`);
+      if (syncedAssets > 0) {
+        const nextLabel = `ห้อง ${updated.roomCode} — ${updated.name}`;
+        setAssets((prev) =>
+          prev.map((a) =>
+            a.locationId === updated.id ? { ...a, roomLabel: nextLabel } : a
+          )
+        );
+      }
+      showToast(
+        syncedAssets > 0
+          ? `บันทึกห้อง ${loc.roomCode} และซิงค์ชื่อห้องไปยังครุภัณฑ์ ${syncedAssets} เครื่องแล้ว`
+          : `บันทึกข้อมูลห้อง ${loc.roomCode} เรียบร้อย`
+      );
     } finally {
       setSavingId(null);
     }
@@ -208,13 +292,87 @@ export default function AdminPage() {
     const nextPriority = loc.defaultPriority === "high" ? "normal" : "high";
     setSavingId(loc.id);
     try {
-      const updated = await adminUpdateLocation(loc, {
+      const { location: updated } = await adminUpdateLocation(loc, {
         defaultPriority: nextPriority,
       });
       setLocations((prev) =>
         prev.map((l) => (l.id === updated.id ? updated : l))
       );
       showToast(`ปรับระดับความสำคัญห้อง ${loc.roomCode} เป็น ${nextPriority}`);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleToggleRoomActive = async (loc: OasLocation) => {
+    setSavingId(loc.id);
+    try {
+      const { location: updated } = await adminUpdateLocation(loc, {
+        isActive: !loc.isActive,
+      });
+      setLocations((prev) =>
+        prev.map((l) => (l.id === updated.id ? updated : l))
+      );
+      showToast(
+        `${updated.isActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}ห้อง ${loc.roomCode} แล้ว`
+      );
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleCreateLocation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRoomCode.trim() || !newRoomName.trim()) return;
+    setSavingId("new-room");
+    try {
+      const created = await adminCreateLocation({
+        roomCode: newRoomCode,
+        name: newRoomName,
+        zone: newRoomZone,
+        building: newRoomBuilding,
+        floor: newRoomFloor,
+        defaultPriority: newRoomPriority,
+      });
+      setLocations((prev) => {
+        const exists = prev.some((l) => l.id === created.id);
+        return exists
+          ? prev.map((l) => (l.id === created.id ? created : l))
+          : [...prev, created];
+      });
+      setRoomDrafts((prev) => ({
+        ...prev,
+        [created.id]: {
+          name: created.name,
+          zone: created.zone,
+          building: created.building,
+          floor: created.floor,
+        },
+      }));
+      setNewRoomCode("");
+      setNewRoomName("");
+      setShowAddRoom(false);
+      showToast(`เพิ่มห้อง ${created.roomCode} — ${created.name} สำเร็จ`);
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const handleDeleteLocation = async (loc: OasLocation, linkedCount: number) => {
+    if (linkedCount > 0) {
+      alert(
+        `ไม่สามารถลบห้อง ${loc.roomCode} ได้ เนื่องจากมีครุภัณฑ์ผูกอยู่ ${linkedCount} เครื่อง กรุณาย้ายครุภัณฑ์ออกก่อน`
+      );
+      return;
+    }
+    if (!window.confirm(`ยืนยันการลบห้อง ${loc.roomCode} — ${loc.name}?`)) {
+      return;
+    }
+    setSavingId(loc.id);
+    try {
+      await adminDeleteLocation(loc.id);
+      setLocations((prev) => prev.filter((l) => l.id !== loc.id));
+      showToast(`ลบห้อง ${loc.roomCode} แล้ว`);
     } finally {
       setSavingId(null);
     }
@@ -311,6 +469,16 @@ export default function AdminPage() {
             >
               <Plus className="w-4 h-4" />
               เพิ่มบุคลากรใหม่
+            </button>
+          )}
+          {tab === "locations" && (
+            <button
+              type="button"
+              onClick={() => setShowAddRoom((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-full bg-kku-600 text-white px-4 py-2 text-xs font-semibold hover:bg-kku-700 self-start sm:self-auto"
+            >
+              <Plus className="w-4 h-4" />
+              เพิ่มห้องใหม่
             </button>
           )}
         </div>
@@ -504,64 +672,319 @@ export default function AdminPage() {
             </div>
           </div>
         ) : tab === "locations" ? (
-          <div className="bg-white rounded-2xl border border-surface-200 divide-y divide-surface-100 shadow-sm">
-            {locations.map((loc) => (
-              <div
-                key={loc.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between"
+          <div className="space-y-4">
+            {/* Add New Room Form */}
+            {showAddRoom && (
+              <form
+                onSubmit={handleCreateLocation}
+                className="bg-white rounded-2xl border border-kku-200 p-5 space-y-3 shadow-sm"
               >
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2.5 py-1 rounded-lg shrink-0">
-                    {loc.roomCode}
-                  </span>
-                  <div className="flex-1 min-w-0">
+                <p className="text-sm font-bold text-stone-900">
+                  เพิ่มห้อง / สถานที่ใหม่
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                      รหัสห้อง *
+                    </label>
                     <input
                       type="text"
-                      value={roomNameEdits[loc.id] ?? loc.name}
-                      onChange={(e) =>
-                        setRoomNameEdits((prev) => ({
-                          ...prev,
-                          [loc.id]: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-xl border border-surface-200 px-3 py-1.5 text-xs font-medium text-stone-900"
+                      required
+                      placeholder="เช่น 023 หรือ 501"
+                      value={newRoomCode}
+                      onChange={(e) => setNewRoomCode(e.target.value)}
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs font-mono"
                     />
-                    <p className="text-[11px] text-stone-400 mt-0.5">
-                      โซน: {ZONE_LABELS[loc.zone]} •{" "}
-                      <span className="text-kku-700 font-semibold">
-                        ครุภัณฑ์ผูกอยู่{" "}
-                        {assets.filter((a) => a.locationId === loc.id).length}{" "}
-                        เครื่อง
-                      </span>
-                    </p>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                      ชื่อห้อง / สถานที่ *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="เช่น ห้องประชุมย่อย 1 หรือ ห้องปฏิบัติการ..."
+                      value={newRoomName}
+                      onChange={(e) => setNewRoomName(e.target.value)}
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                      โซน / ประเภทห้อง
+                    </label>
+                    <select
+                      value={newRoomZone}
+                      onChange={(e) =>
+                        setNewRoomZone(e.target.value as LocationZone)
+                      }
+                      className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                    >
+                      {ALL_ZONES.map((z) => (
+                        <option key={z} value={z}>
+                          {ZONE_LABELS[z]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                      อาคาร
+                    </label>
+                    <input
+                      type="text"
+                      value={newRoomBuilding}
+                      onChange={(e) => setNewRoomBuilding(e.target.value)}
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                        ชั้น
+                      </label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={newRoomFloor}
+                        onChange={(e) =>
+                          setNewRoomFloor(Number(e.target.value) || 5)
+                        }
+                        className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                        ความสำคัญ
+                      </label>
+                      <select
+                        value={newRoomPriority}
+                        onChange={(e) =>
+                          setNewRoomPriority(
+                            e.target.value as "normal" | "high"
+                          )
+                        }
+                        className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                      >
+                        <option value="normal">Normal</option>
+                        <option value="high">★ High</option>
+                      </select>
+                    </div>
                   </div>
                 </div>
-
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
-                    disabled={savingId === loc.id}
-                    onClick={() => handleTogglePriority(loc)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-semibold border ${
-                      loc.defaultPriority === "high"
-                        ? "bg-orange-50 text-orange-800 border-orange-200"
-                        : "bg-surface-50 text-stone-600 border-surface-200"
-                    }`}
+                    onClick={() => setShowAddRoom(false)}
+                    className="rounded-full border border-surface-200 px-4 py-1.5 text-xs text-stone-600"
                   >
-                    {loc.defaultPriority === "high" ? "★ High" : "Normal"}
+                    ยกเลิก
                   </button>
                   <button
-                    type="button"
-                    disabled={savingId === loc.id}
-                    onClick={() => handleSaveLocation(loc)}
-                    className="inline-flex items-center gap-1 rounded-full bg-kku-600 text-white px-3.5 py-1.5 text-xs font-semibold hover:bg-kku-700"
+                    type="submit"
+                    disabled={savingId === "new-room"}
+                    className="rounded-full bg-kku-600 text-white px-5 py-1.5 text-xs font-semibold hover:bg-kku-700"
                   >
-                    <Save className="w-3.5 h-3.5" />
-                    บันทึก
+                    {savingId === "new-room" ? "กำลังบันทึก..." : "บันทึกห้องใหม่"}
                   </button>
                 </div>
+              </form>
+            )}
+
+            {/* Room Search & Zone Filter */}
+            <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
+              <div className="relative flex-1 max-w-sm">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={roomSearch}
+                  onChange={(e) => setRoomSearch(e.target.value)}
+                  placeholder="ค้นหารหัสห้อง หรือชื่อห้อง..."
+                  className="w-full rounded-full border border-surface-200 bg-white pl-10 pr-4 py-2 text-xs"
+                />
               </div>
-            ))}
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="กรองตามโซนห้อง"
+                  value={roomZoneFilter}
+                  onChange={(e) => setRoomZoneFilter(e.target.value)}
+                  className="rounded-full border border-surface-200 bg-white px-3.5 py-2 text-xs text-stone-700"
+                >
+                  <option value="all">ทุกโซน ({locations.length} ห้อง)</option>
+                  {ALL_ZONES.map((z) => (
+                    <option key={z} value={z}>
+                      {ZONE_LABELS[z]} (
+                      {locations.filter((l) => l.zone === z).length})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-2xl border border-surface-200 divide-y divide-surface-100 shadow-sm">
+              {filteredLocations.map((loc) => {
+                const draft = roomDrafts[loc.id] ?? {
+                  name: loc.name,
+                  zone: loc.zone,
+                  building: loc.building,
+                  floor: loc.floor,
+                };
+                const linkedCount = assets.filter(
+                  (a) => a.locationId === loc.id
+                ).length;
+                const isDirty =
+                  draft.name.trim() !== loc.name ||
+                  draft.zone !== loc.zone ||
+                  draft.building.trim() !== loc.building ||
+                  Number(draft.floor) !== loc.floor;
+
+                return (
+                  <div
+                    key={loc.id}
+                    className={`p-4 space-y-3 ${
+                      !loc.isActive ? "bg-surface-50/70 opacity-75" : ""
+                    }`}
+                  >
+                    <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 justify-between">
+                      <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 flex-1 min-w-0">
+                        <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2.5 py-1.5 rounded-lg shrink-0">
+                          {loc.roomCode}
+                        </span>
+                        <input
+                          type="text"
+                          aria-label={`ชื่อห้อง ${loc.roomCode}`}
+                          value={draft.name}
+                          onChange={(e) =>
+                            setRoomDrafts((prev) => ({
+                              ...prev,
+                              [loc.id]: { ...draft, name: e.target.value },
+                            }))
+                          }
+                          className="flex-1 min-w-[200px] rounded-xl border border-surface-200 px-3 py-1.5 text-xs font-medium text-stone-900"
+                        />
+                        <select
+                          aria-label={`โซนของห้อง ${loc.roomCode}`}
+                          value={draft.zone}
+                          onChange={(e) =>
+                            setRoomDrafts((prev) => ({
+                              ...prev,
+                              [loc.id]: {
+                                ...draft,
+                                zone: e.target.value as LocationZone,
+                              },
+                            }))
+                          }
+                          className="rounded-xl border border-surface-200 bg-white px-2.5 py-1.5 text-xs text-stone-700"
+                        >
+                          {ALL_ZONES.map((z) => (
+                            <option key={z} value={z}>
+                              {ZONE_LABELS[z]}
+                            </option>
+                          ))}
+                        </select>
+                        <div className="flex items-center gap-1 shrink-0">
+                          <span className="text-[11px] text-stone-500">ชั้น</span>
+                          <input
+                            type="number"
+                            aria-label={`ชั้นของห้อง ${loc.roomCode}`}
+                            min={1}
+                            max={20}
+                            value={draft.floor}
+                            onChange={(e) =>
+                              setRoomDrafts((prev) => ({
+                                ...prev,
+                                [loc.id]: {
+                                  ...draft,
+                                  floor: Number(e.target.value) || 5,
+                                },
+                              }))
+                            }
+                            className="w-14 rounded-xl border border-surface-200 px-2 py-1.5 text-xs text-center text-stone-900"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          disabled={savingId === loc.id}
+                          onClick={() => handleTogglePriority(loc)}
+                          className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold border ${
+                            loc.defaultPriority === "high"
+                              ? "bg-orange-50 text-orange-800 border-orange-200"
+                              : "bg-surface-50 text-stone-600 border-surface-200"
+                          }`}
+                        >
+                          {loc.defaultPriority === "high" ? "★ High" : "Normal"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingId === loc.id}
+                          onClick={() => handleToggleRoomActive(loc)}
+                          className={`rounded-full px-2.5 py-1.5 text-[11px] font-semibold border ${
+                            loc.isActive
+                              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                              : "bg-red-50 text-red-700 border-red-200"
+                          }`}
+                        >
+                          {loc.isActive ? "ใช้งานอยู่" : "ปิดใช้งาน"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={savingId === loc.id}
+                          onClick={() => handleSaveLocation(loc)}
+                          className={`inline-flex items-center gap-1 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+                            isDirty
+                              ? "bg-kku-600 text-white hover:bg-kku-700 shadow-sm"
+                              : "bg-stone-900 text-white hover:bg-stone-800"
+                          }`}
+                        >
+                          <Save className="w-3.5 h-3.5" />
+                          {savingId === loc.id ? "กำลังบันทึก..." : "บันทึก"}
+                        </button>
+                        {linkedCount === 0 && (
+                          <button
+                            type="button"
+                            disabled={savingId === loc.id}
+                            onClick={() => handleDeleteLocation(loc, linkedCount)}
+                            title="ลบห้องนี้"
+                            className="p-1.5 rounded-full border border-surface-200 text-stone-400 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-500 pl-0 sm:pl-14">
+                      <span>
+                        {loc.building} ชั้น {loc.floor}
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <Link
+                          href={`/assets?room=${encodeURIComponent(loc.id)}`}
+                          className="font-semibold text-kku-700 hover:underline"
+                        >
+                          ครุภัณฑ์ผูกอยู่ {linkedCount} เครื่อง →
+                        </Link>
+                        <Link
+                          href={`/report?room=${encodeURIComponent(loc.roomCode)}`}
+                          className="text-stone-600 hover:text-kku-700 hover:underline"
+                        >
+                          ทดสอบลิงก์ QR
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {filteredLocations.length === 0 && (
+                <div className="p-8 text-center text-xs text-stone-500">
+                  ไม่พบห้องที่ตรงกับเงื่อนไขการค้นหา
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="bg-white rounded-2xl border border-surface-200 p-5 space-y-5 shadow-sm">

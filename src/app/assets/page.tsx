@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   ChevronRight,
   Cpu,
@@ -29,7 +30,9 @@ import type {
   RepairTicket,
 } from "@/types/repair";
 
-export default function AssetsRegistryPage() {
+function AssetsRegistryContent() {
+  const searchParams = useSearchParams();
+  const initialRoomParam = searchParams.get("room") ?? "all";
   const { user } = useAuth();
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [tickets, setTickets] = useState<RepairTicket[]>([]);
@@ -38,6 +41,7 @@ export default function AssetsRegistryPage() {
 
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [roomFilter, setRoomFilter] = useState<string>(initialRoomParam);
   const [showAdd, setShowAdd] = useState(false);
 
   // Add asset form states
@@ -69,6 +73,26 @@ export default function AssetsRegistryPage() {
     loadAll();
   }, []);
 
+  useEffect(() => {
+    setRoomFilter(initialRoomParam);
+  }, [initialRoomParam]);
+
+  const assetCountByRoom = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const a of assets) {
+      map[a.locationId] = (map[a.locationId] || 0) + 1;
+    }
+    return map;
+  }, [assets]);
+
+  const typeCounts = useMemo(() => {
+    const map: Record<string, number> = { all: assets.length };
+    for (const a of assets) {
+      map[a.assetType] = (map[a.assetType] || 0) + 1;
+    }
+    return map;
+  }, [assets]);
+
   const repairCountByAsset = useMemo(() => {
     const map: Record<string, number> = {};
     for (const t of tickets) {
@@ -83,6 +107,7 @@ export default function AssetsRegistryPage() {
     const q = search.trim().toLowerCase();
     return assets.filter((a) => {
       if (typeFilter !== "all" && a.assetType !== typeFilter) return false;
+      if (roomFilter !== "all" && a.locationId !== roomFilter) return false;
       if (!q) return true;
       return (
         a.assetCode.toLowerCase().includes(q) ||
@@ -92,7 +117,7 @@ export default function AssetsRegistryPage() {
         a.serialNo.toLowerCase().includes(q)
       );
     });
-  }, [assets, search, typeFilter]);
+  }, [assets, search, typeFilter, roomFilter]);
 
   const stats = useMemo(() => {
     return {
@@ -347,7 +372,7 @@ export default function AssetsRegistryPage() {
         )}
 
         {/* Filter & Search */}
-        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
           <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-surface-200 overflow-x-auto">
             {(
               [
@@ -357,31 +382,53 @@ export default function AssetsRegistryPage() {
                 { id: "printer", label: "ปริ้นเตอร์" },
                 { id: "av_equipment", label: "โสตฯ" },
               ] as const
-            ).map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setTypeFilter(t.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
-                  typeFilter === t.id
-                    ? "bg-kku-600 text-white"
-                    : "text-stone-600 hover:bg-surface-100"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
+            ).map((t) => {
+              const count = typeCounts[t.id] || 0;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTypeFilter(t.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                    typeFilter === t.id
+                      ? "bg-kku-600 text-white"
+                      : "text-stone-600 hover:bg-surface-100"
+                  }`}
+                >
+                  {t.label} ({count})
+                </button>
+              );
+            })}
           </div>
 
-          <div className="relative sm:w-80">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาหมายเลขครุภัณฑ์, รุ่น, ห้อง..."
-              className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
-            />
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
+            <select
+              aria-label="กรองตามห้อง"
+              value={roomFilter}
+              onChange={(e) => setRoomFilter(e.target.value)}
+              className="rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-800 sm:max-w-[240px]"
+            >
+              <option value="all">ทุกห้อง ({assets.length} เครื่อง)</option>
+              {locations.map((loc) => {
+                const count = assetCountByRoom[loc.id] || 0;
+                return (
+                  <option key={loc.id} value={loc.id}>
+                    ห้อง {loc.roomCode} — {loc.name} ({count})
+                  </option>
+                );
+              })}
+            </select>
+
+            <div className="relative sm:w-64">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="ค้นหาเลขครุภัณฑ์, รุ่น, ห้อง..."
+                className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
+              />
+            </div>
           </div>
         </div>
 
@@ -475,5 +522,21 @@ export default function AssetsRegistryPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function AssetsRegistryPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
+            กำลังโหลดทะเบียนครุภัณฑ์...
+          </div>
+        </AppShell>
+      }
+    >
+      <AssetsRegistryContent />
+    </Suspense>
   );
 }

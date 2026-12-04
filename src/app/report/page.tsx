@@ -536,24 +536,13 @@ function ReportFormContent() {
 
         {/* 1. Location (QR Default Card + ปุ่มเปลี่ยนห้องทีหลังได้) */}
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor="locationId"
-              className="block text-sm font-semibold text-stone-800"
-            >
-              1. สถานที่ / ห้องที่พบปัญหา{" "}
-              <span className="text-red-600">*</span>
-            </label>
-            {selectedLocation && !editingRoom && (
-              <button
-                type="button"
-                onClick={() => setEditingRoom(true)}
-                className="text-xs font-semibold text-kku-600 hover:text-kku-700 underline underline-offset-2"
-              >
-                เปลี่ยนห้อง
-              </button>
-            )}
-          </div>
+          <label
+            htmlFor="locationId"
+            className="block text-sm font-semibold text-stone-800"
+          >
+            1. สถานที่ / ห้องที่พบปัญหา{" "}
+            <span className="text-red-600">*</span>
+          </label>
 
           {selectedLocation && !editingRoom ? (
             <div className="rounded-2xl bg-kku-50 border border-kku-200 p-4 flex items-start justify-between gap-3">
@@ -583,7 +572,7 @@ function ReportFormContent() {
                 onClick={() => setEditingRoom(true)}
                 className="shrink-0 rounded-full bg-white border border-kku-200 px-3 py-1.5 text-xs font-semibold text-kku-700 hover:bg-kku-100 transition-colors"
               >
-                เปลี่ยน
+                เปลี่ยนห้อง
               </button>
             </div>
           ) : (
@@ -842,67 +831,41 @@ function ReportFormContent() {
           >
             <span className="inline-flex items-center gap-1.5">
               <Cpu className="w-4 h-4 text-kku-600" />
-              รายละเอียดเพิ่มเติม (ระบุครุภัณฑ์ / ความเร่งด่วน)
-              {(selectedAssetId || manualAssetCode) && (
+              รายละเอียดเพิ่มเติม (เลขครุภัณฑ์นอกทะเบียน / ความเร่งด่วน
+              {!isGuest ? " / เบอร์โทร" : ""})
+              {manualAssetCode && (
                 <span className="rounded-full bg-sky-100 text-sky-800 px-2 py-0.5 text-[10px]">
-                  ระบุครุภัณฑ์แล้ว
+                  ระบุเลขครุภัณฑ์แล้ว
                 </span>
               )}
             </span>
             <ChevronDown
               className={`w-4 h-4 text-stone-500 transition-transform ${
-                showOptional || category === "ac" || category === "it_computer"
-                  ? "rotate-180"
-                  : ""
+                showOptional ? "rotate-180" : ""
               }`}
             />
           </button>
 
-          {(showOptional ||
-            category === "ac" ||
-            category === "it_computer") && (
+          {showOptional && (
             <div className="px-4 pb-4 pt-2 border-t border-surface-200 space-y-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="assetId"
-                  className="block text-xs font-semibold text-stone-800"
-                >
-                  หมายเลขครุภัณฑ์ประจำเครื่อง (แอร์, คอมฯ, ปริ้นเตอร์) — ไม่บังคับ
-                </label>
-                <select
-                  id="assetId"
-                  value={selectedAssetId}
-                  onChange={(e) => {
-                    const id = e.target.value;
-                    setSelectedAssetId(id);
-                    const found = assets.find((a) => a.id === id);
-                    if (found) {
-                      setCategory(found.category);
-                      setManualAssetCode("");
-                    }
-                  }}
-                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
-                >
-                  <option value="">
-                    -- ไม่ระบุ / เลือกจากทะเบียนในห้อง ({roomAssets.length}{" "}
-                    เครื่อง) --
-                  </option>
-                  {roomAssets.map((ast) => (
-                    <option key={ast.id} value={ast.id}>
-                      [{ast.assetCode}] {ast.name} ({ast.brandModel})
-                    </option>
-                  ))}
-                </select>
-                {!selectedAssetId && (
+              {!selectedAssetId && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="manualAssetCode"
+                    className="block text-xs font-semibold text-stone-800"
+                  >
+                    หมายเลขครุภัณฑ์นอกทะเบียน (กรณีไม่มีในการ์ดด้านบน) — ไม่บังคับ
+                  </label>
                   <input
+                    id="manualAssetCode"
                     type="text"
                     value={manualAssetCode}
                     onChange={(e) => setManualAssetCode(e.target.value)}
-                    placeholder="หรือพิมพ์หมายเลขครุภัณฑ์ มข. เอง เช่น 7440-001-0012/65"
+                    placeholder="พิมพ์หมายเลขครุภัณฑ์ มข. เช่น 7440-001-0012/65"
                     className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-mono text-stone-800"
                   />
-                )}
-              </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
