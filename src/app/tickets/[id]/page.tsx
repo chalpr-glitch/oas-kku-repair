@@ -22,6 +22,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Breadcrumbs } from "@/components/AstryxPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import {
   CATEGORY_MAP,
@@ -264,8 +265,20 @@ export default function TicketDetailPage() {
   if (loading) {
     return (
       <AppShell>
-        <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-          กำลังโหลดรายละเอียดใบแจ้งซ่อม...
+        <div className="max-w-3xl mx-auto space-y-4 animate-pulse">
+          <div className="h-4 w-48 bg-surface-200 rounded" />
+          <div className="bg-white rounded-2xl border border-surface-200 p-6 space-y-4">
+            <div className="flex gap-2">
+              <div className="h-6 w-24 bg-surface-200 rounded-full" />
+              <div className="h-6 w-28 bg-surface-100 rounded-full" />
+            </div>
+            <div className="h-6 w-2/3 bg-surface-200 rounded" />
+            <div className="h-16 w-full bg-surface-100 rounded-xl" />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              <div className="h-14 bg-surface-100 rounded-xl" />
+              <div className="h-14 bg-surface-100 rounded-xl" />
+            </div>
+          </div>
         </div>
       </AppShell>
     );
@@ -295,6 +308,14 @@ export default function TicketDetailPage() {
   return (
     <AppShell>
       <div className="max-w-3xl mx-auto space-y-5">
+        <Breadcrumbs
+          items={[
+            { label: "หน้าหลัก", href: "/" },
+            { label: `ห้อง ${ticket.location.roomCode}`, href: "/floor-plan" },
+            { label: ticket.ticketNo },
+          ]}
+        />
+
         {/* Back Header */}
         <div className="flex items-center justify-between gap-3">
           <Link

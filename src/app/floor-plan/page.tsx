@@ -59,8 +59,14 @@ export default function FloorPlanPage() {
         </div>
 
         {loading ? (
-          <div className="bg-white rounded-2xl border border-surface-200 p-12 text-center text-sm text-stone-500">
-            กำลังโหลดผังอาคารชั้น 5...
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start animate-pulse">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-surface-200 h-[460px]" />
+            <div className="bg-white rounded-2xl border border-surface-200 h-[460px] p-4 space-y-3">
+              <div className="h-5 w-24 bg-surface-200 rounded" />
+              <div className="h-6 w-2/3 bg-surface-100 rounded" />
+              <div className="h-10 w-full bg-surface-200 rounded-xl" />
+              <div className="h-28 w-full bg-surface-100 rounded-xl" />
+            </div>
           </div>
         ) : (
           <InteractiveFloorPlan locations={locations} tickets={tickets} />

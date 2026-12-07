@@ -4,7 +4,6 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  CheckCircle2,
   ChevronRight,
   Cpu,
   Download,
@@ -16,6 +15,12 @@ import {
   Wrench,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import {
+  AlertDialog,
+  Drawer,
+  EmptyStateCard,
+  FloatingToast,
+} from "@/components/AstryxPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import {
   isAdminUser,
@@ -54,6 +59,8 @@ function AssetsRegistryContent() {
   const [roomFilter, setRoomFilter] = useState<string>(initialRoomParam);
   const [showAdd, setShowAdd] = useState(false);
   const [editingAsset, setEditingAsset] = useState<AssetItem | null>(null);
+  const [confirmDeleteAsset, setConfirmDeleteAsset] =
+    useState<AssetItem | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   // Add / Edit asset form states
@@ -105,9 +112,6 @@ function AssetsRegistryContent() {
     setAssetStatus(asset.status);
     setNotes(asset.notes);
     setShowAdd(true);
-    if (typeof window !== "undefined") {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
   };
 
   const loadAll = () => {
@@ -244,22 +248,18 @@ function AssetsRegistryContent() {
     }
   };
 
-  const handleDeleteAsset = async (asset: AssetItem) => {
-    if (
-      !window.confirm(
-        `ยืนยันการลบครุภัณฑ์ ${asset.assetCode} — ${asset.name}?`
-      )
-    ) {
-      return;
-    }
+  const handleConfirmDeleteAsset = async () => {
+    if (!confirmDeleteAsset) return;
+    const target = confirmDeleteAsset;
     setSaving(true);
     try {
-      await deleteAssetItem(asset.id);
-      setAssets((prev) => prev.filter((a) => a.id !== asset.id));
-      if (editingAsset?.id === asset.id) {
+      await deleteAssetItem(target.id);
+      setAssets((prev) => prev.filter((a) => a.id !== target.id));
+      if (editingAsset?.id === target.id) {
         resetForm();
       }
-      showToast(`ลบครุภัณฑ์ ${asset.assetCode} เรียบร้อย`);
+      setConfirmDeleteAsset(null);
+      showToast(`ลบครุภัณฑ์ ${target.assetCode} เรียบร้อย`);
     } finally {
       setSaving(false);
     }
@@ -292,12 +292,8 @@ function AssetsRegistryContent() {
               <button
                 type="button"
                 onClick={() => {
-                  if (showAdd && !editingAsset) {
-                    resetForm();
-                  } else {
-                    resetForm();
-                    setShowAdd(true);
-                  }
+                  resetForm();
+                  setShowAdd(true);
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700 shadow-sm"
               >
@@ -307,13 +303,6 @@ function AssetsRegistryContent() {
             )}
           </div>
         </div>
-
-        {toast && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            {toast}
-          </div>
-        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -343,32 +332,37 @@ function AssetsRegistryContent() {
           </div>
         </div>
 
-        {/* Add / Edit Asset Form */}
-        {showAdd && canManage && (
-          <form
-            onSubmit={handleCreateOrUpdate}
-            className="bg-white rounded-2xl border border-kku-200 p-5 space-y-4 shadow-sm"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-stone-900">
-                {editingAsset
-                  ? `แก้ไขข้อมูลครุภัณฑ์ (${editingAsset.assetCode})`
-                  : "ลงทะเบียนครุภัณฑ์ใหม่"}
-              </h2>
-              {editingAsset && isAdmin && (
+        {/* Slide-Over Drawer: Add / Edit Asset */}
+        <Drawer
+          isOpen={showAdd && canManage}
+          onClose={resetForm}
+          title={
+            editingAsset
+              ? "แก้ไขข้อมูลครุภัณฑ์"
+              : "ลงทะเบียนครุภัณฑ์ใหม่"
+          }
+          subtitle={
+            editingAsset
+              ? editingAsset.assetCode
+              : "บันทึกหมายเลขครุภัณฑ์และผูกห้องติดตั้ง"
+          }
+        >
+          <form onSubmit={handleCreateOrUpdate} className="space-y-4">
+            {editingAsset && isAdmin && (
+              <div className="flex justify-end">
                 <button
                   type="button"
                   disabled={saving}
-                  onClick={() => handleDeleteAsset(editingAsset)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                  onClick={() => setConfirmDeleteAsset(editingAsset)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  ลบครุภัณฑ์
+                  ลบครุภัณฑ์นี้
                 </button>
-              )}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
                   หมายเลขครุภัณฑ์ มข. *
                 </label>
@@ -378,7 +372,7 @@ function AssetsRegistryContent() {
                   value={assetCode}
                   onChange={(e) => setAssetCode(e.target.value)}
                   placeholder="เช่น 7440-001-0021/68"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm font-mono"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -391,7 +385,7 @@ function AssetsRegistryContent() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="เช่น เครื่องปรับอากาศแบบแขวน 36,000 BTU ตัวที่ 1"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -401,7 +395,7 @@ function AssetsRegistryContent() {
                 <select
                   value={assetType}
                   onChange={(e) => setAssetType(e.target.value as AssetType)}
-                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm"
                 >
                   {(Object.keys(ASSET_TYPE_META) as AssetType[]).map((t) => (
                     <option key={t} value={t}>
@@ -419,7 +413,7 @@ function AssetsRegistryContent() {
                   value={brandModel}
                   onChange={(e) => setBrandModel(e.target.value)}
                   placeholder="เช่น Daikin Inverter / HP M428fdn"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -431,24 +425,8 @@ function AssetsRegistryContent() {
                   value={serialNo}
                   onChange={(e) => setSerialNo(e.target.value)}
                   placeholder="S/N ประจำเครื่อง"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm font-mono"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm font-mono"
                 />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-stone-700 mb-1">
-                  ห้องที่ติดตั้ง
-                </label>
-                <select
-                  value={locationId}
-                  onChange={(e) => setLocationId(e.target.value)}
-                  className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
-                >
-                  {locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      ห้อง {l.roomCode} — {l.name}
-                    </option>
-                  ))}
-                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
@@ -459,8 +437,24 @@ function AssetsRegistryContent() {
                   value={purchaseYear}
                   onChange={(e) => setPurchaseYear(e.target.value)}
                   placeholder="2568"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                 />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ห้องที่ติดตั้ง
+                </label>
+                <select
+                  value={locationId}
+                  onChange={(e) => setLocationId(e.target.value)}
+                  className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm"
+                >
+                  {locations.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      ห้อง {l.roomCode} — {l.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
@@ -471,7 +465,7 @@ function AssetsRegistryContent() {
                   value={warrantyUntil}
                   onChange={(e) => setWarrantyUntil(e.target.value)}
                   placeholder="เช่น 2571-09-30"
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                 />
               </div>
               {editingAsset && (
@@ -484,7 +478,7 @@ function AssetsRegistryContent() {
                     onChange={(e) =>
                       setAssetStatus(e.target.value as AssetStatus)
                     }
-                    className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm"
                   >
                     {(Object.keys(ASSET_STATUS_META) as AssetStatus[]).map(
                       (st) => (
@@ -496,31 +490,31 @@ function AssetsRegistryContent() {
                   </select>
                 </div>
               )}
-              <div className="sm:col-span-3">
+              <div className="sm:col-span-2">
                 <label className="block text-xs font-semibold text-stone-700 mb-1">
                   หมายเหตุ
                 </label>
-                <input
-                  type="text"
+                <textarea
+                  rows={3}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="เช่น IP เครื่องพิมพ์, รหัสห้อง, รอบบำรุงรักษา..."
-                  className="w-full rounded-lg border border-surface-200 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-3 border-t border-surface-100">
               <button
                 type="button"
                 onClick={resetForm}
-                className="rounded-lg border border-surface-200 px-4 py-2 text-xs font-medium text-stone-600"
+                className="rounded-xl border border-surface-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-surface-100"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-lg bg-kku-600 px-4 py-2 text-xs font-semibold text-white hover:bg-kku-700"
+                className="rounded-xl bg-kku-600 px-5 py-2 text-xs font-semibold text-white hover:bg-kku-700 shadow-sm disabled:opacity-60"
               >
                 {saving
                   ? "กำลังบันทึก..."
@@ -530,7 +524,7 @@ function AssetsRegistryContent() {
               </button>
             </div>
           </form>
-        )}
+        </Drawer>
 
         {/* Filter & Search */}
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
@@ -595,13 +589,43 @@ function AssetsRegistryContent() {
 
         {/* Asset List */}
         {loading ? (
-          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-            กำลังโหลดทะเบียนครุภัณฑ์...
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {[1, 2, 3, 4].map((n) => (
+              <div
+                key={n}
+                className="bg-white rounded-2xl border border-surface-200 p-4 space-y-3 animate-pulse"
+              >
+                <div className="flex justify-between">
+                  <div className="h-5 w-32 bg-surface-200 rounded" />
+                  <div className="h-5 w-20 bg-surface-100 rounded-full" />
+                </div>
+                <div className="h-4 w-3/4 bg-surface-200 rounded" />
+                <div className="h-3.5 w-1/2 bg-surface-100 rounded" />
+                <div className="h-8 w-full bg-surface-100 rounded-lg pt-2" />
+              </div>
+            ))}
           </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-            ไม่พบครุภัณฑ์ที่ตรงกับเงื่อนไขการค้นหา
-          </div>
+          <EmptyStateCard
+            icon={<Cpu className="w-6 h-6" />}
+            title="ไม่พบครุภัณฑ์ที่ตรงกับเงื่อนไขการค้นหา"
+            description="ลองเปลี่ยนคำค้นหา ประเภท หรือตัวกรองห้อง เพื่อดูรายการครุภัณฑ์ทั้งหมด"
+            action={
+              (search || typeFilter !== "all" || roomFilter !== "all") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch("");
+                    setTypeFilter("all");
+                    setRoomFilter("all");
+                  }}
+                  className="rounded-xl border border-surface-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+                >
+                  ล้างตัวกรองทั้งหมด
+                </button>
+              )
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filtered.map((asset) => {
@@ -612,7 +636,7 @@ function AssetsRegistryContent() {
               return (
                 <div
                   key={asset.id}
-                  className="bg-white rounded-2xl border border-surface-200 p-4 hover:border-kku-300 transition-all flex flex-col justify-between gap-3 shadow-sm"
+                  className="bg-white rounded-2xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 shadow-sm"
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
@@ -692,6 +716,19 @@ function AssetsRegistryContent() {
           </div>
         )}
       </div>
+
+      <AlertDialog
+        isOpen={Boolean(confirmDeleteAsset)}
+        onClose={() => setConfirmDeleteAsset(null)}
+        onConfirm={handleConfirmDeleteAsset}
+        title={`ลบครุภัณฑ์ ${confirmDeleteAsset?.assetCode ?? ""}?`}
+        description={`ต้องการลบ "${confirmDeleteAsset?.name ?? ""}" ออกจากทะเบียนครุภัณฑ์ถาวรใช่หรือไม่ การดำเนินการนี้ไม่สามารถย้อนกลับได้`}
+        confirmLabel="ยืนยันการลบ"
+        tone="danger"
+        isBusy={saving}
+      />
+
+      <FloatingToast message={toast} />
     </AppShell>
   );
 }

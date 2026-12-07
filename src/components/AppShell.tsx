@@ -24,6 +24,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { AlertDialog } from "@/components/AstryxPrimitives";
 import { NotificationBell } from "@/components/NotificationBell";
 import {
   getRoleLabels,
@@ -42,6 +43,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [opsOpen, setOpsOpen] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const mobileDropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -158,10 +160,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   });
 
   const handleResetDemo = () => {
-    if (window.confirm("รีเซ็ตข้อมูลทดสอบทั้งหมดกลับเป็นค่าเริ่มต้น?")) {
-      resetDemoData();
-      window.location.reload();
-    }
+    setConfirmResetOpen(true);
+  };
+
+  const confirmResetDemo = () => {
+    resetDemoData();
+    window.location.reload();
   };
 
   return (
@@ -477,6 +481,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
         </div>
       </nav>
+
+      <AlertDialog
+        isOpen={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        onConfirm={confirmResetDemo}
+        title="รีเซ็ตข้อมูลทดสอบทั้งหมด?"
+        description="ข้อมูลใบงาน สต็อก และรายการทดสอบในเบราว์เซอร์นี้จะกลับเป็นค่าเริ่มต้น"
+        confirmLabel="รีเซ็ตข้อมูล"
+        tone="danger"
+      />
     </div>
   );
 }

@@ -7,7 +7,6 @@ import {
   AlertCircle,
   BellRing,
   Building2,
-  CheckCircle2,
   Copy,
   Plus,
   Save,
@@ -17,6 +16,12 @@ import {
   Users,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import {
+  AlertDialog,
+  Drawer,
+  EmptyStateCard,
+  FloatingToast,
+} from "@/components/AstryxPrimitives";
 import { useAuth } from "@/context/AuthContext";
 import { isAdminUser, ZONE_LABELS } from "@/lib/constants";
 import { fetchLocations, fetchUsers } from "@/lib/repository";
@@ -71,6 +76,9 @@ function AdminPageContent() {
   const [search, setSearch] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastTone, setToastTone] = useState<"success" | "error">("success");
+  const [pendingDeleteRoom, setPendingDeleteRoom] =
+    useState<OasLocation | null>(null);
 
   // Add user form
   const [showAddUser, setShowAddUser] = useState(false);
@@ -174,9 +182,10 @@ function AdminPageContent() {
     }
   }, [initialTab]);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, tone: "success" | "error" = "success") => {
+    setToastTone(tone);
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3200);
   };
 
   const filteredUsers = useMemo(() => {
@@ -229,7 +238,7 @@ function AdminPageContent() {
   const handleAddUser = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEmail.trim().endsWith("@kku.ac.th")) {
-      alert("กรุณาระบุอีเมล @kku.ac.th เท่านั้น");
+      showToast("กรุณาระบุอีเมล @kku.ac.th เท่านั้น", "error");
       return;
     }
     setSavingId("new-user");
@@ -378,21 +387,26 @@ function AdminPageContent() {
     }
   };
 
-  const handleDeleteLocation = async (loc: OasLocation, linkedCount: number) => {
+  const handleDeleteLocation = (loc: OasLocation, linkedCount: number) => {
     if (linkedCount > 0) {
-      alert(
-        `ไม่สามารถลบห้อง ${loc.roomCode} ได้ เนื่องจากมีครุภัณฑ์ผูกอยู่ ${linkedCount} เครื่อง กรุณาย้ายครุภัณฑ์ออกก่อน`
+      showToast(
+        `ลบห้อง ${loc.roomCode} ไม่ได้ (มีครุภัณฑ์ผูกอยู่ ${linkedCount} เครื่อง)`,
+        "error"
       );
       return;
     }
-    if (!window.confirm(`ยืนยันการลบห้อง ${loc.roomCode} — ${loc.name}?`)) {
-      return;
-    }
-    setSavingId(loc.id);
+    setPendingDeleteRoom(loc);
+  };
+
+  const confirmDeleteLocation = async () => {
+    if (!pendingDeleteRoom) return;
+    const target = pendingDeleteRoom;
+    setSavingId(target.id);
     try {
-      await adminDeleteLocation(loc.id);
-      setLocations((prev) => prev.filter((l) => l.id !== loc.id));
-      showToast(`ลบห้อง ${loc.roomCode} แล้ว`);
+      await adminDeleteLocation(target.id);
+      setLocations((prev) => prev.filter((l) => l.id !== target.id));
+      setPendingDeleteRoom(null);
+      showToast(`ลบห้อง ${target.roomCode} แล้ว`);
     } finally {
       setSavingId(null);
     }
@@ -503,13 +517,6 @@ function AdminPageContent() {
           )}
         </div>
 
-        {toast && (
-          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-900 flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            {toast}
-          </div>
-        )}
-
         {/* Tabs */}
         <div className="flex items-center gap-1 bg-white p-1 rounded-full border border-surface-200 overflow-x-auto self-start">
           <button
@@ -550,76 +557,105 @@ function AdminPageContent() {
           </button>
         </div>
 
-        {/* Add User Form */}
-        {tab === "users" && showAddUser && (
-          <form
-            onSubmit={handleAddUser}
-            className="bg-white rounded-2xl border border-kku-200 p-5 space-y-3 shadow-sm"
-          >
-            <h2 className="text-sm font-bold text-stone-900">
-              เพิ่มบุคลากรใหม่ (@kku.ac.th)
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <input
-                type="email"
-                required
-                value={newEmail}
-                onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="อีเมล @kku.ac.th *"
-                className="rounded-xl border border-surface-200 px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                placeholder="ชื่อ-นามสกุล *"
-                className="rounded-xl border border-surface-200 px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={newPos}
-                onChange={(e) => setNewPos(e.target.value)}
-                placeholder="ตำแหน่ง"
-                className="rounded-xl border border-surface-200 px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={newDept}
-                onChange={(e) => setNewDept(e.target.value)}
-                placeholder="สังกัด/ศูนย์"
-                className="rounded-xl border border-surface-200 px-3 py-2 text-xs sm:col-span-2"
-              />
-              <input
-                type="tel"
-                value={newTel}
-                onChange={(e) => setNewTel(e.target.value)}
-                placeholder="เบอร์โทรภายใน"
-                className="rounded-xl border border-surface-200 px-3 py-2 text-xs"
-              />
+        {/* Slide-Over Drawer: Add User */}
+        <Drawer
+          isOpen={tab === "users" && showAddUser}
+          onClose={() => setShowAddUser(false)}
+          title="เพิ่มบุคลากรใหม่"
+          subtitle="เฉพาะอีเมล @kku.ac.th"
+        >
+          <form onSubmit={handleAddUser} className="space-y-4">
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  อีเมล @kku.ac.th *
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="name@kku.ac.th"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ชื่อ-นามสกุล *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="เช่น นายสมชาย ใจดี"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  ตำแหน่ง
+                </label>
+                <input
+                  type="text"
+                  value={newPos}
+                  onChange={(e) => setNewPos(e.target.value)}
+                  placeholder="ตำแหน่ง"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  สังกัด / ศูนย์
+                </label>
+                <input
+                  type="text"
+                  value={newDept}
+                  onChange={(e) => setNewDept(e.target.value)}
+                  placeholder="สังกัด/ศูนย์"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
+                  เบอร์โทรภายใน
+                </label>
+                <input
+                  type="tel"
+                  value={newTel}
+                  onChange={(e) => setNewTel(e.target.value)}
+                  placeholder="50400"
+                  className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                />
+              </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex justify-end gap-2 pt-3 border-t border-surface-100">
               <button
                 type="button"
                 onClick={() => setShowAddUser(false)}
-                className="rounded-full border border-surface-200 px-4 py-1.5 text-xs font-medium text-stone-600"
+                className="rounded-xl border border-surface-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-surface-100"
               >
                 ยกเลิก
               </button>
               <button
                 type="submit"
                 disabled={savingId === "new-user"}
-                className="rounded-full bg-kku-600 text-white px-4 py-1.5 text-xs font-semibold"
+                className="rounded-xl bg-kku-600 text-white px-5 py-2 text-xs font-semibold hover:bg-kku-700 shadow-sm disabled:opacity-60"
               >
-                บันทึกบุคลากรใหม่
+                {savingId === "new-user" ? "กำลังบันทึก..." : "บันทึกบุคลากรใหม่"}
               </button>
             </div>
           </form>
-        )}
+        </Drawer>
 
         {loading ? (
-          <div className="bg-white rounded-2xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-            กำลังโหลดข้อมูลระบบ...
+          <div className="bg-white rounded-2xl border border-surface-200 divide-y divide-surface-100 shadow-sm">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <div key={n} className="p-4 space-y-2 animate-pulse">
+                <div className="h-4 w-48 bg-surface-200 rounded" />
+                <div className="h-3 w-72 bg-surface-100 rounded" />
+              </div>
+            ))}
           </div>
         ) : tab === "users" ? (
           <div className="space-y-3">
@@ -693,44 +729,30 @@ function AdminPageContent() {
           </div>
         ) : tab === "locations" ? (
           <div className="space-y-4">
-            {/* Add New Room Form */}
-            {showAddRoom && (
-              <form
-                onSubmit={handleCreateLocation}
-                className="bg-white rounded-2xl border border-kku-200 p-5 space-y-3 shadow-sm"
-              >
-                <p className="text-sm font-bold text-stone-900">
-                  เพิ่มห้อง / สถานที่ใหม่
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {/* Slide-Over Drawer: Add New Room */}
+            <Drawer
+              isOpen={showAddRoom}
+              onClose={() => setShowAddRoom(false)}
+              title="เพิ่มห้อง / สถานที่ใหม่"
+              subtitle="อาคารพิมล กลกิจ"
+            >
+              <form onSubmit={handleCreateLocation} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
                       รหัสห้อง *
                     </label>
                     <input
                       type="text"
                       required
-                      placeholder="เช่น 023 หรือ 501"
+                      placeholder="เช่น 026 หรือ 501"
                       value={newRoomCode}
                       onChange={(e) => setNewRoomCode(e.target.value)}
-                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs font-mono"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-                      ชื่อห้อง / สถานที่ *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="เช่น ห้องประชุมย่อย 1 หรือ ห้องปฏิบัติการ..."
-                      value={newRoomName}
-                      onChange={(e) => setNewRoomName(e.target.value)}
-                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm font-mono"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
                       โซน / ประเภทห้อง
                     </label>
                     <select
@@ -738,7 +760,7 @@ function AdminPageContent() {
                       onChange={(e) =>
                         setNewRoomZone(e.target.value as LocationZone)
                       }
-                      className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm"
                     >
                       {ALL_ZONES.map((z) => (
                         <option key={z} value={z}>
@@ -747,70 +769,81 @@ function AdminPageContent() {
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold text-stone-600 mb-1">
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
+                      ชื่อห้อง / สถานที่ *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="เช่น ห้องประชุมย่อย 1 หรือ ห้องปฏิบัติการ..."
+                      value={newRoomName}
+                      onChange={(e) => setNewRoomName(e.target.value)}
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
                       อาคาร
                     </label>
                     <input
                       type="text"
                       value={newRoomBuilding}
                       onChange={(e) => setNewRoomBuilding(e.target.value)}
-                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-                        ชั้น
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={newRoomFloor}
-                        onChange={(e) =>
-                          setNewRoomFloor(Number(e.target.value) || 5)
-                        }
-                        className="w-full rounded-xl border border-surface-200 px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-stone-600 mb-1">
-                        ความสำคัญ
-                      </label>
-                      <select
-                        value={newRoomPriority}
-                        onChange={(e) =>
-                          setNewRoomPriority(
-                            e.target.value as "normal" | "high"
-                          )
-                        }
-                        className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
-                      >
-                        <option value="normal">Normal</option>
-                        <option value="high">★ High</option>
-                      </select>
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
+                      ชั้น
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={newRoomFloor}
+                      onChange={(e) =>
+                        setNewRoomFloor(Number(e.target.value) || 5)
+                      }
+                      className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-stone-700 mb-1">
+                      ระดับความสำคัญ
+                    </label>
+                    <select
+                      value={newRoomPriority}
+                      onChange={(e) =>
+                        setNewRoomPriority(
+                          e.target.value as "normal" | "high"
+                        )
+                      }
+                      className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-sm"
+                    >
+                      <option value="normal">Normal</option>
+                      <option value="high">★ High</option>
+                    </select>
                   </div>
                 </div>
-                <div className="flex justify-end gap-2 pt-1">
+                <div className="flex justify-end gap-2 pt-3 border-t border-surface-100">
                   <button
                     type="button"
                     onClick={() => setShowAddRoom(false)}
-                    className="rounded-full border border-surface-200 px-4 py-1.5 text-xs text-stone-600"
+                    className="rounded-xl border border-surface-200 px-4 py-2 text-xs font-semibold text-stone-600 hover:bg-surface-100"
                   >
                     ยกเลิก
                   </button>
                   <button
                     type="submit"
                     disabled={savingId === "new-room"}
-                    className="rounded-full bg-kku-600 text-white px-5 py-1.5 text-xs font-semibold hover:bg-kku-700"
+                    className="rounded-xl bg-kku-600 text-white px-5 py-2 text-xs font-semibold hover:bg-kku-700 shadow-sm disabled:opacity-60"
                   >
                     {savingId === "new-room" ? "กำลังบันทึก..." : "บันทึกห้องใหม่"}
                   </button>
                 </div>
               </form>
-            )}
+            </Drawer>
 
             {/* Room Search & Zone Filter */}
             <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
@@ -1011,8 +1044,26 @@ function AdminPageContent() {
                 );
               })}
               {filteredLocations.length === 0 && (
-                <div className="p-8 text-center text-xs text-stone-500">
-                  ไม่พบห้องที่ตรงกับเงื่อนไขการค้นหา
+                <div className="p-4">
+                  <EmptyStateCard
+                    icon={<Building2 className="w-6 h-6" />}
+                    title="ไม่พบห้องที่ตรงกับเงื่อนไขการค้นหา"
+                    description="ลองเปลี่ยนรหัสห้อง ชื่อห้อง หรือตัวกรองโซน เพื่อดูรายการห้องทั้งหมด"
+                    action={
+                      (roomSearch || roomZoneFilter !== "all") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRoomSearch("");
+                            setRoomZoneFilter("all");
+                          }}
+                          className="rounded-xl border border-surface-200 bg-white px-4 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+                        >
+                          ล้างตัวกรอง
+                        </button>
+                      )
+                    }
+                  />
                 </div>
               )}
             </div>
@@ -1180,6 +1231,19 @@ function AdminPageContent() {
           </div>
         )}
       </div>
+
+      <AlertDialog
+        isOpen={Boolean(pendingDeleteRoom)}
+        onClose={() => setPendingDeleteRoom(null)}
+        onConfirm={confirmDeleteLocation}
+        title={`ลบห้อง ${pendingDeleteRoom?.roomCode ?? ""}?`}
+        description={`ต้องการลบ "${pendingDeleteRoom?.name ?? ""}" ออกจากระบบใช่หรือไม่`}
+        confirmLabel="ยืนยันการลบ"
+        tone="danger"
+        isBusy={savingId === pendingDeleteRoom?.id}
+      />
+
+      <FloatingToast message={toast} tone={toastTone} />
     </AppShell>
   );
 }
