@@ -26,6 +26,13 @@ import {
 import { Drawer, FloatingToast } from "@/components/AstryxPrimitives";
 import {
   findNearestRoomId,
+  FLOOR5_COURTYARD,
+  FLOOR5_EXIT_ROUTES,
+  FLOOR5_EXIT_SIGNS,
+  FLOOR5_FEATURES,
+  FLOOR5_NO_ELEVATOR_WARN,
+  FLOOR5_WINGS,
+  FLOOR5_YOU_ARE_HERE,
   FloorPlan3D,
   getAssetSlabPercent,
   ROOM_LAYOUT_3D,
@@ -38,6 +45,7 @@ import {
   ASSET_TYPE_META,
   createAssetItem,
   fetchAssets,
+  isSafetyAssetType,
   updateAssetMapCoords,
 } from "@/lib/assets-repository";
 import {
@@ -64,20 +72,16 @@ interface InteractiveFloorPlanProps {
 }
 
 type PinSeverity = "critical" | "in_progress" | "procurement" | "normal";
-type SafetyAssetType = "cctv" | "fire_extinguisher" | "fire_hose";
-
-const SAFETY_TYPES: SafetyAssetType[] = [
-  "cctv",
-  "fire_extinguisher",
-  "fire_hose",
-];
+type SafetyAssetType =
+  | "cctv"
+  | "fire_extinguisher"
+  | "fire_hose"
+  | "manual_call_point"
+  | "alarm_bell"
+  | "emergency_exit";
 
 function isSafetyAsset(asset: AssetItem): boolean {
-  return (
-    asset.assetType === "cctv" ||
-    asset.assetType === "fire_extinguisher" ||
-    asset.assetType === "fire_hose"
-  );
+  return isSafetyAssetType(asset.assetType);
 }
 
 function getRoomSeverity(roomTickets: RepairTicket[]): PinSeverity {
@@ -168,13 +172,17 @@ export function InteractiveFloorPlan({
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  // Layer toggles for CCTV / Fire Extinguishers / Fire Hoses
+  // Layer toggles for Emergency Exit Layer + 6 Safety Equipment Types
+  const [showExitLayer, setShowExitLayer] = useState(true);
   const [visibleEquipmentTypes, setVisibleEquipmentTypes] = useState<
     Record<SafetyAssetType, boolean>
   >({
     cctv: true,
     fire_extinguisher: true,
     fire_hose: true,
+    manual_call_point: true,
+    alarm_bell: true,
+    emergency_exit: true,
   });
 
   // Pin Placement & Moving Mode states
@@ -243,6 +251,12 @@ export function InteractiveFloorPlan({
         (a) => a.assetType === "fire_extinguisher"
       ).length,
       fire_hose: assets.filter((a) => a.assetType === "fire_hose").length,
+      manual_call_point: assets.filter(
+        (a) => a.assetType === "manual_call_point"
+      ).length,
+      alarm_bell: assets.filter((a) => a.assetType === "alarm_bell").length,
+      emergency_exit: assets.filter((a) => a.assetType === "emergency_exit")
+        .length,
     };
   }, [assets]);
 
@@ -317,6 +331,15 @@ export function InteractiveFloorPlan({
   );
 
   const getPinPosition = (loc: OasLocation) => {
+    const geom = !customBgUrl ? ROOM_LAYOUT_3D[loc.id] : undefined;
+    if (geom) {
+      const cx = ((geom.x + geom.w / 2) / SLAB_WIDTH) * 100;
+      const cy = ((geom.y + geom.h / 2) / SLAB_HEIGHT) * 100;
+      return {
+        left: `${Math.max(3, Math.min(97, +cx.toFixed(1)))}%`,
+        top: `${Math.max(5, Math.min(95, +cy.toFixed(1)))}%`,
+      };
+    }
     return {
       left: `${Math.max(3, Math.min(97, loc.mapCoords.x))}%`,
       top: `${Math.max(5, Math.min(95, loc.mapCoords.y))}%`,
@@ -324,8 +347,15 @@ export function InteractiveFloorPlan({
   };
 
   const suggestPinCode = (type: SafetyAssetType): string => {
-    const prefix =
-      type === "cctv" ? "CCTV-F5" : type === "fire_extinguisher" ? "EXT-F5" : "FHC-F5";
+    const prefixMap: Record<SafetyAssetType, string> = {
+      cctv: "CCTV-F5",
+      fire_extinguisher: "EXT-F5",
+      fire_hose: "FHC-F5",
+      manual_call_point: "MCP-F5",
+      alarm_bell: "BEL-F5",
+      emergency_exit: "EXIT-F5",
+    };
+    const prefix = prefixMap[type];
     const existingCodes = new Set(assets.map((a) => a.assetCode));
     let n = assets.filter((a) => a.assetType === type).length + 1;
     let candidate = `${prefix}-${String(n).padStart(2, "0")}`;
@@ -563,24 +593,38 @@ export function InteractiveFloorPlan({
       </div>
 
       {/* Equipment Layer Filters & Pin Placement Trigger */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-white rounded-xl border border-surface-200 px-4 py-2.5">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold text-stone-500">
-            จุดติดตั้งบนแผนที่:
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white rounded-xl border border-surface-200 px-3 sm:px-4 py-2.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0 text-xs">
+          <span className="shrink-0 font-semibold text-stone-500 mr-0.5">
+            เลเยอร์แผนที่:
           </span>
+          <button
+            type="button"
+            onClick={() => setShowExitLayer((v) => !v)}
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+              showExitLayer
+                ? "bg-emerald-600 text-white border-emerald-700 shadow-xs"
+                : "bg-surface-50 text-stone-500 border-surface-200"
+            }`}
+          >
+            <span className="text-[10px] font-extrabold tracking-tight">
+              EXIT
+            </span>
+            เส้นทางหนีไฟ
+          </button>
           <button
             type="button"
             onClick={() =>
               setVisibleEquipmentTypes((p) => ({ ...p, cctv: !p.cctv }))
             }
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
               visibleEquipmentTypes.cctv
                 ? "bg-indigo-50 text-indigo-800 border-indigo-200"
                 : "bg-surface-50 text-stone-400 border-surface-200"
             }`}
           >
             <Video className="w-3.5 h-3.5" />
-            กล้องวงจรปิด ({safetyCounts.cctv})
+            CCTV ({safetyCounts.cctv})
           </button>
           <button
             type="button"
@@ -590,7 +634,7 @@ export function InteractiveFloorPlan({
                 fire_extinguisher: !p.fire_extinguisher,
               }))
             }
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
               visibleEquipmentTypes.fire_extinguisher
                 ? "bg-rose-50 text-rose-800 border-rose-200"
                 : "bg-surface-50 text-stone-400 border-surface-200"
@@ -607,7 +651,7 @@ export function InteractiveFloorPlan({
                 fire_hose: !p.fire_hose,
               }))
             }
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
               visibleEquipmentTypes.fire_hose
                 ? "bg-orange-50 text-orange-800 border-orange-200"
                 : "bg-surface-50 text-stone-400 border-surface-200"
@@ -615,6 +659,63 @@ export function InteractiveFloorPlan({
           >
             <Droplets className="w-3.5 h-3.5" />
             สายดับเพลิง ({safetyCounts.fire_hose})
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setVisibleEquipmentTypes((p) => ({
+                ...p,
+                manual_call_point: !p.manual_call_point,
+              }))
+            }
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+              visibleEquipmentTypes.manual_call_point
+                ? "bg-yellow-50 text-yellow-900 border-yellow-300"
+                : "bg-surface-50 text-stone-400 border-surface-200"
+            }`}
+          >
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded bg-yellow-400 text-stone-950 font-extrabold text-[10px]">
+              M
+            </span>
+            แจ้งเหตุ ({safetyCounts.manual_call_point})
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setVisibleEquipmentTypes((p) => ({
+                ...p,
+                alarm_bell: !p.alarm_bell,
+              }))
+            }
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+              visibleEquipmentTypes.alarm_bell
+                ? "bg-amber-50 text-amber-900 border-amber-300"
+                : "bg-surface-50 text-stone-400 border-surface-200"
+            }`}
+          >
+            <span className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-amber-300 text-stone-950 font-extrabold text-[10px]">
+              B
+            </span>
+            กระดิ่ง ({safetyCounts.alarm_bell})
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setVisibleEquipmentTypes((p) => ({
+                ...p,
+                emergency_exit: !p.emergency_exit,
+              }))
+            }
+            className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+              visibleEquipmentTypes.emergency_exit
+                ? "bg-emerald-50 text-emerald-800 border-emerald-300"
+                : "bg-surface-50 text-stone-400 border-surface-200"
+            }`}
+          >
+            <span className="px-1 rounded bg-emerald-600 text-white font-extrabold text-[9px]">
+              EXIT
+            </span>
+            ป้าย ({safetyCounts.emergency_exit})
           </button>
         </div>
 
@@ -631,7 +732,7 @@ export function InteractiveFloorPlan({
                 setPlacementMode(true);
               }
             }}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            className={`shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
               placementMode
                 ? "bg-stone-900 text-white"
                 : "bg-kku-50 border border-kku-200 text-kku-700 hover:bg-kku-100"
@@ -640,7 +741,7 @@ export function InteractiveFloorPlan({
             <Crosshair className="w-3.5 h-3.5" />
             {placementMode
               ? "ยกเลิกโหมดปักหมุด"
-              : "+ ปักหมุด CCTV / ดับเพลิง"}
+              : "+ ปักหมุดอุปกรณ์ความปลอดภัย"}
           </button>
         )}
       </div>
@@ -726,9 +827,10 @@ export function InteractiveFloorPlan({
               onPickCoords={handlePickCoords}
               isFullscreen={isFullscreen}
               onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+              showExitLayer={showExitLayer}
             />
           ) : (
-            <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden border border-surface-200 bg-[#F8F6F2] select-none">
+            <div className="relative w-full aspect-[980/540] rounded-xl overflow-hidden border border-surface-200 bg-[#F8F6F2] select-none">
               {customBgUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -766,22 +868,22 @@ export function InteractiveFloorPlan({
 
                   {/* Left Wing Outline */}
                   <rect
-                    x="18"
-                    y="18"
-                    width="530"
-                    height="502"
+                    x={FLOOR5_WINGS.left.x}
+                    y={FLOOR5_WINGS.left.y}
+                    width={FLOOR5_WINGS.left.w}
+                    height={FLOOR5_WINGS.left.h}
                     rx="14"
                     fill="#FFFFFF"
                     fillOpacity="0.88"
                     stroke="#D6CFC4"
                     strokeWidth="2"
                   />
-                  {/* Courtyard */}
+                  {/* Courtyard (wider 4-sided corridor ring) */}
                   <rect
-                    x="146"
-                    y="134"
-                    width="264"
-                    height="264"
+                    x={FLOOR5_COURTYARD.x}
+                    y={FLOOR5_COURTYARD.y}
+                    width={FLOOR5_COURTYARD.w}
+                    height={FLOOR5_COURTYARD.h}
                     rx="12"
                     fill="#F4F1EC"
                     stroke="#D6CFC4"
@@ -789,8 +891,8 @@ export function InteractiveFloorPlan({
                     strokeDasharray="6 4"
                   />
                   <text
-                    x="278"
-                    y="270"
+                    x={FLOOR5_COURTYARD.x + FLOOR5_COURTYARD.w / 2}
+                    y={FLOOR5_COURTYARD.y + FLOOR5_COURTYARD.h / 2 + 4}
                     textAnchor="middle"
                     fill="#A8A29E"
                     fontSize="13"
@@ -799,18 +901,120 @@ export function InteractiveFloorPlan({
                     ลานกลางอาคาร ชั้น 5
                   </text>
 
-                  {/* Right Wing Outline */}
+                  {/* Right Wing Outline + Protruding East Hall */}
                   <rect
-                    x="696"
-                    y="18"
-                    width="268"
-                    height="502"
+                    x={FLOOR5_WINGS.right.x}
+                    y={FLOOR5_WINGS.right.y}
+                    width={FLOOR5_WINGS.right.w}
+                    height={FLOOR5_WINGS.right.h}
                     rx="14"
                     fill="#F2F7F4"
                     fillOpacity="0.7"
                     stroke="#C5DFCE"
                     strokeWidth="2"
                   />
+                  <rect
+                    x={FLOOR5_WINGS.eastHall.x}
+                    y={FLOOR5_WINGS.eastHall.y}
+                    width={FLOOR5_WINGS.eastHall.w}
+                    height={FLOOR5_WINGS.eastHall.h}
+                    rx="14"
+                    fill="#F2F7F4"
+                    fillOpacity="0.7"
+                    stroke="#C5DFCE"
+                    strokeWidth="2"
+                  />
+                  {/* Middle Lobby Floor Corridor Strip */}
+                  <rect
+                    x="696"
+                    y="242"
+                    width="172"
+                    height="46"
+                    rx="6"
+                    fill="#E7E5E4"
+                    fillOpacity="0.55"
+                    stroke="#D6D3D1"
+                    strokeWidth="1"
+                    strokeDasharray="4 3"
+                  />
+
+                  {/* 4 Fire Stairwells + 1 Elevator Shaft aligned 1-to-1 with 3D */}
+                  {FLOOR5_FEATURES.map((feat) => {
+                    const isElevator = feat.kind === "elevator";
+                    const treadCount =
+                      feat.stepDirection === "horizontal"
+                        ? Math.floor(feat.w / 6)
+                        : Math.floor(feat.h / 6);
+                    return (
+                      <g key={feat.id}>
+                        <rect
+                          x={feat.x}
+                          y={feat.y}
+                          width={feat.w}
+                          height={feat.h}
+                          rx="4"
+                          fill={isElevator ? "#E2E8F0" : "#F5F5F4"}
+                          stroke={isElevator ? "#475569" : "#78716C"}
+                          strokeWidth="1.5"
+                        />
+                        {isElevator ? (
+                          <>
+                            <line
+                              x1={feat.x + 3}
+                              y1={feat.y + 3}
+                              x2={feat.x + feat.w - 3}
+                              y2={feat.y + feat.h - 3}
+                              stroke="#64748B"
+                              strokeWidth="1.2"
+                            />
+                            <line
+                              x1={feat.x + feat.w - 3}
+                              y1={feat.y + 3}
+                              x2={feat.x + 3}
+                              y2={feat.y + feat.h - 3}
+                              stroke="#64748B"
+                              strokeWidth="1.2"
+                            />
+                          </>
+                        ) : (
+                          Array.from({ length: Math.max(2, treadCount - 1) }).map(
+                            (_, idx) =>
+                              feat.stepDirection === "horizontal" ? (
+                                <line
+                                  key={idx}
+                                  x1={feat.x + (idx + 1) * 6}
+                                  y1={feat.y + 2}
+                                  x2={feat.x + (idx + 1) * 6}
+                                  y2={feat.y + feat.h - 2}
+                                  stroke="#A8A29E"
+                                  strokeWidth="1"
+                                />
+                              ) : (
+                                <line
+                                  key={idx}
+                                  x1={feat.x + 2}
+                                  y1={feat.y + (idx + 1) * 6}
+                                  x2={feat.x + feat.w - 2}
+                                  y2={feat.y + (idx + 1) * 6}
+                                  stroke="#A8A29E"
+                                  strokeWidth="1"
+                                />
+                              )
+                          )
+                        )}
+                        <text
+                          x={feat.x + feat.w / 2}
+                          y={feat.y + feat.h / 2 + 3}
+                          textAnchor="middle"
+                          fill={isElevator ? "#1E293B" : "#44403C"}
+                          fontSize="8.5"
+                          fontWeight="700"
+                        >
+                          {feat.label}
+                        </text>
+                      </g>
+                    );
+                  })}
 
                   {/* Actual 3D Room Boxes in 2D */}
                   {Object.entries(ROOM_LAYOUT_3D).map(([id, g]) => (
@@ -827,6 +1031,117 @@ export function InteractiveFloorPlan({
                       strokeWidth="1.5"
                     />
                   ))}
+                </svg>
+              )}
+
+              {/* 2D Emergency Exit Layer Overlay (works over both Blueprint & Custom Image) */}
+              {showExitLayer && (
+                <svg
+                  viewBox={`0 0 ${SLAB_WIDTH} ${SLAB_HEIGHT}`}
+                  className="absolute inset-0 w-full h-full pointer-events-none z-10"
+                  aria-hidden="true"
+                >
+                  <defs>
+                    <marker
+                      id="exit-arrow-2d"
+                      viewBox="0 0 10 10"
+                      refX="7"
+                      refY="5"
+                      markerWidth="4.5"
+                      markerHeight="4.5"
+                      orient="auto-start-reverse"
+                    >
+                      <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#DC2626" />
+                    </marker>
+                  </defs>
+                  {FLOOR5_EXIT_ROUTES.map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      stroke="#DC2626"
+                      strokeWidth="2.8"
+                      strokeDasharray="6 4"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                      markerEnd="url(#exit-arrow-2d)"
+                      opacity="0.86"
+                    />
+                  ))}
+                  {FLOOR5_EXIT_SIGNS.map((sign) => (
+                    <g key={sign.id}>
+                      <rect
+                        x={sign.x - 20}
+                        y={sign.y - 8}
+                        width="40"
+                        height="16"
+                        rx="3"
+                        fill="#059669"
+                        stroke="#FFFFFF"
+                        strokeWidth="1.2"
+                      />
+                      <text
+                        x={sign.x}
+                        y={sign.y + 3}
+                        textAnchor="middle"
+                        fill="#FFFFFF"
+                        fontSize="8.5"
+                        fontWeight="800"
+                      >
+                        {sign.label}
+                      </text>
+                    </g>
+                  ))}
+                  <g>
+                    <circle
+                      cx={FLOOR5_YOU_ARE_HERE.x}
+                      cy={FLOOR5_YOU_ARE_HERE.y}
+                      r="5.5"
+                      fill="#DC2626"
+                      stroke="#FFFFFF"
+                      strokeWidth="1.5"
+                    />
+                    <rect
+                      x={FLOOR5_YOU_ARE_HERE.x - 26}
+                      y={FLOOR5_YOU_ARE_HERE.y + 7}
+                      width="52"
+                      height="13"
+                      rx="6"
+                      fill="#DC2626"
+                    />
+                    <text
+                      x={FLOOR5_YOU_ARE_HERE.x}
+                      y={FLOOR5_YOU_ARE_HERE.y + 16}
+                      textAnchor="middle"
+                      fill="#FFFFFF"
+                      fontSize="7.5"
+                      fontWeight="700"
+                    >
+                      คุณอยู่ที่นี่
+                    </text>
+                  </g>
+                  <g>
+                    <rect
+                      x={FLOOR5_NO_ELEVATOR_WARN.x - 42}
+                      y={FLOOR5_NO_ELEVATOR_WARN.y - 22}
+                      width="84"
+                      height="14"
+                      rx="3"
+                      fill="#BE123C"
+                      stroke="#FFFFFF"
+                      strokeWidth="1"
+                    />
+                    <text
+                      x={FLOOR5_NO_ELEVATOR_WARN.x}
+                      y={FLOOR5_NO_ELEVATOR_WARN.y - 12.5}
+                      textAnchor="middle"
+                      fill="#FFFFFF"
+                      fontSize="7.5"
+                      fontWeight="700"
+                    >
+                      ⊘ ห้ามใช้ลิฟต์เมื่อไฟไหม้
+                    </text>
+                  </g>
                 </svg>
               )}
 
@@ -873,15 +1188,49 @@ export function InteractiveFloorPlan({
                 );
               })}
 
-              {/* 2D Equipment Markers (CCTV / Fire Extinguishers / Fire Hoses) */}
+              {/* 2D Equipment Markers (CCTV / Fire Extinguishers / Fire Hoses / M / B / EXIT) */}
               {equipment2dPositions.map(({ asset, pos }) => {
                 const isSelected = asset.id === selectedAssetId;
-                const badgeStyle =
-                  asset.assetType === "cctv"
-                    ? "bg-indigo-600 text-white ring-indigo-200"
-                    : asset.assetType === "fire_extinguisher"
-                    ? "bg-rose-600 text-white ring-rose-200"
-                    : "bg-orange-500 text-white ring-orange-200";
+
+                const markerStyle = (() => {
+                  switch (asset.assetType) {
+                    case "cctv":
+                      return {
+                        cls: "w-6 h-6 rounded-full bg-indigo-600 text-white ring-2 ring-indigo-200",
+                        icon: <Video className="w-3 h-3" />,
+                      };
+                    case "fire_extinguisher":
+                      return {
+                        cls: "w-6 h-6 rounded-full bg-rose-600 text-white ring-2 ring-rose-200",
+                        icon: <Flame className="w-3 h-3" />,
+                      };
+                    case "fire_hose":
+                      return {
+                        cls: "w-6 h-6 rounded-md bg-orange-600 text-white ring-2 ring-orange-200",
+                        icon: <Droplets className="w-3 h-3" />,
+                      };
+                    case "manual_call_point":
+                      return {
+                        cls: "w-5 h-5 rounded-md bg-yellow-400 text-stone-950 ring-2 ring-stone-900 font-extrabold text-[10px]",
+                        icon: <span>M</span>,
+                      };
+                    case "alarm_bell":
+                      return {
+                        cls: "w-5 h-5 rounded-full bg-amber-300 text-stone-950 ring-2 ring-stone-900 font-extrabold text-[10px]",
+                        icon: <span>B</span>,
+                      };
+                    case "emergency_exit":
+                      return {
+                        cls: "h-4.5 px-1 rounded bg-emerald-600 text-white ring-2 ring-emerald-200 font-extrabold text-[8px] tracking-tight",
+                        icon: <span>EXIT</span>,
+                      };
+                    default:
+                      return {
+                        cls: "w-5 h-5 rounded-full bg-stone-700 text-white ring-2 ring-stone-200",
+                        icon: <Droplets className="w-3 h-3" />,
+                      };
+                  }
+                })();
 
                 return (
                   <button
@@ -895,17 +1244,11 @@ export function InteractiveFloorPlan({
                     }`}
                   >
                     <span
-                      className={`inline-flex items-center justify-center w-6 h-6 rounded-full shadow-md ring-2 ${badgeStyle} ${
+                      className={`inline-flex items-center justify-center shadow-md ${markerStyle.cls} ${
                         isSelected ? "ring-stone-900 ring-offset-1" : ""
                       }`}
                     >
-                      {asset.assetType === "cctv" ? (
-                        <Video className="w-3 h-3" />
-                      ) : asset.assetType === "fire_extinguisher" ? (
-                        <Flame className="w-3 h-3" />
-                      ) : (
-                        <Droplets className="w-3 h-3" />
-                      )}
+                      {markerStyle.icon}
                     </span>
                   </button>
                 );
@@ -1274,12 +1617,15 @@ export function InteractiveFloorPlan({
               <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                 ประเภทจุดติดตั้ง *
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {(
                   [
                     { id: "cctv", label: "กล้อง CCTV" },
                     { id: "fire_extinguisher", label: "ถังดับเพลิง" },
                     { id: "fire_hose", label: "สายดับเพลิง" },
+                    { id: "manual_call_point", label: "ดึงแจ้งเหตุ [M]" },
+                    { id: "alarm_bell", label: "กระดิ่ง (B)" },
+                    { id: "emergency_exit", label: "ป้ายไฟ EXIT" },
                   ] as Array<{ id: SafetyAssetType; label: string }>
                 ).map((opt) => (
                   <button
@@ -1329,7 +1675,13 @@ export function InteractiveFloorPlan({
                     ? "เช่น กล้องโดมโถงลิฟต์ C04"
                     : pinType === "fire_extinguisher"
                     ? "เช่น ถังดับเพลิงเคมีแห้ง หน้าห้องดุสิตา"
-                    : "เช่น ตู้สายดับเพลิง FHC ทางเดินฝั่งซ้าย"
+                    : pinType === "fire_hose"
+                    ? "เช่น ตู้สายดับเพลิง FHC ทางเดินฝั่งซ้าย"
+                    : pinType === "manual_call_point"
+                    ? "เช่น อุปกรณ์แจ้งเหตุแบบดึง [M] หน้าห้อง C02"
+                    : pinType === "alarm_bell"
+                    ? "เช่น กระดิ่งแจ้งเหตุเพลิงไหม้ (B) โถงลานกลาง"
+                    : "เช่น ป้ายไฟทางหนีไฟ EXIT หน้าบันได 1"
                 }
                 className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
               />
@@ -1365,7 +1717,13 @@ export function InteractiveFloorPlan({
                     ? "เช่น Hikvision IP 4MP"
                     : pinType === "fire_extinguisher"
                     ? "เช่น เคมีแห้ง 15 ปอนด์ / CO2 10 ปอนด์"
-                    : "เช่น ตู้สายฉีดน้ำดับเพลิง 1.5 นิ้ว 30 ม."
+                    : pinType === "fire_hose"
+                    ? "เช่น ตู้สายฉีดน้ำดับเพลิง 1.5 นิ้ว 30 ม."
+                    : pinType === "manual_call_point"
+                    ? "เช่น Conventional Manual Call Point"
+                    : pinType === "alarm_bell"
+                    ? "เช่น Conventional Alarm Bell 24VDC"
+                    : "เช่น LED Emergency Exit Sign"
                 }
                 className="w-full rounded-xl border border-surface-200 px-3 py-2 text-sm"
               />

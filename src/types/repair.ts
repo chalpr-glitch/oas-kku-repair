@@ -321,6 +321,9 @@ export type AssetType =
   | "cctv"
   | "fire_extinguisher"
   | "fire_hose"
+  | "manual_call_point"
+  | "alarm_bell"
+  | "emergency_exit"
   | "other";
 
 export type AssetStatus = "active" | "under_repair" | "decommissioned";

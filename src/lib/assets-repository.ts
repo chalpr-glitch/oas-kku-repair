@@ -60,12 +60,40 @@ export const ASSET_TYPE_META: Record<
     defaultCategory: "other",
     badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
   },
+  manual_call_point: {
+    label: "อุปกรณ์แจ้งเหตุแบบดึง (M)",
+    defaultCategory: "electrical",
+    badgeClass: "bg-yellow-50 text-yellow-800 border-yellow-300",
+  },
+  alarm_bell: {
+    label: "กระดิ่งแจ้งเหตุเพลิงไหม้ (B)",
+    defaultCategory: "electrical",
+    badgeClass: "bg-amber-50 text-amber-800 border-amber-300",
+  },
+  emergency_exit: {
+    label: "ป้ายทางหนีไฟ / ไฟฉุกเฉิน (EXIT)",
+    defaultCategory: "electrical",
+    badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-300",
+  },
   other: {
     label: "ครุภัณฑ์อื่นๆ",
     defaultCategory: "other",
     badgeClass: "bg-stone-100 text-stone-800 border-stone-200",
   },
 };
+
+export const SAFETY_ASSET_TYPES: AssetType[] = [
+  "cctv",
+  "fire_extinguisher",
+  "fire_hose",
+  "manual_call_point",
+  "alarm_bell",
+  "emergency_exit",
+];
+
+export function isSafetyAssetType(type: AssetType): boolean {
+  return SAFETY_ASSET_TYPES.includes(type);
+}
 
 export const ASSET_STATUS_META: Record<
   AssetStatus,

@@ -29,52 +29,178 @@ export interface RoomGeometry {
   wallHeight: number;
 }
 
+export interface ArchitecturalFeature {
+  id: string;
+  kind: "stairwell" | "elevator";
+  label: string;
+  subLabel?: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  wallHeight: number;
+  stepDirection?: "vertical" | "horizontal";
+}
+
+export const FLOOR5_WINGS = {
+  left: { x: 20, y: 20, w: 526, h: 498 },
+  right: { x: 696, y: 20, w: 172, h: 498 },
+  eastHall: { x: 866, y: 192, w: 96, h: 144 },
+} as const;
+
+export const FLOOR5_COURTYARD = {
+  x: 162,
+  y: 154,
+  w: 232,
+  h: 228,
+} as const;
+
+export interface ExitSignMarker {
+  id: string;
+  label: string;
+  direction: "up" | "down" | "left" | "right";
+  x: number;
+  y: number;
+}
+
+export const FLOOR5_EXIT_ROUTES: string[] = [
+  // ทางเดินลานกลางทิศเหนือ -> บันไดหนีไฟลานเหนือ
+  "M 137 130 L 284 130 L 284 146",
+  "M 419 130 L 284 130",
+  // ทางเดินลานกลางทิศตะวันตก แยกขึ้นเหนือ/ลงใต้
+  "M 137 245 L 137 130",
+  "M 137 265 L 137 407",
+  // ทางเดินลานกลางทิศใต้ -> บันไดหนีไฟลานใต้
+  "M 137 407 L 284 407 L 284 390",
+  "M 419 407 L 284 407",
+  // โถงปากทางเชื่อมกลาง -> บันไดหนีไฟสะพานกลาง
+  "M 419 266 L 575 266 L 575 292",
+  // ฝั่งขวา (บนและล่าง) -> บันไดหนีไฟฝั่งผู้บริหาร
+  "M 784 96 L 784 264 L 730 264 L 730 238",
+  "M 784 446 L 784 264",
+];
+
+export const FLOOR5_EXIT_SIGNS: ExitSignMarker[] = [
+  { id: "EXIT-SIGN-NORTH", label: "EXIT ↓", direction: "down", x: 284, y: 126 },
+  { id: "EXIT-SIGN-SOUTH", label: "EXIT ↑", direction: "up", x: 284, y: 410 },
+  { id: "EXIT-SIGN-BRIDGE", label: "EXIT ↓", direction: "down", x: 575, y: 266 },
+  { id: "EXIT-SIGN-EAST", label: "EXIT ↑", direction: "up", x: 730, y: 256 },
+];
+
+export const FLOOR5_YOU_ARE_HERE = { x: 322, y: 407 } as const;
+export const FLOOR5_NO_ELEVATOR_WARN = { x: 776, y: 216 } as const;
+
 /**
  * ผังสถาปัตยกรรม 3 มิติ อาคารพิมล กลกิจ ชั้น 5 (980 x 540)
- * จัดวางตามแปลนจริงทุกห้อง (ฝั่งซ้ายวงแหวนรอบลานกลาง, สะพานเชื่อมกลาง, ฝั่งขวาสำนักงานผู้บริหาร)
+ * ปรับตามป้ายแผนผังหนีไฟจริง: ขยายทางเดินวงแหวนรอบลานกลางฝั่งซ้าย + จัดแนวแกน Y ฝั่งขวา
  */
 export const ROOM_LAYOUT_3D: Record<string, RoomGeometry> = {
   // ===== ฝั่งซ้ายบน (019, 020, ห้องน้ำ C01, 021, 022) =====
-  "019": { x: 24, y: 24, w: 92, h: 196, wallHeight: 34 }, // ห้องดุสิตา (แนวตั้งมุมซ้ายบน)
-  "020": { x: 122, y: 24, w: 128, h: 86, wallHeight: 34 }, // ห้องสร้อยสุวรรณา
-  C01: { x: 256, y: 24, w: 74, h: 86, wallHeight: 24 }, // ห้องน้ำซ้ายบน
-  "021": { x: 336, y: 24, w: 206, h: 86, wallHeight: 34 }, // ห้องราชาวดี
-  "022": { x: 438, y: 116, w: 104, h: 118, wallHeight: 32 }, // ห้องสโมสรนักศึกษา
+  "019": { x: 26, y: 26, w: 86, h: 194, wallHeight: 34 }, // ห้องดุสิตา
+  "020": { x: 118, y: 26, w: 124, h: 80, wallHeight: 34 }, // ห้องสร้อยสุวรรณา
+  C01: { x: 248, y: 26, w: 72, h: 80, wallHeight: 24 }, // ห้องน้ำซ้ายบน
+  "021": { x: 326, y: 26, w: 214, h: 80, wallHeight: 34 }, // ห้องราชาวดี
+  "022": { x: 444, y: 112, w: 96, h: 122, wallHeight: 32 }, // ห้องสโมสรนักศึกษา
 
   // ===== ฝั่งซ้ายกลาง-ล่าง (018, 017, 016, 015, ห้องน้ำ C02, 014, 013) =====
-  "018": { x: 24, y: 226, w: 92, h: 48, wallHeight: 30 }, // ห้องสุพรรณิการ์
-  "017": { x: 24, y: 280, w: 92, h: 138, wallHeight: 28 }, // ห้อง Production
-  "016": { x: 24, y: 424, w: 136, h: 88, wallHeight: 34 }, // ห้องสรัสจันทร
-  "015": { x: 166, y: 424, w: 84, h: 88, wallHeight: 28 }, // ห้องเก็บพัสดุ
-  C02: { x: 256, y: 424, w: 74, h: 88, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
-  "014": { x: 336, y: 424, w: 206, h: 88, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
-  "013": { x: 438, y: 296, w: 104, h: 122, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
+  "018": { x: 26, y: 226, w: 86, h: 48, wallHeight: 30 }, // ห้องสุพรรณิการ์
+  "017": { x: 26, y: 280, w: 86, h: 140, wallHeight: 28 }, // ห้อง Production
+  "016": { x: 26, y: 426, w: 132, h: 86, wallHeight: 34 }, // ห้องสรัสจันทร
+  "015": { x: 164, y: 432, w: 78, h: 80, wallHeight: 28 }, // ห้องเก็บพัสดุ
+  C02: { x: 248, y: 432, w: 72, h: 80, wallHeight: 24 }, // ห้องน้ำซ้ายล่าง
+  "014": { x: 326, y: 432, w: 214, h: 80, wallHeight: 30 }, // ศูนย์จัดการศึกษาตลอดชีวิต
+  "013": { x: 444, y: 298, w: 96, h: 128, wallHeight: 30 }, // ศูนย์บริการวิชาการสังคม
 
   // ===== สะพานเชื่อมกลาง (โถงทางเดินเชื่อมฝั่งซ้าย-ขวา) =====
-  C04: { x: 548, y: 238, w: 146, h: 52, wallHeight: 14 }, // โถงลิฟต์ / ทางเดินส่วนกลาง
+  C04: { x: 544, y: 244, w: 154, h: 44, wallHeight: 14 }, // โถงทางเดินเชื่อมกลาง ชั้น 5
 
   // ===== ฝั่งขวาส่วนบน (01–04 + กองบริหารงานสำนัก 023) =====
-  "01": { x: 702, y: 24, w: 74, h: 40, wallHeight: 28 }, // ผอ.กองฯ
-  "02": { x: 702, y: 68, w: 74, h: 40, wallHeight: 26 }, // หัวหน้าภารกิจ
-  "03": { x: 702, y: 112, w: 74, h: 40, wallHeight: 26 }, // พัสดุ
-  "04": { x: 702, y: 156, w: 74, h: 40, wallHeight: 26 }, // การเงิน
-  "023": { x: 786, y: 24, w: 76, h: 172, wallHeight: 32 }, // กองบริหารงานสำนัก (หน้าห้อง 01-04)
+  "01": { x: 704, y: 26, w: 72, h: 36, wallHeight: 28 }, // ผอ.กองฯ
+  "02": { x: 704, y: 65, w: 72, h: 36, wallHeight: 26 }, // หัวหน้าภารกิจ
+  "03": { x: 704, y: 104, w: 72, h: 36, wallHeight: 26 }, // พัสดุ
+  "04": { x: 704, y: 143, w: 72, h: 36, wallHeight: 26 }, // การเงิน
+  "023": { x: 792, y: 26, w: 70, h: 153, wallHeight: 32 }, // กองบริหารงานสำนัก
 
   // ===== ฝั่งขวาส่วนกลาง (ประตูเข้าผู้บริหาร 05 + ห้องมณีเทวา 06 ยื่นด้านขวา) =====
-  "05": { x: 774, y: 224, w: 46, h: 52, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
-  "06": { x: 868, y: 196, w: 88, h: 126, wallHeight: 38 }, // ห้องมณีเทวา
+  "05": { x: 806, y: 242, w: 50, h: 44, wallHeight: 20 }, // ประตูเข้าผู้บริหาร
+  "06": { x: 870, y: 198, w: 86, h: 132, wallHeight: 38 }, // ห้องมณีเทวา
 
   // ===== ฝั่งขวาส่วนล่าง (ห้องน้ำ C03, 07–010, หน้าห้องผู้บริหาร 024, 011, ห้องครัว 025, 012) =====
-  C03: { x: 702, y: 294, w: 74, h: 40, wallHeight: 22 }, // ห้องน้ำฝั่งผู้บริหาร
-  "07": { x: 702, y: 338, w: 74, h: 40, wallHeight: 28 }, // รอง ผอ.ฝ่ายเรียนรู้ตลอดชีวิตฯ
-  "08": { x: 702, y: 382, w: 74, h: 40, wallHeight: 28 }, // รอง ผอ.ฝ่ายขับเคลื่อนยุทธศาสตร์ฯ
-  "09": { x: 702, y: 426, w: 74, h: 40, wallHeight: 26 }, // ห้อง 09
-  "010": { x: 702, y: 470, w: 74, h: 42, wallHeight: 26 }, // ห้องอาหารผู้บริหาร
-  "024": { x: 788, y: 338, w: 74, h: 84, wallHeight: 20 }, // หน้าห้องผู้บริหาร (หน้าห้อง 07-08)
+  C03: { x: 704, y: 294, w: 72, h: 40, wallHeight: 22 }, // ห้องน้ำฝั่งผู้บริหาร
+  "07": { x: 704, y: 338, w: 72, h: 40, wallHeight: 28 }, // รอง ผอ.
+  "08": { x: 704, y: 382, w: 72, h: 40, wallHeight: 28 }, // รอง ผอ.
+  "09": { x: 704, y: 426, w: 72, h: 40, wallHeight: 26 }, // ห้อง 09
+  "010": { x: 704, y: 470, w: 72, h: 42, wallHeight: 26 }, // ห้องอาหารผู้บริหาร
+  "024": { x: 792, y: 338, w: 70, h: 84, wallHeight: 20 }, // หน้าห้องผู้บริหาร
   "011": { x: 814, y: 426, w: 48, h: 40, wallHeight: 34 }, // ห้อง ผอ.สำนักฯ
-  "025": { x: 780, y: 470, w: 34, h: 42, wallHeight: 24 }, // ห้องครัว (ระหว่าง 010 กับ 012)
-  "012": { x: 818, y: 470, w: 44, h: 42, wallHeight: 32 }, // ห้องรับรอง ผอ.สำนักฯ
+  "025": { x: 780, y: 470, w: 32, h: 42, wallHeight: 24 }, // ห้องครัว (ระหว่าง 010 กับ 012)
+  "012": { x: 816, y: 470, w: 46, h: 42, wallHeight: 32 }, // ห้องรับรอง ผอ.สำนักฯ
 };
+
+/**
+ * บันไดหนีไฟ 4 จุด และโถงลิฟต์ 1 จุด ตามแปลนจริงอาคารพิมล กลกิจ ชั้น 5
+ */
+export const FLOOR5_FEATURES: ArchitecturalFeature[] = [
+  {
+    id: "STAIR-NORTH",
+    kind: "stairwell",
+    label: "บันได",
+    subLabel: "ลานเหนือ",
+    x: 262,
+    y: 144,
+    w: 44,
+    h: 42,
+    wallHeight: 22,
+    stepDirection: "vertical",
+  },
+  {
+    id: "STAIR-SOUTH",
+    kind: "stairwell",
+    label: "บันได",
+    subLabel: "ลานใต้",
+    x: 262,
+    y: 350,
+    w: 44,
+    h: 42,
+    wallHeight: 22,
+    stepDirection: "vertical",
+  },
+  {
+    id: "STAIR-BRIDGE",
+    kind: "stairwell",
+    label: "บันได",
+    subLabel: "สะพานกลาง",
+    x: 554,
+    y: 292,
+    w: 42,
+    h: 82,
+    wallHeight: 24,
+    stepDirection: "vertical",
+  },
+  {
+    id: "STAIR-EAST",
+    kind: "stairwell",
+    label: "บันได",
+    subLabel: "ฝั่งขวา",
+    x: 704,
+    y: 185,
+    w: 52,
+    h: 52,
+    wallHeight: 24,
+    stepDirection: "horizontal",
+  },
+  {
+    id: "ELEVATOR-EAST",
+    kind: "elevator",
+    label: "ลิฟต์",
+    subLabel: "Elevator",
+    x: 760,
+    y: 195,
+    w: 32,
+    h: 42,
+    wallHeight: 30,
+  },
+];
 
 export function getAssetSlabPercent(
   asset: AssetItem,
@@ -162,6 +288,7 @@ interface FloorPlan3DProps {
   onPickCoords?: (coords: { x: number; y: number }) => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  showExitLayer?: boolean;
 }
 
 const SEVERITY_3D: Record<
@@ -235,6 +362,7 @@ export function FloorPlan3D({
   onPickCoords,
   isFullscreen = false,
   onToggleFullscreen,
+  showExitLayer = true,
 }: FloorPlan3DProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const manualZoomRef = useRef(false);
@@ -707,22 +835,155 @@ export function FloorPlan3D({
 
           {/* Wing Floor Markings */}
           <div
-            className="absolute left-[18px] top-[18px] w-[530px] h-[502px] rounded-xl border border-dashed border-stone-300/80 pointer-events-none"
-            style={{ transform: "translateZ(1px)" }}
+            className="absolute rounded-xl border border-dashed border-stone-300/80 pointer-events-none"
+            style={{
+              left: `${FLOOR5_WINGS.left.x}px`,
+              top: `${FLOOR5_WINGS.left.y}px`,
+              width: `${FLOOR5_WINGS.left.w}px`,
+              height: `${FLOOR5_WINGS.left.h}px`,
+              transform: "translateZ(1px)",
+            }}
           />
-          {/* Central Courtyard Outline */}
+          {/* Central Courtyard Outline (with wider 4-sided corridor ring) */}
           <div
-            className="absolute left-[146px] top-[134px] w-[264px] h-[264px] rounded-xl border border-dashed border-stone-300/70 bg-stone-200/35 pointer-events-none flex items-center justify-center"
-            style={{ transform: "translateZ(1px)" }}
+            className="absolute rounded-xl border border-dashed border-stone-300/80 bg-stone-200/35 pointer-events-none flex items-center justify-center"
+            style={{
+              left: `${FLOOR5_COURTYARD.x}px`,
+              top: `${FLOOR5_COURTYARD.y}px`,
+              width: `${FLOOR5_COURTYARD.w}px`,
+              height: `${FLOOR5_COURTYARD.h}px`,
+              transform: "translateZ(1px)",
+            }}
           >
             <span className="text-[11px] font-semibold tracking-wider text-stone-400">
               ลานกลางอาคาร ชั้น 5
             </span>
           </div>
+          {/* Right Wing & Protruding Room 06 Pad */}
           <div
-            className="absolute left-[696px] top-[18px] w-[268px] h-[502px] rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
-            style={{ transform: "translateZ(1px)" }}
+            className="absolute rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            style={{
+              left: `${FLOOR5_WINGS.right.x}px`,
+              top: `${FLOOR5_WINGS.right.y}px`,
+              width: `${FLOOR5_WINGS.right.w}px`,
+              height: `${FLOOR5_WINGS.right.h}px`,
+              transform: "translateZ(1px)",
+            }}
           />
+          <div
+            className="absolute rounded-xl border border-dashed border-kku-200 bg-kku-50/30 pointer-events-none"
+            style={{
+              left: `${FLOOR5_WINGS.eastHall.x}px`,
+              top: `${FLOOR5_WINGS.eastHall.y}px`,
+              width: `${FLOOR5_WINGS.eastHall.w}px`,
+              height: `${FLOOR5_WINGS.eastHall.h}px`,
+              transform: "translateZ(1px)",
+            }}
+          />
+          {/* Continuous Middle Lobby Floor Strip (Bridge C04 -> Right Wing Lobby 05 -> 06) */}
+          <div
+            className="absolute rounded-lg bg-stone-200/45 border border-dashed border-stone-300/70 pointer-events-none"
+            style={{
+              left: "696px",
+              top: "242px",
+              width: "172px",
+              height: "46px",
+              transform: "translateZ(1px)",
+            }}
+          />
+
+          {/* 3D Architectural Features: 4 Fire Stairwells + 1 Elevator Shaft */}
+          {FLOOR5_FEATURES.map((feat) => {
+            const isElevator = feat.kind === "elevator";
+            const frontColor = isElevator
+              ? "rgba(71, 85, 105, 0.85)"
+              : "rgba(120, 113, 108, 0.78)";
+            const sideColor = isElevator
+              ? "rgba(51, 65, 85, 0.9)"
+              : "rgba(87, 83, 78, 0.84)";
+            const topBg = isElevator
+              ? "rgba(226, 232, 240, 0.92)"
+              : feat.stepDirection === "horizontal"
+              ? "repeating-linear-gradient(90deg, #F5F5F4 0px, #F5F5F4 5px, #D6D3D1 5px, #D6D3D1 6px)"
+              : "repeating-linear-gradient(0deg, #F5F5F4 0px, #F5F5F4 5px, #D6D3D1 5px, #D6D3D1 6px)";
+
+            return (
+              <div
+                key={feat.id}
+                title={`${feat.label}${feat.subLabel ? ` (${feat.subLabel})` : ""}`}
+                className="absolute pointer-events-none"
+                style={{
+                  left: `${feat.x}px`,
+                  top: `${feat.y}px`,
+                  width: `${feat.w}px`,
+                  height: `${feat.h}px`,
+                  transformStyle: "preserve-3d",
+                  transform: "translateZ(2px)",
+                }}
+              >
+                <div
+                  className="absolute inset-0 rounded"
+                  style={{
+                    backgroundColor: "rgba(231, 229, 228, 0.9)",
+                    border: "1.5px solid #78716C",
+                  }}
+                />
+                <div
+                  className="absolute left-0 right-0 bottom-0"
+                  style={{
+                    height: `${feat.wallHeight}px`,
+                    backgroundColor: frontColor,
+                    transformOrigin: "bottom",
+                    transform: "rotateX(-90deg)",
+                  }}
+                />
+                <div
+                  className="absolute left-0 right-0 top-0"
+                  style={{
+                    height: `${feat.wallHeight}px`,
+                    backgroundColor: sideColor,
+                    transformOrigin: "top",
+                    transform: "rotateX(90deg)",
+                  }}
+                />
+                <div
+                  className="absolute top-0 bottom-0 right-0"
+                  style={{
+                    width: `${feat.wallHeight}px`,
+                    backgroundColor: sideColor,
+                    transformOrigin: "right",
+                    transform: "rotateY(90deg)",
+                  }}
+                />
+                <div
+                  className="absolute top-0 bottom-0 left-0"
+                  style={{
+                    width: `${feat.wallHeight}px`,
+                    backgroundColor: frontColor,
+                    transformOrigin: "left",
+                    transform: "rotateY(-90deg)",
+                  }}
+                />
+                <div
+                  className="absolute inset-0 rounded flex flex-col items-center justify-center p-0.5 text-center border border-stone-500/80 overflow-hidden"
+                  style={{
+                    transform: `translateZ(${feat.wallHeight}px)`,
+                    background: topBg,
+                  }}
+                >
+                  {isElevator ? (
+                    <span className="px-1 py-0.5 rounded bg-slate-800/85 text-white text-[8px] font-bold leading-none">
+                      {feat.label}
+                    </span>
+                  ) : (
+                    <span className="px-1 py-0.5 rounded bg-white/85 text-stone-700 text-[8px] font-bold leading-none shadow-sm">
+                      {feat.label}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
 
           {/* 3D Extruded Rooms */}
           {locations.map((loc, idx) => {
@@ -913,16 +1174,59 @@ export function FloorPlan3D({
             );
           })}
 
-          {/* 3D Equipment Markers (CCTV / Fire Extinguishers / Fire Hoses) */}
+          {/* 3D Equipment Markers (CCTV / Fire Extinguishers / Fire Hoses / M / B / EXIT) */}
           {markerPositions.map(({ asset, pos }) => {
             const isSelected = asset.id === selectedAssetId;
             const isFaulty = asset.status !== "active";
-            const badgeStyle =
-              asset.assetType === "cctv"
-                ? "bg-indigo-600 text-white ring-indigo-200"
-                : asset.assetType === "fire_extinguisher"
-                ? "bg-rose-600 text-white ring-rose-200"
-                : "bg-orange-500 text-white ring-orange-200";
+
+            const renderMarkerContent = () => {
+              switch (asset.assetType) {
+                case "cctv":
+                  return {
+                    shapeClass:
+                      "w-7 h-7 rounded-full bg-indigo-600 text-white ring-2 ring-indigo-200",
+                    node: <Video className="w-3.5 h-3.5" />,
+                  };
+                case "fire_extinguisher":
+                  return {
+                    shapeClass:
+                      "w-7 h-7 rounded-full bg-rose-600 text-white ring-2 ring-rose-200",
+                    node: <Flame className="w-3.5 h-3.5" />,
+                  };
+                case "fire_hose":
+                  return {
+                    shapeClass:
+                      "w-7 h-7 rounded-md bg-orange-600 text-white ring-2 ring-orange-200",
+                    node: <Droplets className="w-3.5 h-3.5" />,
+                  };
+                case "manual_call_point":
+                  return {
+                    shapeClass:
+                      "w-6 h-6 rounded-md bg-yellow-400 text-stone-950 ring-2 ring-stone-900 font-extrabold text-[11px]",
+                    node: <span>M</span>,
+                  };
+                case "alarm_bell":
+                  return {
+                    shapeClass:
+                      "w-6 h-6 rounded-full bg-amber-300 text-stone-950 ring-2 ring-stone-900 font-extrabold text-[11px]",
+                    node: <span>B</span>,
+                  };
+                case "emergency_exit":
+                  return {
+                    shapeClass:
+                      "h-5 px-1.5 rounded bg-emerald-600 text-white ring-2 ring-emerald-200 font-extrabold text-[9px] tracking-tight",
+                    node: <span>EXIT</span>,
+                  };
+                default:
+                  return {
+                    shapeClass:
+                      "w-6 h-6 rounded-full bg-stone-700 text-white ring-2 ring-stone-200",
+                    node: <Droplets className="w-3 h-3" />,
+                  };
+              }
+            };
+
+            const marker = renderMarkerContent();
 
             return (
               <button
@@ -943,17 +1247,13 @@ export function FloorPlan3D({
                 }}
               >
                 <span
-                  className={`relative inline-flex items-center justify-center w-7 h-7 rounded-full shadow-lg ring-2 transition-transform ${badgeStyle} ${
-                    isSelected ? "scale-125 ring-stone-900 ring-offset-1" : "hover:scale-110"
+                  className={`relative inline-flex items-center justify-center shadow-lg transition-transform ${marker.shapeClass} ${
+                    isSelected
+                      ? "scale-125 ring-stone-900 ring-offset-1"
+                      : "hover:scale-110"
                   }`}
                 >
-                  {asset.assetType === "cctv" ? (
-                    <Video className="w-3.5 h-3.5" />
-                  ) : asset.assetType === "fire_extinguisher" ? (
-                    <Flame className="w-3.5 h-3.5" />
-                  ) : (
-                    <Droplets className="w-3.5 h-3.5" />
-                  )}
+                  {marker.node}
                   {isFaulty && (
                     <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-300 border border-stone-900" />
                   )}
@@ -961,6 +1261,99 @@ export function FloorPlan3D({
               </button>
             );
           })}
+
+          {/* Emergency Exit Layer (Routes + EXIT Badges + You Are Here + Elevator Warning) */}
+          {showExitLayer && (
+            <>
+              <svg
+                viewBox={`0 0 ${SLAB_WIDTH} ${SLAB_HEIGHT}`}
+                className="absolute inset-0 w-full h-full pointer-events-none"
+                style={{ transform: "translateZ(3px)" }}
+                aria-hidden="true"
+              >
+                <defs>
+                  <marker
+                    id="exit-arrow-3d"
+                    viewBox="0 0 10 10"
+                    refX="7"
+                    refY="5"
+                    markerWidth="4.5"
+                    markerHeight="4.5"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#DC2626" />
+                  </marker>
+                </defs>
+                {FLOOR5_EXIT_ROUTES.map((d, idx) => (
+                  <path
+                    key={idx}
+                    d={d}
+                    stroke="#DC2626"
+                    strokeWidth="3"
+                    strokeDasharray="7 5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                    markerEnd="url(#exit-arrow-3d)"
+                    opacity="0.88"
+                  />
+                ))}
+                <circle
+                  cx={FLOOR5_YOU_ARE_HERE.x}
+                  cy={FLOOR5_YOU_ARE_HERE.y}
+                  r="6"
+                  fill="#DC2626"
+                  stroke="#FFFFFF"
+                  strokeWidth="2"
+                />
+              </svg>
+
+              {FLOOR5_EXIT_SIGNS.map((sign) => (
+                <div
+                  key={sign.id}
+                  className="absolute pointer-events-none"
+                  style={{
+                    left: `${sign.x}px`,
+                    top: `${sign.y}px`,
+                    transformStyle: "preserve-3d",
+                    transform: `translate(-50%, -50%) translateZ(40px) rotateZ(${-rotZ}deg) rotateX(${-rotX}deg)`,
+                  }}
+                >
+                  <span className="inline-flex items-center bg-emerald-600 text-white border border-white shadow-md rounded px-1.5 py-0.5 text-[9px] font-extrabold tracking-tight whitespace-nowrap">
+                    {sign.label}
+                  </span>
+                </div>
+              ))}
+
+              <div
+                className="absolute pointer-events-none"
+                style={{
+                  left: `${FLOOR5_YOU_ARE_HERE.x}px`,
+                  top: `${FLOOR5_YOU_ARE_HERE.y}px`,
+                  transformStyle: "preserve-3d",
+                  transform: `translate(-50%, -50%) translateZ(34px) rotateZ(${-rotZ}deg) rotateX(${-rotX}deg)`,
+                }}
+              >
+                <span className="inline-flex items-center bg-red-600 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded-full shadow ring-2 ring-red-200 whitespace-nowrap">
+                  คุณอยู่ที่นี่
+                </span>
+              </div>
+
+              <div
+                className="absolute pointer-events-none"
+                style={{
+                  left: `${FLOOR5_NO_ELEVATOR_WARN.x}px`,
+                  top: `${FLOOR5_NO_ELEVATOR_WARN.y}px`,
+                  transformStyle: "preserve-3d",
+                  transform: `translate(-50%, -50%) translateZ(44px) rotateZ(${-rotZ}deg) rotateX(${-rotX}deg)`,
+                }}
+              >
+                <span className="inline-flex items-center bg-rose-700 text-white text-[8.5px] font-bold px-1.5 py-0.5 rounded shadow ring-1 ring-rose-200 whitespace-nowrap">
+                  ⊘ ห้ามใช้ลิฟต์เมื่อไฟไหม้
+                </span>
+              </div>
+            </>
+          )}
 
           {/* Interactive Pin Placement Plane (active in placement mode) */}
           {placementActive && (

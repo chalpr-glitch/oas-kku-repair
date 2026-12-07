@@ -35,6 +35,7 @@ import {
   deleteAssetItem,
   exportAssetsCsv,
   fetchAssets,
+  isSafetyAssetType,
   updateAssetItem,
 } from "@/lib/assets-repository";
 import type {
@@ -196,12 +197,7 @@ function AssetsRegistryContent() {
     return {
       total: assets.length,
       ac: assets.filter((a) => a.assetType === "ac").length,
-      safety: assets.filter(
-        (a) =>
-          a.assetType === "cctv" ||
-          a.assetType === "fire_extinguisher" ||
-          a.assetType === "fire_hose"
-      ).length,
+      safety: assets.filter((a) => isSafetyAssetType(a.assetType)).length,
       underRepair: assets.filter((a) => a.status === "under_repair").length,
     };
   }, [assets]);
@@ -321,7 +317,7 @@ function AssetsRegistryContent() {
           </div>
           <div className="bg-white rounded-xl border border-surface-200 p-4">
             <p className="text-xs text-indigo-700 font-medium">
-              CCTV / อุปกรณ์ดับเพลิง
+              CCTV / ความปลอดภัยอัคคีภัย
             </p>
             <p className="text-2xl font-bold text-indigo-700 mt-1">
               {stats.safety}
@@ -541,6 +537,9 @@ function AssetsRegistryContent() {
                 { id: "cctv", label: "CCTV" },
                 { id: "fire_extinguisher", label: "ถังดับเพลิง" },
                 { id: "fire_hose", label: "สายดับเพลิง" },
+                { id: "manual_call_point", label: "แจ้งเหตุ (M)" },
+                { id: "alarm_bell", label: "กระดิ่ง (B)" },
+                { id: "emergency_exit", label: "ป้าย EXIT" },
                 { id: "computer", label: "คอมพิวเตอร์" },
                 { id: "printer", label: "ปริ้นเตอร์" },
                 { id: "av_equipment", label: "โสตฯ" },
@@ -681,9 +680,7 @@ function AssetsRegistryContent() {
                       >
                         {typeMeta.label}
                       </span>
-                      {(asset.assetType === "cctv" ||
-                        asset.assetType === "fire_extinguisher" ||
-                        asset.assetType === "fire_hose" ||
+                      {(isSafetyAssetType(asset.assetType) ||
                         Boolean(asset.mapCoords)) && (
                         <Link
                           href={`/floor-plan?asset=${encodeURIComponent(

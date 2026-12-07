@@ -167,13 +167,13 @@
     "category": "ac",
     "brandModel": "TRANE 18,000 BTU",
     "serialNo": "1000158089",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2544",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #51 | สถานที่ระบุในทะเบียน: งานสารบรรณ | เครื่องปรับอากาศ ยี่ห้อ TRANE ขนาด 18000 BTU",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 023 — กองบริหารงานสำนัก",
+    "locationId": "023",
+    "updatedAt": "2026-12-04T08:39:05.815Z"
   },
   {
     "id": "AC-SAP-1000158103",
@@ -199,13 +199,13 @@
     "category": "ac",
     "brandModel": "เครื่องปรับอากาศ",
     "serialNo": "1000158104",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2550",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #60 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศ",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 023 — กองบริหารงานสำนัก",
+    "locationId": "023",
+    "updatedAt": "2026-12-04T08:08:12.557Z"
   },
   {
     "id": "AC-SAP-1000158118",
@@ -279,13 +279,14 @@
     "category": "ac",
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158138",
-    "locationId": "011",
-    "roomLabel": "ห้อง 011 — ห้องผู้อำนวยการสำนักบริการวิชาการ",
     "purchaseYear": "2561",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #75 | สถานที่ระบุในทะเบียน: ห้องผู้บริหาร | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 024 — หน้าห้องผู้บริหาร",
+    "locationId": "024",
+    "mapCoords": null,
+    "updatedAt": "2026-12-07T08:20:12.282Z"
   },
   {
     "id": "AC-SAP-1000158139",
@@ -295,13 +296,14 @@
     "category": "ac",
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158139",
-    "locationId": "011",
-    "roomLabel": "ห้อง 011 — ห้องผู้อำนวยการสำนักบริการวิชาการ",
     "purchaseYear": "2561",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #76 | สถานที่ระบุในทะเบียน: ห้องผู้บริหาร | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 024 — หน้าห้องผู้บริหาร",
+    "locationId": "024",
+    "mapCoords": null,
+    "updatedAt": "2026-12-07T08:20:25.461Z"
   },
   {
     "id": "AC-SAP-1000158145",
@@ -312,12 +314,12 @@
     "brandModel": "แบบติดผนัง 18,000 BTU",
     "serialNo": "1000158145",
     "locationId": "02",
-    "roomLabel": "ห้อง 02 — ห้องหัวหน้าภารกิจ",
     "purchaseYear": "2562",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #81 | สถานที่ระบุในทะเบียน: สำนักบริการวิชาการ (นางสาวประภาพร ปิ่นใจ) | เครื่องปรับอากาศ แบบติดผนัง ขนาดไม่ต่ำกว่า 18,000 BTU",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 02 — ห้องหัวหน้าภารกิจแผน การเงิน พัสดุ",
+    "updatedAt": "2026-12-07T08:25:24.471Z"
   },
   {
     "id": "AC-SAP-1000158153",
@@ -360,12 +362,12 @@
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158155",
     "locationId": "06",
-    "roomLabel": "ห้อง 06 — ห้องมณีเทวา",
     "purchaseYear": "2563",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #91 | สถานที่ระบุในทะเบียน: ห้องประชุมมณีเทวา | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 06 — ห้องประชุมมณีเทวา",
+    "updatedAt": "2026-12-07T08:25:46.667Z"
   },
   {
     "id": "AC-SAP-1000158156",
@@ -376,12 +378,12 @@
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158156",
     "locationId": "06",
-    "roomLabel": "ห้อง 06 — ห้องมณีเทวา",
     "purchaseYear": "2563",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #92 | สถานที่ระบุในทะเบียน: ห้องประชุมมณีเทวา | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 06 — ห้องประชุมมณีเทวา",
+    "updatedAt": "2026-12-07T08:25:46.667Z"
   },
   {
     "id": "AC-SAP-1000158164",
@@ -519,13 +521,13 @@
     "category": "ac",
     "brandModel": "แบบแขวน 18,000 BTU",
     "serialNo": "1000158172",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2565",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #108 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 18,000 BTU",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 017 — ห้อง Production",
+    "locationId": "017",
+    "updatedAt": "2026-12-04T08:14:29.345Z"
   },
   {
     "id": "AC-SAP-1000158173",
@@ -535,13 +537,13 @@
     "category": "ac",
     "brandModel": "แบบแขวน 18,000 BTU",
     "serialNo": "1000158173",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2565",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #109 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 18,000 BTU",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 017 — ห้อง Production",
+    "locationId": "017",
+    "updatedAt": "2026-12-04T08:14:45.315Z"
   },
   {
     "id": "AC-SAP-1000158174",
@@ -599,13 +601,13 @@
     "category": "ac",
     "brandModel": "แบบสี่ทิศทาง 30,000 BTU",
     "serialNo": "1000158177",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2565",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #113 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศ แบบแยกส่วนสี่ทิศทาง ขนาด 30,000 BTU",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 018 — ห้องสุพรรณิการ์",
+    "locationId": "018",
+    "updatedAt": "2026-12-04T08:15:24.355Z"
   },
   {
     "id": "AC-SAP-1000158178",
@@ -664,12 +666,12 @@
     "brandModel": "แบบติดผนัง 18,000 BTU",
     "serialNo": "1000158229",
     "locationId": "07",
-    "roomLabel": "ห้อง 07 — ห้องผู้อำนวยการศูนย์บริการวิชาการสังคม",
     "purchaseYear": "2566",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #165 | สถานที่ระบุในทะเบียน: รองผู้อำนวยการฝ่ายขับเคลื่อนยุทธศาสตร์และดิจิทัล | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 18,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 07 — ห้องผู้อำนวยการรองผู้อำนวยการฝ่ายเรียนรู้ตลอดชีวิตและความยั่งยืน",
+    "updatedAt": "2026-12-04T08:49:15.558Z"
   },
   {
     "id": "AC-SAP-1000158230",
@@ -680,12 +682,12 @@
     "brandModel": "แบบติดผนัง 18,000 BTU",
     "serialNo": "1000158230",
     "locationId": "08",
-    "roomLabel": "ห้อง 08 — ห้องผู้อำนวยการศูนย์จัดการศึกษาตลอดชีวิต",
     "purchaseYear": "2566",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #166 | สถานที่ระบุในทะเบียน: รองผู้อำนวยการฝ่ายเรียนรู้ตลอดชีวิตและความยั่งยืน | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 18,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 08 — ห้องผู้อำนวยการฝ่ายขับเคลื่อนยุทธศาสตร์และดิจิทัล",
+    "updatedAt": "2026-12-04T08:48:39.372Z"
   },
   {
     "id": "AC-SAP-1000158231",
@@ -694,14 +696,14 @@
     "assetType": "ac",
     "category": "ac",
     "brandModel": "แบบติดผนัง 18,000 BTU",
-    "serialNo": "1000158231",
-    "locationId": "08",
-    "roomLabel": "ห้อง 08 — ห้องผู้อำนวยการศูนย์จัดการศึกษาตลอดชีวิต",
     "purchaseYear": "2566",
     "warrantyUntil": "",
     "status": "active",
-    "notes": "ลำดับทะเบียน #167 | สถานที่ระบุในทะเบียน: รองผู้อำนวยการฝ่ายเรียนรู้ตลอดชีวิตและความยั่งยืน | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 18,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "notes": "",
+    "roomLabel": "ห้อง 09 — ห้อง 09 (รอระบุชื่อห้อง)",
+    "locationId": "09",
+    "serialNo": "",
+    "updatedAt": "2026-12-04T08:52:58.576Z"
   },
   {
     "id": "AC-SAP-1000158232",
@@ -727,13 +729,13 @@
     "category": "ac",
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158233",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2566",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #169 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 022 — ห้องสโมสรนักศึกษา",
+    "locationId": "022",
+    "updatedAt": "2026-12-04T09:12:41.707Z"
   },
   {
     "id": "AC-SAP-1000158234",
@@ -743,13 +745,13 @@
     "category": "ac",
     "brandModel": "แบบแขวน 24,000 BTU",
     "serialNo": "1000158234",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2566",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #170 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศแบบแยกส่วนชนิดแขวนขนาดไม่น้อยกว่า 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "locationId": "06",
+    "roomLabel": "ห้อง 06 — ห้องประชุมมณีเทวา",
+    "updatedAt": "2026-12-07T08:25:46.667Z"
   },
   {
     "id": "AC-SAP-1000158255",
@@ -759,13 +761,13 @@
     "category": "ac",
     "brandModel": "แบบติดผนัง 18,000 BTU",
     "serialNo": "1000158255",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2567",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #191 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 18,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 023 — กองบริหารงานสำนัก",
+    "locationId": "023",
+    "updatedAt": "2026-12-04T08:40:47.267Z"
   },
   {
     "id": "AC-SAP-1000158260",
@@ -823,13 +825,13 @@
     "category": "ac",
     "brandModel": "แบบติดผนัง 24,000 BTU",
     "serialNo": "1000158263",
-    "locationId": "01",
-    "roomLabel": "ห้อง 01 — ห้องผู้อำนวยการกองบริหารงานสำนักบริการวิชาการ",
     "purchaseYear": "2567",
     "warrantyUntil": "",
     "status": "active",
     "notes": "ลำดับทะเบียน #199 | สถานที่ระบุในทะเบียน: กองบริหารงานสำนัก | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 24,000 บีทียู",
-    "updatedAt": "2026-12-04T07:52:00.185Z"
+    "roomLabel": "ห้อง 023 — กองบริหารงานสำนัก",
+    "locationId": "023",
+    "updatedAt": "2026-12-04T08:42:09.674Z"
   },
   {
     "id": "AC-SAP-1000158264",
@@ -862,5 +864,505 @@
     "status": "active",
     "notes": "ลำดับทะเบียน #201 | สถานที่ระบุในทะเบียน: ศูนย์จัดการศึกษาตลอดชีวิต | เครื่องปรับอากาศ แบบแยกส่วน ชนิดติดผนัง ขนาด 24,000 บีทียู",
     "updatedAt": "2026-12-04T07:52:00.185Z"
+  },
+  {
+    "id": "AST-1796628606846",
+    "assetCode": "CCTV-F5-01",
+    "name": "Camera01 - หน้าลิฟท์สำนักงาน",
+    "assetType": "cctv",
+    "category": "it_computer",
+    "brandModel": "Hikvision",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:30:06.846Z",
+    "mapCoords": {
+      "x": 61.7,
+      "y": 54.4
+    }
+  },
+  {
+    "id": "AST-1796628717813",
+    "assetCode": "CCTV-F5-02",
+    "name": "Camera-04",
+    "assetType": "cctv",
+    "category": "it_computer",
+    "brandModel": "Hikvision",
+    "serialNo": "",
+    "locationId": "013",
+    "roomLabel": "ห้อง 013 — ห้องศูนย์บริการวิชาการสังคม",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:31:57.813Z",
+    "mapCoords": {
+      "x": 43.9,
+      "y": 56.3
+    }
+  },
+  {
+    "id": "AST-1796628778855",
+    "assetCode": "CCTV-F5-03",
+    "name": "กล้องทางเดินระหว่างตึก",
+    "assetType": "cctv",
+    "category": "it_computer",
+    "brandModel": "Hikvision",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:32:58.855Z",
+    "mapCoords": {
+      "x": 59.7,
+      "y": 55.7
+    }
+  },
+  {
+    "id": "AST-1796628998578",
+    "assetCode": "EXT-F5-01",
+    "name": "ทางเดินระหว่างตึก",
+    "assetType": "fire_extinguisher",
+    "category": "other",
+    "brandModel": "Fireman Pro รุ่น 4A5B ขนาด 15 ปอนด์",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:36:38.578Z",
+    "mapCoords": {
+      "x": 59.8,
+      "y": 46.7
+    }
+  },
+  {
+    "id": "AST-1796629100821",
+    "assetCode": "FHC-F5-01",
+    "name": "ตู้สายดับเพลิง ทางเดินระหว่างตึก",
+    "assetType": "fire_hose",
+    "category": "other",
+    "brandModel": "",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:38:20.821Z",
+    "mapCoords": {
+      "x": 61.2,
+      "y": 47.2
+    }
+  },
+  {
+    "id": "AST-1796629139987",
+    "assetCode": "FHC-F5-02",
+    "name": "ตู้สายดับเพลิงหน้าห้องน้ำฝั่งทิศตะวันตก",
+    "assetType": "fire_hose",
+    "category": "other",
+    "brandModel": "",
+    "serialNo": "",
+    "locationId": "C02",
+    "roomLabel": "ห้อง C02 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "purchaseYear": "2569",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "",
+    "updatedAt": "2026-12-07T07:38:59.987Z",
+    "mapCoords": {
+      "x": 29.5,
+      "y": 79.3
+    }
+  },
+  {
+    "id": "SAFE-F5-BEL-01",
+    "assetCode": "BEL-F5-01",
+    "name": "กระดิ่งแจ้งเหตุเพลิงไหม้ (B) จุดที่ 1 (โถงลานกลางทิศเหนือ หน้า 021)",
+    "assetType": "alarm_bell",
+    "category": "electrical",
+    "brandModel": "Conventional Alarm Bell 24VDC",
+    "serialNo": "",
+    "locationId": "021",
+    "roomLabel": "ห้อง 021 — ห้องราชาวดี",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "กระดิ่งแจ้งเหตุเพลิงไหม้คู่กับ [M] จุดที่ 1 หน้าห้องราชาวดี",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 32.6,
+      "y": 23.5
+    }
+  },
+  {
+    "id": "SAFE-F5-BEL-02",
+    "assetCode": "BEL-F5-02",
+    "name": "กระดิ่งแจ้งเหตุเพลิงไหม้ (B) จุดที่ 2 (โถงลานกลางทิศตะวันตก หน้า 018)",
+    "assetType": "alarm_bell",
+    "category": "electrical",
+    "brandModel": "Conventional Alarm Bell 24VDC",
+    "serialNo": "",
+    "locationId": "018",
+    "roomLabel": "ห้อง 018 — ห้องสุพรรณิการ์",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "กระดิ่งแจ้งเหตุเพลิงไหม้คู่กับ [M] จุดที่ 2 หน้าห้องสุพรรณิการ์",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 15.2,
+      "y": 46.5
+    }
+  },
+  {
+    "id": "SAFE-F5-BEL-03",
+    "assetCode": "BEL-F5-03",
+    "name": "กระดิ่งแจ้งเหตุเพลิงไหม้ (B) จุดที่ 3 (โถงลานกลางทิศใต้ หน้า C02)",
+    "assetType": "alarm_bell",
+    "category": "electrical",
+    "brandModel": "Conventional Alarm Bell 24VDC",
+    "serialNo": "",
+    "locationId": "C02",
+    "roomLabel": "ห้อง C02 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "กระดิ่งแจ้งเหตุเพลิงไหม้คู่กับ [M] จุดที่ 3 หน้าห้องน้ำ C02",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 31.8,
+      "y": 75.8
+    }
+  },
+  {
+    "id": "SAFE-F5-BEL-04",
+    "assetCode": "BEL-F5-04",
+    "name": "กระดิ่งแจ้งเหตุเพลิงไหม้ (B) จุดที่ 4 (ปากทางเชื่อมกลาง 022-013)",
+    "assetType": "alarm_bell",
+    "category": "electrical",
+    "brandModel": "Conventional Alarm Bell 24VDC",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "กระดิ่งแจ้งเหตุเพลิงไหม้คู่กับ [M] จุดที่ 4 ปากทางสะพานเชื่อมกลาง",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 43.2,
+      "y": 47.4
+    }
+  },
+  {
+    "id": "SAFE-F5-BEL-05",
+    "assetCode": "BEL-F5-05",
+    "name": "กระดิ่งแจ้งเหตุเพลิงไหม้ (B) จุดที่ 5 (โถงหน้าลิฟต์/บันไดฝั่งผู้บริหาร)",
+    "assetType": "alarm_bell",
+    "category": "electrical",
+    "brandModel": "Conventional Alarm Bell 24VDC",
+    "serialNo": "",
+    "locationId": "05",
+    "roomLabel": "ห้อง 05 — ประตูเข้าสำนักงานผู้บริหาร",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "กระดิ่งแจ้งเหตุเพลิงไหม้คู่กับ [M] จุดที่ 5 โถงฝั่งผู้บริหาร",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 77.4,
+      "y": 48.5
+    }
+  },
+  {
+    "id": "SAFE-F5-EXIT-01",
+    "assetCode": "EXIT-F5-01",
+    "name": "ป้ายไฟทางหนีไฟ EXIT จุดที่ 1 (บันไดหนีไฟลานกลางทิศเหนือ)",
+    "assetType": "emergency_exit",
+    "category": "electrical",
+    "brandModel": "LED Emergency Exit Sign",
+    "serialNo": "",
+    "locationId": "C01",
+    "roomLabel": "ห้อง C01 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายบน ใกล้ห้อง 020-021)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "ป้ายไฟทางหนีไฟเหนือทางลงบันไดหนีไฟลานกลางทิศเหนือ",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 28.8,
+      "y": 24.8
+    }
+  },
+  {
+    "id": "SAFE-F5-EXIT-02",
+    "assetCode": "EXIT-F5-02",
+    "name": "ป้ายไฟทางหนีไฟ EXIT จุดที่ 2 (บันไดหนีไฟลานกลางทิศใต้)",
+    "assetType": "emergency_exit",
+    "category": "electrical",
+    "brandModel": "LED Emergency Exit Sign",
+    "serialNo": "",
+    "locationId": "C02",
+    "roomLabel": "ห้อง C02 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "ป้ายไฟทางหนีไฟเหนือทางลงบันไดหนีไฟลานกลางทิศใต้",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 27.6,
+      "y": 74.2
+    }
+  },
+  {
+    "id": "SAFE-F5-EXIT-03",
+    "assetCode": "EXIT-F5-03",
+    "name": "ป้ายไฟทางหนีไฟ EXIT จุดที่ 3 (บันไดหนีไฟสะพานเชื่อมกลาง)",
+    "assetType": "emergency_exit",
+    "category": "electrical",
+    "brandModel": "LED Emergency Exit Sign",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "ป้ายไฟทางหนีไฟทางลงบันไดหนีไฟสะพานเชื่อมกลาง",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 57.6,
+      "y": 50.8
+    }
+  },
+  {
+    "id": "SAFE-F5-EXIT-04",
+    "assetCode": "EXIT-F5-04",
+    "name": "ป้ายไฟทางหนีไฟ EXIT จุดที่ 4 (บันไดหนีไฟโถงฝั่งผู้บริหาร)",
+    "assetType": "emergency_exit",
+    "category": "electrical",
+    "brandModel": "LED Emergency Exit Sign",
+    "serialNo": "",
+    "locationId": "05",
+    "roomLabel": "ห้อง 05 — ประตูเข้าสำนักงานผู้บริหาร",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "ป้ายไฟทางหนีไฟทางลงบันไดหนีไฟฝั่งสำนักงานผู้บริหาร",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 74.8,
+      "y": 48.5
+    }
+  },
+  {
+    "id": "SAFE-F5-EXT-02",
+    "assetCode": "EXT-F5-02",
+    "name": "ถังดับเพลิงเคมีแห้ง โถงทางเดินลานกลางทิศเหนือ (หน้า C01)",
+    "assetType": "fire_extinguisher",
+    "category": "other",
+    "brandModel": "เคมีแห้ง 4A5B ขนาด 15 ปอนด์",
+    "serialNo": "",
+    "locationId": "C01",
+    "roomLabel": "ห้อง C01 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายบน ใกล้ห้อง 020-021)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "อ้างอิงป้ายแผนผังเส้นทางหนีไฟ ชั้น 5 (ทางเดินลานกลางทิศเหนือ)",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 25.5,
+      "y": 23.5
+    }
+  },
+  {
+    "id": "SAFE-F5-EXT-03",
+    "assetCode": "EXT-F5-03",
+    "name": "ถังดับเพลิงเคมีแห้ง โถงทางเดินลานกลางทิศใต้ (หน้า C02)",
+    "assetType": "fire_extinguisher",
+    "category": "other",
+    "brandModel": "เคมีแห้ง 4A5B ขนาด 15 ปอนด์",
+    "serialNo": "",
+    "locationId": "C02",
+    "roomLabel": "ห้อง C02 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "อ้างอิงป้ายแผนผังเส้นทางหนีไฟ ชั้น 5 (ทางเดินลานกลางทิศใต้ ใกล้จุดคุณอยู่ที่นี่)",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 35,
+      "y": 75.8
+    }
+  },
+  {
+    "id": "SAFE-F5-EXT-04",
+    "assetCode": "EXT-F5-04",
+    "name": "ถังดับเพลิงเคมีแห้ง โถงบันไดหนีไฟฝั่งผู้บริหาร",
+    "assetType": "fire_extinguisher",
+    "category": "other",
+    "brandModel": "เคมีแห้ง 4A5B ขนาด 15 ปอนด์",
+    "serialNo": "",
+    "locationId": "05",
+    "roomLabel": "ห้อง 05 — ประตูเข้าสำนักงานผู้บริหาร",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "อ้างอิงป้ายแผนผังเส้นทางหนีไฟ ชั้น 5 (โถงหน้าบันไดหนีไฟและลิฟต์ฝั่งขวา)",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 71.8,
+      "y": 48.5
+    }
+  },
+  {
+    "id": "SAFE-F5-FHC-03",
+    "assetCode": "FHC-F5-03",
+    "name": "ตู้สายฉีดน้ำดับเพลิง (FHC) โถงลานกลางทิศเหนือ",
+    "assetType": "fire_hose",
+    "category": "other",
+    "brandModel": "Fire Hose Reel 1.5 นิ้ว ยาว 30 ม.",
+    "serialNo": "",
+    "locationId": "C01",
+    "roomLabel": "ห้อง C01 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายบน ใกล้ห้อง 020-021)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "อ้างอิงป้ายแผนผังเส้นทางหนีไฟ ชั้น 5 (โถงบันไดหนีไฟลานกลางทิศเหนือ)",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 27.2,
+      "y": 21.8
+    }
+  },
+  {
+    "id": "SAFE-F5-FHC-04",
+    "assetCode": "FHC-F5-04",
+    "name": "ตู้สายฉีดน้ำดับเพลิง (FHC) โถงบันไดหนีไฟฝั่งผู้บริหาร",
+    "assetType": "fire_hose",
+    "category": "other",
+    "brandModel": "Fire Hose Reel 1.5 นิ้ว ยาว 30 ม.",
+    "serialNo": "",
+    "locationId": "05",
+    "roomLabel": "ห้อง 05 — ประตูเข้าสำนักงานผู้บริหาร",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "อ้างอิงป้ายแผนผังเส้นทางหนีไฟ ชั้น 5 (โถงฝั่งผู้บริหาร ใกล้ประตู 05)",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 73.6,
+      "y": 46.2
+    }
+  },
+  {
+    "id": "SAFE-F5-MCP-01",
+    "assetCode": "MCP-F5-01",
+    "name": "อุปกรณ์แจ้งเหตุแบบดึง [M] จุดที่ 1 (โถงลานกลางทิศเหนือ หน้า 021)",
+    "assetType": "manual_call_point",
+    "category": "electrical",
+    "brandModel": "Conventional Manual Call Point",
+    "serialNo": "",
+    "locationId": "021",
+    "roomLabel": "ห้อง 021 — ห้องราชาวดี",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "จุดกดแจ้งเหตุเพลิงไหม้คู่กับกระดิ่ง (B) จุดที่ 1 หน้าห้องราชาวดี",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 34.8,
+      "y": 23.5
+    }
+  },
+  {
+    "id": "SAFE-F5-MCP-02",
+    "assetCode": "MCP-F5-02",
+    "name": "อุปกรณ์แจ้งเหตุแบบดึง [M] จุดที่ 2 (โถงลานกลางทิศตะวันตก หน้า 018)",
+    "assetType": "manual_call_point",
+    "category": "electrical",
+    "brandModel": "Conventional Manual Call Point",
+    "serialNo": "",
+    "locationId": "018",
+    "roomLabel": "ห้อง 018 — ห้องสุพรรณิการ์",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "จุดกดแจ้งเหตุเพลิงไหม้คู่กับกระดิ่ง (B) จุดที่ 2 หน้าห้องสุพรรณิการ์",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 13,
+      "y": 46.5
+    }
+  },
+  {
+    "id": "SAFE-F5-MCP-03",
+    "assetCode": "MCP-F5-03",
+    "name": "อุปกรณ์แจ้งเหตุแบบดึง [M] จุดที่ 3 (โถงลานกลางทิศใต้ หน้า C02)",
+    "assetType": "manual_call_point",
+    "category": "electrical",
+    "brandModel": "Conventional Manual Call Point",
+    "serialNo": "",
+    "locationId": "C02",
+    "roomLabel": "ห้อง C02 — ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "จุดกดแจ้งเหตุเพลิงไหม้คู่กับกระดิ่ง (B) จุดที่ 3 หน้าห้องน้ำ C02 / จุดคุณอยู่ที่นี่",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 29.8,
+      "y": 75.8
+    }
+  },
+  {
+    "id": "SAFE-F5-MCP-04",
+    "assetCode": "MCP-F5-04",
+    "name": "อุปกรณ์แจ้งเหตุแบบดึง [M] จุดที่ 4 (ปากทางเชื่อมกลาง 022-013)",
+    "assetType": "manual_call_point",
+    "category": "electrical",
+    "brandModel": "Conventional Manual Call Point",
+    "serialNo": "",
+    "locationId": "C04",
+    "roomLabel": "ห้อง C04 — โถงลิฟต์ / ทางเดินส่วนกลาง ชั้น 5",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "จุดกดแจ้งเหตุเพลิงไหม้คู่กับกระดิ่ง (B) จุดที่ 4 ปากทางสะพานเชื่อมกลาง",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 43.2,
+      "y": 50.8
+    }
+  },
+  {
+    "id": "SAFE-F5-MCP-05",
+    "assetCode": "MCP-F5-05",
+    "name": "อุปกรณ์แจ้งเหตุแบบดึง [M] จุดที่ 5 (โถงหน้าลิฟต์/บันไดฝั่งผู้บริหาร)",
+    "assetType": "manual_call_point",
+    "category": "electrical",
+    "brandModel": "Conventional Manual Call Point",
+    "serialNo": "",
+    "locationId": "05",
+    "roomLabel": "ห้อง 05 — ประตูเข้าสำนักงานผู้บริหาร",
+    "purchaseYear": "2568",
+    "warrantyUntil": "",
+    "status": "active",
+    "notes": "จุดกดแจ้งเหตุเพลิงไหม้คู่กับกระดิ่ง (B) จุดที่ 5 โถงฝั่งผู้บริหาร",
+    "updatedAt": "2026-12-07T12:51:53.314Z",
+    "mapCoords": {
+      "x": 79.6,
+      "y": 48.5
+    }
   }
 ]
