@@ -177,8 +177,8 @@ service cloud.firestore {
     match /procurements/{prId} {
       allow read: if isActiveUser();
 
-      // ช่างซ่อมหรือพัสดุสร้างใบขอจัดหาได้ โดยต้องเริ่มที่สถานะรออนุมัติลำดับที่ 1
-      allow create: if (isTechnician() || isStockManager())
+      // บุคลากรทุกคนสร้างใบขอจัดหาได้ โดยต้องเริ่มที่สถานะรออนุมัติลำดับที่ 1
+      allow create: if isActiveUser()
         && request.resource.data.createdBy == userEmail()
         && request.resource.data.status == 'pending_approver_1';
 
@@ -207,10 +207,12 @@ service cloud.firestore {
         )
         // ผู้สร้างใบขอจัดหา: แก้ไขรายละเอียดรายการวัสดุได้เฉพาะตอนยังไม่ถูกอนุมัติ หรือถูกตีกลับ (rejected)
         || (
-          isTechnician()
+          isActiveUser()
           && resource.data.createdBy == userEmail()
           && resource.data.status in ['pending_approver_1', 'rejected']
           && request.resource.data.status == 'pending_approver_1'
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.approvals == resource.data.approvals
         );
 
       allow delete: if isAdmin();

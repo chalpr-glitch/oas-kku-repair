@@ -25,6 +25,7 @@ import type {
   ProcurementRequest,
   ProcurementStatus,
   ProcurementType,
+  ProcurementVatMode,
   RepairCategory,
   RepairTicket,
   StockTransaction,
@@ -42,6 +43,194 @@ const P2_STORAGE_KEYS = {
   tickets: "oas_repair_demo_tickets_v1",
   logs: "oas_repair_demo_logs_v1",
 };
+
+const INSTANT_PRINT_STORAGE_KEY = "oas_repair_instant_print_pr_v1";
+
+export function saveInstantPrintDraft(draft: ProcurementRequest): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.setItem(
+    INSTANT_PRINT_STORAGE_KEY,
+    JSON.stringify(draft)
+  );
+}
+
+export function readInstantPrintDraft(): ProcurementRequest | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.sessionStorage.getItem(INSTANT_PRINT_STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ProcurementRequest;
+  } catch {
+    return null;
+  }
+}
+
+export interface StandaloneProcurementInput {
+  type: ProcurementType;
+  category?: RepairCategory;
+  roomLabel?: string;
+  subject?: string;
+  reason?: string;
+  budgetSource?: string;
+  sarabanPrefix?: string;
+  docSeq?: string;
+  docDateText?: string;
+  requesterTel?: string;
+  materialTypeLabel?: string;
+  usageFor: string;
+  neededDateText?: string;
+  vatMode: ProcurementVatMode;
+  coSignerName?: string;
+  coSignerPosition?: string;
+  committeeMembers?: string[];
+  items: Array<{
+    name: string;
+    spec?: string;
+    qty: number;
+    unit: string;
+    unitPrice: number;
+    totalPrice?: number;
+    note?: string;
+    isSubItem?: boolean;
+  }>;
+}
+
+const round2 = (n: number): number => Math.round(n * 100) / 100;
+
+export function computeProcurementTotals(
+  items: ProcurementLineItem[],
+  vatMode: ProcurementVatMode
+): {
+  subtotalAmount: number | null;
+  vatAmount: number | null;
+  totalAmount: number;
+} {
+  const rawSum = round2(
+    items.reduce((s, i) => s + (Number(i.totalPrice) || 0), 0)
+  );
+  if (vatMode === "blank") {
+    return { subtotalAmount: null, vatAmount: null, totalAmount: 0 };
+  }
+  if (vatMode === "included") {
+    if (rawSum <= 0) {
+      return { subtotalAmount: 0, vatAmount: 0, totalAmount: 0 };
+    }
+    const totalAmount = rawSum;
+    const subtotalAmount = round2(totalAmount / 1.07);
+    const vatAmount = round2(totalAmount - subtotalAmount);
+    return { subtotalAmount, vatAmount, totalAmount };
+  }
+  if (vatMode === "added") {
+    const subtotalAmount = rawSum;
+    const vatAmount = round2(rawSum * 0.07);
+    const totalAmount = round2(rawSum + vatAmount);
+    return { subtotalAmount, vatAmount, totalAmount };
+  }
+  // "none"
+  return { subtotalAmount: rawSum, vatAmount: 0, totalAmount: rawSum };
+}
+
+export function normalizeProcurementLineItems(
+  items: StandaloneProcurementInput["items"],
+  vatMode: ProcurementVatMode
+): ProcurementLineItem[] {
+  return items
+    .filter((i) => i.name.trim())
+    .map((i) => {
+      const qty = Math.max(0, Number(i.qty) || 0);
+      const unitPrice =
+        vatMode === "blank" ? 0 : Math.max(0, Number(i.unitPrice) || 0);
+      const computedLine =
+        vatMode === "blank"
+          ? 0
+          : i.totalPrice !== undefined && Number(i.totalPrice) > 0 && qty === 0
+          ? round2(Number(i.totalPrice))
+          : round2(qty * unitPrice);
+      return {
+        name: i.name.trim(),
+        spec: (i.spec ?? "").trim(),
+        qty,
+        unit: (i.unit ?? "").trim(),
+        unitPrice,
+        totalPrice: computedLine,
+        note: (i.note ?? "").trim(),
+        isSubItem: Boolean(i.isSubItem),
+      };
+    });
+}
+
+export function buildProcurementDraftObject(
+  input: StandaloneProcurementInput,
+  actor: OasUser,
+  prNo = "DRAFT",
+  linkedTicket?: RepairTicket | null
+): Omit<ProcurementRequest, "id"> {
+  const cleanItems = normalizeProcurementLineItems(input.items, input.vatMode);
+  if (cleanItems.length === 0) {
+    throw new Error("กรุณาระบุรายการวัสดุหรือค่าจ้างอย่างน้อย 1 รายการ");
+  }
+
+  const { subtotalAmount, vatAmount, totalAmount } = computeProcurementTotals(
+    cleanItems,
+    input.vatMode
+  );
+  const nowIso = new Date().toISOString();
+  const cleanCommittee = (input.committeeMembers ?? [])
+    .map((m) => m.trim())
+    .filter(Boolean);
+
+  return {
+    prNo,
+    ticketId: linkedTicket?.id ?? "",
+    ticketNo: linkedTicket?.ticketNo ?? "",
+    roomLabel: linkedTicket
+      ? `ห้อง ${linkedTicket.location.roomCode} ${linkedTicket.location.name}`
+      : (input.roomLabel ?? "").trim(),
+    category: input.category ?? linkedTicket?.category ?? "other",
+    type: input.type,
+    subject:
+      (input.subject ?? "").trim() ||
+      `ขอให้จัดหาพัสดุ/จัดจ้าง (${input.usageFor.trim()})`,
+    reason: (input.reason ?? input.usageFor).trim(),
+    budgetSource:
+      (input.budgetSource ?? "").trim() ||
+      "เงินรายได้สำนักบริการวิชาการ ประจำปีงบประมาณ 2569",
+    sarabanPrefix:
+      (input.sarabanPrefix ?? "").trim() ||
+      actor.sarabanPrefix ||
+      "อว 660206.1/",
+    departmentMain: actor.departmentMain || "กองบริหารงานสำนัก",
+    departmentSub: actor.departmentSub || "",
+    items: cleanItems,
+    totalAmount,
+    photos: linkedTicket?.photosBefore ?? [],
+    status: "pending_approver_1",
+    approvals: [],
+    createdBy: actor.email.toLowerCase(),
+    createdByName: actor.fullName,
+    createdByPosition: actor.position,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    docSeq: (input.docSeq ?? "").trim(),
+    docDateText: (input.docDateText ?? "").trim(),
+    requesterTel: (input.requesterTel ?? actor.tel ?? "50400").trim(),
+    materialTypeLabel: (
+      input.materialTypeLabel ??
+      (input.type === "hire_contractor" ? "ค่าจ้างเหมา" : "วัสดุสำนักงาน")
+    ).trim(),
+    usageFor: input.usageFor.trim(),
+    neededDateText: (input.neededDateText ?? "").trim(),
+    vatMode: input.vatMode,
+    subtotalAmount,
+    vatAmount,
+    coSignerName: (input.coSignerName ?? "นายประหยัด สืบเมืองซ้าย").trim(),
+    coSignerPosition: (
+      input.coSignerPosition ?? "รักษาการผู้อำนวยการกองบริหารงานฯ"
+    ).trim(),
+    committeeMembers:
+      cleanCommittee.length > 0 ? cleanCommittee : [actor.fullName],
+  };
+}
 
 export function resetPhase2DemoData(): void {
   if (typeof window === "undefined") return;
@@ -524,6 +713,9 @@ export async function fetchProcurements(): Promise<ProcurementRequest[]> {
 export async function fetchProcurementById(
   prId: string
 ): Promise<ProcurementRequest | null> {
+  if (prId === "draft") {
+    return readInstantPrintDraft();
+  }
   const fb = getFirebaseClient();
   if (!fb) {
     return readDemoProcurements().items.find((p) => p.id === prId) ?? null;
@@ -786,7 +978,7 @@ export async function actOnProcurement(
       store.seq
     );
 
-    if (nextStatus === "approved") {
+    if (nextStatus === "approved" && pr.ticketId) {
       const rawTickets = window.localStorage.getItem(P2_STORAGE_KEYS.tickets);
       const ticketsList: RepairTicket[] = rawTickets ? JSON.parse(rawTickets) : [];
       window.localStorage.setItem(
@@ -825,7 +1017,7 @@ export async function actOnProcurement(
       updatedAt: nowIso,
     });
 
-    if (nextStatus === "approved") {
+    if (nextStatus === "approved" && pr.ticketId) {
       // ตรงตาม firestore.rules: onlyUpdating(['status', 'procurementId', 'updatedAt'])
       await updateDoc(doc(fb.db, "tickets", pr.ticketId), {
         status: "approved_procurement",
@@ -898,6 +1090,193 @@ export async function resubmitProcurement(
     procurement: updated,
     actorName: actor.fullName,
     note: "แก้ไขและส่งขออนุมัติใหม่อีกครั้ง",
+  });
+  return updated;
+}
+
+/**
+ * สร้างใบขอให้จัดหาพัสดุ/จัดจ้างแบบคีย์อิสระ (หรือเชื่อมใบงานซ่อมถ้ามี linkedTicket)
+ */
+export async function createStandaloneProcurement(
+  input: StandaloneProcurementInput,
+  actor: OasUser,
+  linkedTicket?: RepairTicket | null
+): Promise<{ procurement: ProcurementRequest; updatedTicket?: RepairTicket }> {
+  const draftBase = buildProcurementDraftObject(input, actor, "PENDING", linkedTicket);
+  const nowIso = draftBase.createdAt;
+  const fb = getFirebaseClient();
+
+  if (!fb) {
+    const store = readDemoProcurements();
+    const nextSeq = store.seq + 1;
+    const prNo = formatPrNo(nextSeq);
+    const newPr: ProcurementRequest = {
+      ...draftBase,
+      id: prNo,
+      prNo,
+    };
+
+    writeDemoProcurements([newPr, ...store.items], nextSeq);
+
+    let updatedTicket: RepairTicket | undefined;
+    if (linkedTicket?.id) {
+      updatedTicket = {
+        ...linkedTicket,
+        status: "waiting_procurement",
+        procurementId: prNo,
+        updatedAt: nowIso,
+      };
+      const rawTickets = window.localStorage.getItem(P2_STORAGE_KEYS.tickets);
+      const ticketsList: RepairTicket[] = rawTickets ? JSON.parse(rawTickets) : [];
+      window.localStorage.setItem(
+        P2_STORAGE_KEYS.tickets,
+        JSON.stringify(
+          ticketsList.map((t) => (t.id === linkedTicket.id ? updatedTicket : t))
+        )
+      );
+      const rawLogs = window.localStorage.getItem(P2_STORAGE_KEYS.logs);
+      const logsMap = rawLogs ? JSON.parse(rawLogs) : {};
+      logsMap[linkedTicket.id] = [
+        {
+          id: `log-${Date.now()}`,
+          action: "status_changed",
+          fromStatus: linkedTicket.status,
+          toStatus: "waiting_procurement",
+          actionBy: actor.email.toLowerCase(),
+          actorName: actor.fullName,
+          note: `สร้างใบขอจัดหา ${prNo} ยอดรวม ${newPr.totalAmount.toLocaleString()} บาท ส่งอนุมัติลำดับที่ 1`,
+          createdAt: nowIso,
+        },
+        ...(logsMap[linkedTicket.id] ?? []),
+      ];
+      window.localStorage.setItem(P2_STORAGE_KEYS.logs, JSON.stringify(logsMap));
+    }
+
+    await dispatchNotification({
+      event: "pr_created",
+      procurement: newPr,
+      ...(updatedTicket ? { ticket: updatedTicket } : {}),
+      actorName: actor.fullName,
+    });
+    return { procurement: newPr, updatedTicket };
+  }
+
+  // Firebase Mode: increment counters/{thaiYear}.prSeq atomically
+  const yearKey = getCurrentThaiYearKey();
+  const counterRef = doc(fb.db, "counters", yearKey);
+  const nextSeq = await runTransaction(fb.db, async (tx) => {
+    const snap = await tx.get(counterRef);
+    if (snap.exists()) {
+      const current = Number(snap.data().prSeq || 0);
+      const updated = current + 1;
+      tx.update(counterRef, { prSeq: updated });
+      return updated;
+    }
+    tx.set(counterRef, { ticketSeq: 0, prSeq: 1 });
+    return 1;
+  });
+
+  const prNo = formatPrNo(nextSeq);
+  const prData: Omit<ProcurementRequest, "id"> = {
+    ...draftBase,
+    prNo,
+  };
+
+  await setDoc(doc(fb.db, "procurements", prNo), prData);
+
+  const procurement: ProcurementRequest = { id: prNo, ...prData };
+  let updatedTicket: RepairTicket | undefined;
+  if (linkedTicket?.id) {
+    await updateDoc(doc(fb.db, "tickets", linkedTicket.id), {
+      status: "waiting_procurement",
+      procurementId: prNo,
+      updatedAt: nowIso,
+    });
+    await addDoc(collection(fb.db, "tickets", linkedTicket.id, "logs"), {
+      action: "status_changed",
+      fromStatus: linkedTicket.status,
+      toStatus: "waiting_procurement",
+      actionBy: actor.email.toLowerCase(),
+      actorName: actor.fullName,
+      note: `สร้างใบขอจัดหา ${prNo} ยอดรวม ${prData.totalAmount.toLocaleString()} บาท ส่งอนุมัติลำดับที่ 1`,
+      createdAt: nowIso,
+    });
+    updatedTicket = {
+      ...linkedTicket,
+      status: "waiting_procurement",
+      procurementId: prNo,
+      updatedAt: nowIso,
+    };
+  }
+
+  await dispatchNotification({
+    event: "pr_created",
+    procurement,
+    ...(updatedTicket ? { ticket: updatedTicket } : {}),
+    actorName: actor.fullName,
+  });
+  return { procurement, updatedTicket };
+}
+
+/**
+ * ผู้สร้างใบขอจัดหาแก้ไขรายละเอียด/รายการพัสดุ/VAT/กรรมการ (เฉพาะตอนรอตรวจขั้นที่ 1 หรือถูกตีกลับ)
+ */
+export async function updateProcurementDetails(
+  pr: ProcurementRequest,
+  input: StandaloneProcurementInput,
+  actor: OasUser
+): Promise<ProcurementRequest> {
+  const rebuilt = buildProcurementDraftObject(input, actor, pr.prNo);
+  const nowIso = new Date().toISOString();
+  const updated: ProcurementRequest = {
+    ...pr,
+    ...rebuilt,
+    id: pr.id,
+    prNo: pr.prNo,
+    ticketId: pr.ticketId,
+    ticketNo: pr.ticketNo,
+    photos: pr.photos,
+    approvals: pr.approvals,
+    createdBy: pr.createdBy,
+    createdAt: pr.createdAt,
+    status: "pending_approver_1",
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    const store = readDemoProcurements();
+    writeDemoProcurements(
+      store.items.map((p) => (p.id === pr.id ? updated : p)),
+      store.seq
+    );
+    return updated;
+  }
+
+  await updateDoc(doc(fb.db, "procurements", pr.id), {
+    type: updated.type,
+    category: updated.category,
+    roomLabel: updated.roomLabel,
+    subject: updated.subject,
+    reason: updated.reason,
+    budgetSource: updated.budgetSource,
+    sarabanPrefix: updated.sarabanPrefix,
+    items: updated.items,
+    totalAmount: updated.totalAmount,
+    docSeq: updated.docSeq ?? "",
+    docDateText: updated.docDateText ?? "",
+    requesterTel: updated.requesterTel ?? "",
+    materialTypeLabel: updated.materialTypeLabel ?? "",
+    usageFor: updated.usageFor ?? "",
+    neededDateText: updated.neededDateText ?? "",
+    vatMode: updated.vatMode ?? "none",
+    subtotalAmount: updated.subtotalAmount ?? null,
+    vatAmount: updated.vatAmount ?? null,
+    coSignerName: updated.coSignerName ?? "",
+    coSignerPosition: updated.coSignerPosition ?? "",
+    committeeMembers: updated.committeeMembers ?? [],
+    status: "pending_approver_1",
+    updatedAt: nowIso,
   });
   return updated;
 }

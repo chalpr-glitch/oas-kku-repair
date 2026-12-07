@@ -235,6 +235,8 @@ export type ProcurementStatus =
 
 export type ProcurementType = "purchase_material" | "hire_contractor";
 
+export type ProcurementVatMode = "included" | "added" | "none" | "blank";
+
 export interface ProcurementLineItem {
   name: string;
   spec: string;
@@ -242,6 +244,8 @@ export interface ProcurementLineItem {
   unit: string;
   unitPrice: number;
   totalPrice: number;
+  note?: string;
+  isSubItem?: boolean;
 }
 
 export interface ProcurementApprovalStep {
@@ -258,7 +262,7 @@ export interface ProcurementApprovalStep {
 export interface ProcurementRequest {
   id: string;
   prNo: string; // e.g., PR-69-0001
-  ticketId: string;
+  ticketId: string; // "" when standalone (not linked to a repair ticket)
   ticketNo: string;
   roomLabel: string;
   category: RepairCategory;
@@ -279,6 +283,19 @@ export interface ProcurementRequest {
   createdByPosition: string;
   createdAt: string;
   updatedAt: string;
+  // Official OAS KKU "ใบขอให้จัดหาพัสดุ/จัดจ้าง" form fields
+  docSeq?: string;
+  docDateText?: string;
+  requesterTel?: string;
+  materialTypeLabel?: string;
+  usageFor?: string;
+  neededDateText?: string;
+  vatMode?: ProcurementVatMode;
+  subtotalAmount?: number | null;
+  vatAmount?: number | null;
+  coSignerName?: string;
+  coSignerPosition?: string;
+  committeeMembers?: string[];
 }
 
 // ============================================================

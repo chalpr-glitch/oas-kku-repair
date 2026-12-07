@@ -29,14 +29,15 @@
 }
 
 /* Official Thai Memo A4 Print Styles (TH Sarabun New / Sarabun) */
-.memo-a4-sheet {
+.memo-a4-sheet,
+.kku-pr-form-sheet {
   font-family: "TH Sarabun New", var(--font-sarabun), serif;
 }
 
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 8mm 12mm;
   }
 
   body {
@@ -45,11 +46,13 @@
     print-color-adjust: exact;
   }
 
-  .memo-a4-sheet {
+  .memo-a4-sheet,
+  .kku-pr-form-sheet {
     width: 100% !important;
     min-height: auto !important;
     padding: 0 !important;
     margin: 0 !important;
     box-shadow: none !important;
+    page-break-inside: avoid;
   }
 }

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -39,13 +39,16 @@ import {
   uploadTicketPhoto,
 } from "@/lib/repository";
 import {
-  createProcurementRequest,
+  computeProcurementTotals,
+  createStandaloneProcurement,
   fetchInventory,
+  normalizeProcurementLineItems,
   withdrawPartForTicket,
 } from "@/lib/phase2-repository";
 import type {
   InventoryItem,
   ProcurementType,
+  ProcurementVatMode,
   RepairTicket,
   TicketLog,
   TicketStatus,
@@ -53,6 +56,7 @@ import type {
 
 export default function TicketDetailPage() {
   const params = useParams<{ id: string }>();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const justCreated = searchParams.get("created") === "1";
   const { user } = useAuth();
@@ -83,6 +87,14 @@ export default function TicketDetailPage() {
   // Phase 2: Create Procurement (PR) form states
   const [showPrForm, setShowPrForm] = useState(false);
   const [prType, setPrType] = useState<ProcurementType>("purchase_material");
+  const [prMaterialType, setPrMaterialType] = useState("วัสดุไฟฟ้าและอะไหล่");
+  const [prNeededDateText, setPrNeededDateText] = useState(() =>
+    new Intl.DateTimeFormat("th-TH", {
+      month: "long",
+      year: "numeric",
+    }).format(new Date())
+  );
+  const [prVatMode, setPrVatMode] = useState<ProcurementVatMode>("none");
   const [prSubject, setPrSubject] = useState("");
   const [prReason, setPrReason] = useState("");
   const [prBudgetSource, setPrBudgetSource] = useState(
@@ -235,31 +247,50 @@ export default function TicketDetailPage() {
     }
   };
 
-  const handleCreateProcurement = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const createPrForTicket = async (openPrintAfter: boolean) => {
     if (!ticket || !user) return;
     setUpdating(true);
     try {
-      const { updatedTicket } = await createProcurementRequest(
-        ticket,
+      const { procurement, updatedTicket } = await createStandaloneProcurement(
         {
           type: prType,
+          category: ticket.category,
           subject: prSubject,
           reason: prReason,
+          usageFor: prReason,
+          materialTypeLabel:
+            prMaterialType.trim() ||
+            (prType === "hire_contractor" ? "ค่าจ้างเหมา" : "วัสดุไฟฟ้าและอะไหล่"),
+          neededDateText: prNeededDateText.trim(),
+          vatMode: prVatMode,
           budgetSource: prBudgetSource,
-          items: prItems,
+          items: prItems.map((item) => ({
+            ...item,
+            unitPrice: prVatMode === "blank" ? 0 : item.unitPrice,
+          })),
         },
-        user
+        user,
+        ticket
       );
-      setTicket(updatedTicket);
+      if (updatedTicket) {
+        setTicket(updatedTicket);
+      }
       setShowPrForm(false);
       const freshLogs = await fetchTicketLogs(ticket.id);
       setLogs(freshLogs);
+      if (openPrintAfter) {
+        router.push(`/procurements/${procurement.id}/print`);
+      }
     } catch (err) {
       alert(err instanceof Error ? err.message : "ไม่สามารถสร้างใบขอจัดหาได้");
     } finally {
       setUpdating(false);
     }
+  };
+
+  const handleCreateProcurement = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await createPrForTicket(false);
   };
 
   if (loading) {
@@ -510,7 +541,7 @@ export default function TicketDetailPage() {
                   className="inline-flex items-center gap-1 rounded-lg bg-stone-900 text-white px-2.5 py-1 text-xs font-semibold hover:bg-stone-800"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  พิมพ์บันทึกข้อความ PDF
+                  พิมพ์ใบขอจัดหา (A4 / Word)
                 </Link>
               </div>
             </div>
@@ -840,9 +871,15 @@ export default function TicketDetailPage() {
                       </label>
                       <select
                         value={prType}
-                        onChange={(e) =>
-                          setPrType(e.target.value as ProcurementType)
-                        }
+                        onChange={(e) => {
+                          const next = e.target.value as ProcurementType;
+                          setPrType(next);
+                          setPrMaterialType(
+                            next === "hire_contractor"
+                              ? "ค่าจ้างเหมา"
+                              : "วัสดุไฟฟ้าและอะไหล่"
+                          );
+                        }}
                         className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
                       >
                         <option value="purchase_material">
@@ -855,6 +892,21 @@ export default function TicketDetailPage() {
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-stone-700 mb-1">
+                        หมวดวัสดุ / จ้างเหมา (ในแบบฟอร์ม)
+                      </label>
+                      <input
+                        type="text"
+                        value={prMaterialType}
+                        onChange={(e) => setPrMaterialType(e.target.value)}
+                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                        placeholder="วัสดุไฟฟ้าและอะไหล่ / ค่าจ้างเหมา"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1">
                         แหล่งงบประมาณ
                       </label>
                       <input
@@ -864,6 +916,35 @@ export default function TicketDetailPage() {
                         onChange={(e) => setPrBudgetSource(e.target.value)}
                         className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
                       />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1">
+                        ต้องการใช้วัสดุ/จ้างเหมา วันที่
+                      </label>
+                      <input
+                        type="text"
+                        value={prNeededDateText}
+                        onChange={(e) => setPrNeededDateText(e.target.value)}
+                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                        placeholder="เช่น ตุลาคม 2569"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-stone-700 mb-1">
+                        ภาษีมูลค่าเพิ่ม (VAT 7%)
+                      </label>
+                      <select
+                        value={prVatMode}
+                        onChange={(e) =>
+                          setPrVatMode(e.target.value as ProcurementVatMode)
+                        }
+                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                      >
+                        <option value="none">ไม่คิด VAT (-)</option>
+                        <option value="included">รวม VAT 7% แล้ว (ถอด VAT)</option>
+                        <option value="added">บวก VAT 7% เพิ่ม</option>
+                        <option value="blank">เว้นช่องราคาว่างให้พัสดุ</option>
+                      </select>
                     </div>
                   </div>
 
@@ -971,9 +1052,11 @@ export default function TicketDetailPage() {
                         <input
                           type="number"
                           min={0}
-                          required
-                          placeholder="ราคา/หน่วย"
-                          value={row.unitPrice}
+                          step="0.01"
+                          disabled={prVatMode === "blank"}
+                          required={prVatMode !== "blank"}
+                          placeholder={prVatMode === "blank" ? "เว้นว่าง" : "ราคา/หน่วย"}
+                          value={prVatMode === "blank" ? "" : row.unitPrice}
                           onChange={(e) =>
                             setPrItems((prev) =>
                               prev.map((r, i) =>
@@ -983,7 +1066,7 @@ export default function TicketDetailPage() {
                               )
                             )
                           }
-                          className="col-span-2 rounded-lg border border-surface-200 bg-white px-2 py-1.5 text-xs"
+                          className="col-span-2 rounded-lg border border-surface-200 bg-white px-2 py-1.5 text-xs disabled:bg-stone-100"
                         />
                         <button
                           type="button"
@@ -1002,20 +1085,36 @@ export default function TicketDetailPage() {
                     ))}
                   </div>
 
-                  <div className="flex items-center justify-between pt-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
                     <span className="text-xs font-bold text-purple-900">
-                      รวมประมาณการ: ฿
-                      {prItems
-                        .reduce((s, r) => s + r.qty * r.unitPrice, 0)
-                        .toLocaleString()}
+                      {prVatMode === "blank"
+                        ? "รวมประมาณการ: เว้นช่องราคาให้พัสดุสืบราคา"
+                        : `รวมทั้งสิ้น: ฿${computeProcurementTotals(
+                            normalizeProcurementLineItems(prItems, prVatMode),
+                            prVatMode
+                          ).totalAmount.toLocaleString("th-TH", {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}`}
                     </span>
-                    <button
-                      type="submit"
-                      disabled={updating}
-                      className="rounded-xl bg-purple-700 text-white px-4 py-2 text-xs font-semibold hover:bg-purple-800 disabled:opacity-60"
-                    >
-                      บันทึกและส่งอนุมัติลำดับที่ 1
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="submit"
+                        disabled={updating}
+                        className="rounded-xl border border-purple-700 bg-white text-purple-800 px-3.5 py-2 text-xs font-semibold hover:bg-purple-50 disabled:opacity-60"
+                      >
+                        บันทึกและส่งอนุมัติลำดับที่ 1
+                      </button>
+                      <button
+                        type="button"
+                        disabled={updating}
+                        onClick={() => createPrForTicket(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-purple-700 text-white px-4 py-2 text-xs font-semibold hover:bg-purple-800 disabled:opacity-60"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        บันทึก &amp; เปิดหน้าพิมพ์
+                      </button>
+                    </div>
                   </div>
                 </form>
               )}
