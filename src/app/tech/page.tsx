@@ -5,11 +5,19 @@ import Link from "next/link";
 import {
   AlertCircle,
   CheckCircle2,
-  Clock,
-  Play,
-  Wrench,
   ChevronRight,
+  Clock,
+  Cpu,
+  ExternalLink,
+  Inbox,
   MapPin,
+  Phone,
+  Play,
+  RefreshCw,
+  Search,
+  User,
+  Wrench,
+  X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
@@ -23,7 +31,18 @@ import {
 import { fetchTickets, updateTicketStatus } from "@/lib/repository";
 import type { RepairTicket, TicketStatus } from "@/types/repair";
 
-type TechFilter = "active" | "assigned" | "in_progress" | "waiting_procurement" | "completed";
+type TechFilter =
+  | "active"
+  | "assigned"
+  | "in_progress"
+  | "waiting_procurement"
+  | "completed";
+
+function severityStripeClass(priority: RepairTicket["priority"]): string {
+  if (priority === "urgent") return "bg-red-600";
+  if (priority === "high") return "bg-orange-500";
+  return "bg-kku-500/60";
+}
 
 export default function TechWorkbenchPage() {
   const { user } = useAuth();
@@ -31,7 +50,17 @@ export default function TechWorkbenchPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<TechFilter>("active");
   const [showAll, setShowAll] = useState(false);
+  const [search, setSearch] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
+  const [quickNote, setQuickNote] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3200);
+  };
 
   const loadTickets = () => {
     setLoading(true);
@@ -52,38 +81,99 @@ export default function TechWorkbenchPage() {
     );
   }, [tickets, user, showAll]);
 
-  const filteredTickets = useMemo(() => {
-    return scopedTickets.filter((t) => {
-      if (filter === "active") {
-        return t.status !== "completed" && t.status !== "cancelled";
-      }
-      return t.status === filter;
-    });
-  }, [scopedTickets, filter]);
-
   const counts = useMemo(() => {
-    return {
-      assigned: scopedTickets.filter(
-        (t) => t.status === "assigned" || t.status === "pending"
-      ).length,
-      inProgress: scopedTickets.filter((t) => t.status === "in_progress").length,
-      waitingPr: scopedTickets.filter(
-        (t) => t.status === "waiting_procurement"
-      ).length,
-      completed: scopedTickets.filter((t) => t.status === "completed").length,
-    };
+    const active = scopedTickets.filter(
+      (t) => t.status !== "completed" && t.status !== "cancelled"
+    ).length;
+    const assigned = scopedTickets.filter(
+      (t) => t.status === "assigned" || t.status === "pending"
+    ).length;
+    const inProgress = scopedTickets.filter(
+      (t) => t.status === "in_progress" || t.status === "approved_procurement"
+    ).length;
+    const waitingPr = scopedTickets.filter(
+      (t) => t.status === "waiting_procurement"
+    ).length;
+    const completed = scopedTickets.filter(
+      (t) => t.status === "completed"
+    ).length;
+    return { active, assigned, inProgress, waitingPr, completed };
   }, [scopedTickets]);
 
-  const handleQuickAccept = async (ticket: RepairTicket) => {
+  const filteredTickets = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return scopedTickets.filter((t) => {
+      if (filter === "active") {
+        if (t.status === "completed" || t.status === "cancelled") return false;
+      } else if (filter === "assigned") {
+        if (t.status !== "assigned" && t.status !== "pending") return false;
+      } else if (filter === "in_progress") {
+        if (t.status !== "in_progress" && t.status !== "approved_procurement") {
+          return false;
+        }
+      } else if (t.status !== filter) {
+        return false;
+      }
+
+      if (!q) return true;
+      return (
+        t.ticketNo.toLowerCase().includes(q) ||
+        t.title.toLowerCase().includes(q) ||
+        t.location.roomCode.toLowerCase().includes(q) ||
+        t.location.name.toLowerCase().includes(q) ||
+        t.requester.fullName.toLowerCase().includes(q) ||
+        (t.asset?.assetCode?.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [scopedTickets, filter, search]);
+
+  // Keep selected ticket valid on desktop
+  useEffect(() => {
+    if (filteredTickets.length === 0) {
+      setSelectedId(null);
+      return;
+    }
+    if (!selectedId || !filteredTickets.some((t) => t.id === selectedId)) {
+      setSelectedId(filteredTickets[0].id);
+    }
+  }, [filteredTickets, selectedId]);
+
+  const selectedTicket = useMemo(
+    () => filteredTickets.find((t) => t.id === selectedId) ?? null,
+    [filteredTickets, selectedId]
+  );
+
+  const handleSelectRow = (id: string) => {
+    setSelectedId(id);
+    setQuickNote("");
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setMobileSheetOpen(true);
+    }
+  };
+
+  const handleQuickStatus = async (
+    ticket: RepairTicket,
+    nextStatus: TicketStatus,
+    defaultNote: string
+  ) => {
     if (!user) return;
     setBusyId(ticket.id);
     try {
-      const updated = await updateTicketStatus(ticket, "in_progress", user, {
-        note: "ช่างรับงานและเริ่มเข้าตรวจสอบหน้างาน",
+      const updated = await updateTicketStatus(ticket, nextStatus, user, {
+        note: quickNote.trim() || defaultNote,
       });
       setTickets((prev) =>
         prev.map((t) => (t.id === updated.id ? updated : t))
       );
+      setQuickNote("");
+      showToast(
+        nextStatus === "in_progress"
+          ? `รับงาน ${ticket.ticketNo} และเริ่มซ่อมแล้ว`
+          : `ปิดงาน ${ticket.ticketNo} เรียบร้อยแล้ว`
+      );
+      if (nextStatus === "completed") {
+        setMobileSheetOpen(false);
+      }
     } finally {
       setBusyId(null);
     }
@@ -98,7 +188,7 @@ export default function TechWorkbenchPage() {
             เฉพาะเจ้าหน้าที่ช่างซ่อมบำรุง / ผู้ดูแลระบบ
           </h1>
           <p className="text-sm text-stone-600">
-            บัญชีปัจจุบันของคุณไม่มีสิทธิ์เข้าถึงคิวงานช่าง (หากกำลังทดสอบใน Demo Mode สามารถสลับบัญชีเป็น นายชาลี พรหมอินทร์ หรือ นายทิวากร กาเจริญ ได้ที่แถบด้านบน)
+            บัญชีปัจจุบันของคุณไม่มีสิทธิ์เข้าถึงคิวงานช่าง
           </p>
           <Link
             href="/"
@@ -111,9 +201,243 @@ export default function TechWorkbenchPage() {
     );
   }
 
+  const renderInspector = (ticket: RepairTicket, isSheet = false) => {
+    const status = STATUS_META[ticket.status as TicketStatus];
+    const priority = PRIORITY_META[ticket.priority];
+    const category = CATEGORY_MAP[ticket.category];
+    const canAccept =
+      ticket.status === "assigned" || ticket.status === "pending";
+    const canComplete =
+      ticket.status === "in_progress" ||
+      ticket.status === "approved_procurement";
+
+    return (
+      <div className="space-y-4">
+        {/* Inspector Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2.5 py-0.5 rounded-md">
+                {ticket.ticketNo}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${status.dotClass}`} />
+                {status.label}
+              </span>
+              {ticket.priority !== "normal" && (
+                <span
+                  className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${priority.badgeClass}`}
+                >
+                  {priority.label}
+                </span>
+              )}
+            </div>
+            <h2 className="text-base sm:text-lg font-bold text-stone-900 leading-snug">
+              {ticket.title}
+            </h2>
+            <p className="text-[11px] text-stone-500">
+              แจ้งเมื่อ {formatThaiDateTime(ticket.createdAt)}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Link
+              href={`/tickets/${ticket.id}`}
+              className="inline-flex items-center gap-1 rounded-xl border border-surface-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+            >
+              หน้าเต็ม
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+            {isSheet && (
+              <button
+                type="button"
+                onClick={() => setMobileSheetOpen(false)}
+                aria-label="ปิดแผงรายละเอียด"
+                className="p-1.5 rounded-xl border border-surface-200 text-stone-500 hover:bg-surface-100"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Description */}
+        {ticket.description && (
+          <div className="rounded-xl bg-surface-50 border border-surface-200 p-3.5 text-xs text-stone-700 leading-relaxed whitespace-pre-line">
+            {ticket.description}
+          </div>
+        )}
+
+        {/* Photos Before Preview */}
+        {ticket.photosBefore && ticket.photosBefore.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold text-stone-500">
+              รูปจุดชำรุด ({ticket.photosBefore.length})
+            </p>
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {ticket.photosBefore.map((url, idx) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 w-20 h-20 rounded-xl overflow-hidden border border-surface-200 hover:opacity-90"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={url}
+                    alt={`รูปก่อนซ่อม ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Structured Property Rail */}
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 border-t border-surface-100 text-xs">
+          <div className="rounded-xl border border-surface-200/80 bg-white p-3">
+            <dt className="text-[11px] text-stone-500">สถานที่ / ห้อง</dt>
+            <dd className="font-semibold text-stone-900 mt-0.5 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-kku-600 shrink-0" />
+              <span className="truncate">
+                ห้อง {ticket.location.roomCode} — {ticket.location.name}
+              </span>
+            </dd>
+          </div>
+
+          <div className="rounded-xl border border-surface-200/80 bg-white p-3">
+            <dt className="text-[11px] text-stone-500">หมวดหมู่งาน</dt>
+            <dd className="mt-1">
+              <span
+                className={`inline-block rounded-md px-2 py-0.5 border text-[11px] font-semibold ${category.accentClass}`}
+              >
+                {category.label}
+              </span>
+            </dd>
+          </div>
+
+          <div className="rounded-xl border border-surface-200/80 bg-white p-3">
+            <dt className="text-[11px] text-stone-500">ผู้แจ้งซ่อม</dt>
+            <dd className="font-semibold text-stone-900 mt-0.5 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-kku-600 shrink-0" />
+              <span className="truncate">{ticket.requester.fullName}</span>
+            </dd>
+            {ticket.requester.tel && ticket.requester.tel !== "-" && (
+              <a
+                href={`tel:${ticket.requester.tel}`}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-kku-700 hover:underline mt-0.5"
+              >
+                <Phone className="w-3 h-3" />
+                โทร. {ticket.requester.tel}
+              </a>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-surface-200/80 bg-white p-3">
+            <dt className="text-[11px] text-stone-500">ครุภัณฑ์ที่ผูกอยู่</dt>
+            {ticket.asset ? (
+              <dd className="mt-0.5">
+                {!ticket.asset.id.startsWith("MANUAL-") ? (
+                  <Link
+                    href={`/assets/${ticket.asset.id}`}
+                    className="inline-flex items-center gap-1 font-mono font-bold text-kku-700 hover:underline"
+                  >
+                    <Cpu className="w-3.5 h-3.5 shrink-0" />
+                    {ticket.asset.assetCode}
+                  </Link>
+                ) : (
+                  <span className="font-mono font-bold text-stone-800">
+                    {ticket.asset.assetCode}
+                  </span>
+                )}
+                <p className="text-[11px] text-stone-500 truncate">
+                  {ticket.asset.name}
+                </p>
+              </dd>
+            ) : (
+              <dd className="text-stone-400 mt-0.5">ไม่ได้ระบุครุภัณฑ์</dd>
+            )}
+          </div>
+        </dl>
+
+        {/* Quick Action Console */}
+        {(canAccept || canComplete) && (
+          <div className="rounded-2xl bg-kku-50/70 border border-kku-200 p-4 space-y-3">
+            <p className="text-xs font-bold text-kku-900">
+              ดำเนินการด่วน (Quick Action)
+            </p>
+            <input
+              type="text"
+              value={quickNote}
+              onChange={(e) => setQuickNote(e.target.value)}
+              placeholder={
+                canAccept
+                  ? "บันทึกเพิ่มเติมก่อนเข้าซ่อม (ไม่บังคับ)..."
+                  : "สรุปผลการซ่อมก่อนปิดงาน (ไม่บังคับ)..."
+              }
+              className="w-full rounded-xl border border-kku-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              {canAccept && (
+                <button
+                  type="button"
+                  disabled={busyId === ticket.id}
+                  onClick={() =>
+                    handleQuickStatus(
+                      ticket,
+                      "in_progress",
+                      "ช่างรับงานและเริ่มเข้าตรวจสอบหน้างาน"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 text-white px-4 py-2 text-xs font-semibold hover:bg-amber-700 disabled:opacity-60 shadow-sm"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  {busyId === ticket.id
+                    ? "กำลังอัปเดต..."
+                    : "รับงาน (เริ่มซ่อม)"}
+                </button>
+              )}
+              {canComplete && (
+                <button
+                  type="button"
+                  disabled={busyId === ticket.id}
+                  onClick={() =>
+                    handleQuickStatus(
+                      ticket,
+                      "completed",
+                      "ดำเนินการซ่อมแซมเรียบร้อยและทดสอบใช้งานปกติ"
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 text-white px-4 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60 shadow-sm"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {busyId === ticket.id
+                    ? "กำลังปิดงาน..."
+                    : "ปิดงาน (ซ่อมเสร็จสิ้น)"}
+                </button>
+              )}
+              <Link
+                href={`/tickets/${ticket.id}`}
+                className="inline-flex items-center gap-1 rounded-xl border border-kku-200 bg-white px-3.5 py-2 text-xs font-semibold text-kku-800 hover:bg-kku-100/60"
+              >
+                แนบรูปหลังซ่อม / เบิกคลัง 015 / ขอจัดซื้อ
+                <ChevronRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <AppShell>
-      <div className="space-y-6">
+      <div className="space-y-5">
+        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-stone-900 flex items-center gap-2">
@@ -125,189 +449,313 @@ export default function TechWorkbenchPage() {
             </p>
           </div>
 
-          <label className="inline-flex items-center gap-2 text-sm text-stone-700 bg-white border border-surface-200 rounded-xl px-3.5 py-2 cursor-pointer self-start">
-            <input
-              type="checkbox"
-              checked={showAll}
-              onChange={(e) => setShowAll(e.target.checked)}
-              className="rounded border-stone-300 text-kku-600 focus:ring-kku-500"
-            />
-            แสดงงานทั้งหมดในสำนักฯ
-          </label>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <label className="inline-flex items-center gap-2 text-xs font-medium text-stone-700 bg-white border border-surface-200 rounded-xl px-3.5 py-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAll}
+                onChange={(e) => setShowAll(e.target.checked)}
+                className="rounded border-stone-300 text-kku-600 focus:ring-kku-500"
+              />
+              แสดงงานทั้งหมดในสำนักฯ
+            </label>
+            <button
+              type="button"
+              onClick={loadTickets}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+              title="รีเฟรชคิวงาน"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`}
+              />
+              รีเฟรช
+            </button>
+          </div>
         </div>
 
-        {/* Counters */}
+        {/* Clickable KPI Filter Tiles */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <span className="text-xs font-medium text-blue-700 flex items-center gap-1.5">
-              <Clock className="w-4 h-4" />
-              รอรับงาน
-            </span>
-            <p className="text-2xl font-bold text-blue-700 mt-1">
-              {counts.assigned}
-            </p>
-          </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <span className="text-xs font-medium text-amber-700 flex items-center gap-1.5">
-              <Wrench className="w-4 h-4" />
-              กำลังซ่อม
-            </span>
-            <p className="text-2xl font-bold text-amber-700 mt-1">
-              {counts.inProgress}
-            </p>
-          </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <span className="text-xs font-medium text-purple-700">
-              รอจัดซื้อ/จัดจ้าง
-            </span>
-            <p className="text-2xl font-bold text-purple-700 mt-1">
-              {counts.waitingPr}
-            </p>
-          </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <span className="text-xs font-medium text-emerald-700 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" />
-              ปิดงานแล้ว
-            </span>
-            <p className="text-2xl font-bold text-emerald-700 mt-1">
-              {counts.completed}
-            </p>
-          </div>
-        </div>
-
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
           {(
             [
-              { id: "active", label: "งานค้างดำเนินการ" },
-              { id: "assigned", label: "รอช่างรับงาน" },
-              { id: "in_progress", label: "กำลังซ่อม" },
-              { id: "waiting_procurement", label: "รอจัดซื้อ/จัดจ้าง" },
-              { id: "completed", label: "เสร็จสิ้น" },
-            ] as Array<{ id: TechFilter; label: string }>
-          ).map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border whitespace-nowrap transition-colors ${
-                filter === f.id
-                  ? "bg-kku-600 text-white border-kku-600"
-                  : "bg-white text-stone-600 border-surface-200 hover:bg-surface-100"
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
+              {
+                id: "assigned" as TechFilter,
+                label: "รอรับงาน",
+                count: counts.assigned,
+                color: "text-blue-700",
+                activeRing: "ring-2 ring-blue-500 border-blue-300 bg-blue-50/40",
+                icon: Clock,
+              },
+              {
+                id: "in_progress" as TechFilter,
+                label: "กำลังซ่อม",
+                count: counts.inProgress,
+                color: "text-amber-700",
+                activeRing:
+                  "ring-2 ring-amber-500 border-amber-300 bg-amber-50/40",
+                icon: Wrench,
+              },
+              {
+                id: "waiting_procurement" as TechFilter,
+                label: "รอจัดซื้อ/จัดจ้าง",
+                count: counts.waitingPr,
+                color: "text-purple-700",
+                activeRing:
+                  "ring-2 ring-purple-500 border-purple-300 bg-purple-50/40",
+                icon: AlertCircle,
+              },
+              {
+                id: "completed" as TechFilter,
+                label: "ปิดงานแล้ว",
+                count: counts.completed,
+                color: "text-emerald-700",
+                activeRing:
+                  "ring-2 ring-emerald-500 border-emerald-300 bg-emerald-50/40",
+                icon: CheckCircle2,
+              },
+            ] as const
+          ).map((tile) => {
+            const Icon = tile.icon;
+            const active = filter === tile.id;
+            return (
+              <button
+                key={tile.id}
+                type="button"
+                onClick={() => setFilter(active ? "active" : tile.id)}
+                className={`text-left rounded-xl border p-3.5 transition-all hover:shadow-sm ${
+                  active
+                    ? tile.activeRing
+                    : "bg-white border-surface-200 hover:border-stone-300"
+                }`}
+              >
+                <span
+                  className={`text-xs font-semibold flex items-center gap-1.5 ${tile.color}`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {tile.label}
+                </span>
+                <p className={`text-2xl font-bold mt-1 ${tile.color}`}>
+                  {tile.count}
+                </p>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Queue List */}
+        {/* Segmented Filter Control + Search Bar */}
+        <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
+          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-surface-200 overflow-x-auto">
+            {(
+              [
+                { id: "active", label: "งานค้าง", count: counts.active },
+                { id: "assigned", label: "รอรับงาน", count: counts.assigned },
+                {
+                  id: "in_progress",
+                  label: "กำลังซ่อม",
+                  count: counts.inProgress,
+                },
+                {
+                  id: "waiting_procurement",
+                  label: "รอจัดซื้อ",
+                  count: counts.waitingPr,
+                },
+                {
+                  id: "completed",
+                  label: "เสร็จสิ้น",
+                  count: counts.completed,
+                },
+              ] as Array<{ id: TechFilter; label: string; count: number }>
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFilter(f.id)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                  filter === f.id
+                    ? "bg-kku-600 text-white shadow-sm"
+                    : "text-stone-600 hover:bg-surface-100"
+                }`}
+              >
+                {f.label} ({f.count})
+              </button>
+            ))}
+          </div>
+
+          <div className="relative lg:w-72">
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ค้นหาเลขใบงาน, ห้อง, อาการ, ครุภัณฑ์..."
+              className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+            />
+          </div>
+        </div>
+
+        {/* Split-Pane Incident Console */}
         {loading ? (
-          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-            กำลังโหลดคิวงานช่าง...
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+            <div className="lg:col-span-5 space-y-2.5">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="bg-white rounded-xl border border-surface-200 p-4 space-y-2 animate-pulse"
+                >
+                  <div className="h-3.5 w-28 bg-surface-200 rounded" />
+                  <div className="h-4 w-3/4 bg-surface-100 rounded" />
+                  <div className="h-3 w-1/2 bg-surface-100 rounded" />
+                </div>
+              ))}
+            </div>
+            <div className="hidden lg:block lg:col-span-7 bg-white rounded-2xl border border-surface-200 p-6 animate-pulse space-y-4">
+              <div className="h-5 w-40 bg-surface-200 rounded" />
+              <div className="h-6 w-2/3 bg-surface-100 rounded" />
+              <div className="h-24 w-full bg-surface-100 rounded-xl" />
+            </div>
           </div>
         ) : filteredTickets.length === 0 ? (
-          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
-            ไม่มีใบงานในสถานะที่เลือก
+          /* Empty State: CenterInsideACard */
+          <div className="bg-white rounded-2xl border border-surface-200 p-10 flex flex-col items-center justify-center text-center space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-kku-50 text-kku-600 flex items-center justify-center">
+              <Inbox className="w-6 h-6" />
+            </div>
+            <div className="space-y-1 max-w-sm">
+              <h2 className="text-sm font-bold text-stone-900">
+                ไม่มีใบงานในสถานะที่เลือก
+              </h2>
+              <p className="text-xs text-stone-500">
+                {search
+                  ? "ลองล้างคำค้นหาหรือเปลี่ยนตัวกรองสถานะเพื่อดูรายการอื่น"
+                  : !showAll
+                  ? "คิวงานที่มอบหมายให้คุณเรียบร้อยแล้ว หรือลองเปิดดูงานทั้งหมดในสำนักฯ"
+                  : "ยังไม่มีใบแจ้งซ่อมในสถานะนี้"}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  className="rounded-xl border border-surface-200 px-3.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+                >
+                  ล้างคำค้นหา
+                </button>
+              )}
+              {!showAll && (
+                <button
+                  type="button"
+                  onClick={() => setShowAll(true)}
+                  className="rounded-xl bg-kku-600 text-white px-4 py-1.5 text-xs font-semibold hover:bg-kku-700"
+                >
+                  ดูงานทั้งหมดในสำนักฯ
+                </button>
+              )}
+            </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredTickets.map((ticket) => {
-              const status = STATUS_META[ticket.status as TicketStatus];
-              const priority = PRIORITY_META[ticket.priority];
-              const category = CATEGORY_MAP[ticket.category];
-              const canQuickAccept =
-                ticket.status === "assigned" || ticket.status === "pending";
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+            {/* Left Pane: Dense Severity-Coded Queue */}
+            <div className="lg:col-span-5 space-y-2 max-h-[72vh] overflow-y-auto pr-0.5">
+              {filteredTickets.map((ticket) => {
+                const status = STATUS_META[ticket.status as TicketStatus];
+                const category = CATEGORY_MAP[ticket.category];
+                const selected = ticket.id === selectedId;
 
-              return (
-                <div
-                  key={ticket.id}
-                  className="bg-white rounded-xl border border-surface-200 p-4 space-y-3 hover:border-kku-300 transition-colors"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-kku-700 bg-kku-50 border border-kku-200 px-2 py-0.5 rounded">
-                        {ticket.ticketNo}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${status.badgeClass}`}
-                      >
-                        <span
-                          className={`w-1.5 h-1.5 rounded-full ${status.dotClass}`}
-                        />
-                        {status.label}
-                      </span>
-                      {ticket.priority !== "normal" && (
-                        <span
-                          className={`text-xs font-medium px-2 py-0.5 rounded-full border ${priority.badgeClass}`}
-                        >
-                          {priority.label}
+                return (
+                  <button
+                    key={ticket.id}
+                    type="button"
+                    onClick={() => handleSelectRow(ticket.id)}
+                    className={`w-full text-left relative overflow-hidden rounded-xl border p-3.5 pl-4 transition-all ${
+                      selected
+                        ? "bg-kku-50/80 border-kku-500 ring-1 ring-kku-500 shadow-sm"
+                        : "bg-white border-surface-200 hover:border-kku-300 hover:shadow-sm"
+                    }`}
+                  >
+                    {/* Left Severity Stripe */}
+                    <span
+                      className={`absolute left-0 top-0 bottom-0 w-1 ${severityStripeClass(
+                        ticket.priority
+                      )}`}
+                      aria-hidden="true"
+                    />
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-mono text-[11px] font-bold text-kku-700">
+                          {ticket.ticketNo}
                         </span>
-                      )}
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${status.badgeClass}`}
+                        >
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${status.dotClass}`}
+                          />
+                          {status.label}
+                        </span>
+                      </div>
+                      <span className="text-[10px] text-stone-400 shrink-0">
+                        {formatThaiDateTime(ticket.createdAt)}
+                      </span>
                     </div>
-                    <span className="text-xs text-stone-400">
-                      {formatThaiDateTime(ticket.createdAt)}
-                    </span>
-                  </div>
 
-                  <div>
-                    <Link
-                      href={`/tickets/${ticket.id}`}
-                      className="font-semibold text-stone-900 hover:text-kku-700 text-base"
-                    >
+                    <p className="font-semibold text-stone-900 text-sm truncate mt-1.5">
                       {ticket.title}
-                    </Link>
-                    <p className="text-sm text-stone-600 mt-1 line-clamp-2">
-                      {ticket.description}
                     </p>
-                  </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-surface-100">
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-stone-600">
-                      <span className="inline-flex items-center gap-1 font-medium text-stone-800">
-                        <MapPin className="w-3.5 h-3.5 text-kku-600" />
+                    <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-stone-500">
+                      <span className="inline-flex items-center gap-1 truncate text-stone-700 font-medium">
+                        <MapPin className="w-3 h-3 text-kku-600 shrink-0" />
                         ห้อง {ticket.location.roomCode} {ticket.location.name}
                       </span>
                       <span
-                        className={`rounded px-2 py-0.5 border text-[11px] font-medium ${category.accentClass}`}
+                        className={`shrink-0 rounded px-1.5 py-0.5 border text-[10px] font-medium ${category.accentClass}`}
                       >
                         {category.shortLabel}
                       </span>
-                      <span>
-                        ผู้แจ้ง: {ticket.requester.fullName} (โทร.{" "}
-                        {ticket.requester.tel})
-                      </span>
                     </div>
+                  </button>
+                );
+              })}
+            </div>
 
-                    <div className="flex items-center gap-2 ml-auto">
-                      {canQuickAccept && (
-                        <button
-                          type="button"
-                          disabled={busyId === ticket.id}
-                          onClick={() => handleQuickAccept(ticket)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-amber-700 disabled:opacity-60"
-                        >
-                          <Play className="w-3.5 h-3.5" />
-                          {busyId === ticket.id
-                            ? "กำลังรับงาน..."
-                            : "รับงาน (เริ่มซ่อม)"}
-                        </button>
-                      )}
-                      <Link
-                        href={`/tickets/${ticket.id}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
-                      >
-                        จัดการใบงาน
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
+            {/* Right Pane: Desktop Sticky Inspector */}
+            <div className="hidden lg:block lg:col-span-7 sticky top-20 bg-white rounded-2xl border border-surface-200 p-5 shadow-sm">
+              {selectedTicket ? (
+                renderInspector(selectedTicket, false)
+              ) : (
+                <div className="py-16 text-center text-sm text-stone-400">
+                  เลือกใบงานจากคิวด้านซ้ายเพื่อดูรายละเอียดและดำเนินการ
                 </div>
-              );
-            })}
+              )}
+            </div>
           </div>
         )}
       </div>
+
+      {/* Mobile BottomSheet Inspector */}
+      {mobileSheetOpen && selectedTicket && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 flex items-end bg-stone-950/45 backdrop-blur-[1px]"
+          onClick={() => setMobileSheetOpen(false)}
+        >
+          <div
+            className="w-full max-h-[85vh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto mb-1" />
+            {renderInspector(selectedTicket, true)}
+          </div>
+        </div>
+      )}
+
+      {/* Floating Toast */}
+      {toast && (
+        <div className="fixed bottom-20 md:bottom-6 right-4 z-50 rounded-xl bg-stone-900 text-white px-4 py-2.5 text-xs font-semibold shadow-lg flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          {toast}
+        </div>
+      )}
     </AppShell>
   );
 }
