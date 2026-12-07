@@ -196,8 +196,11 @@ function AssetsRegistryContent() {
     return {
       total: assets.length,
       ac: assets.filter((a) => a.assetType === "ac").length,
-      it: assets.filter(
-        (a) => a.assetType === "computer" || a.assetType === "printer"
+      safety: assets.filter(
+        (a) =>
+          a.assetType === "cctv" ||
+          a.assetType === "fire_extinguisher" ||
+          a.assetType === "fire_hose"
       ).length,
       underRepair: assets.filter((a) => a.status === "under_repair").length,
     };
@@ -317,10 +320,12 @@ function AssetsRegistryContent() {
             <p className="text-2xl font-bold text-cyan-700 mt-1">{stats.ac}</p>
           </div>
           <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <p className="text-xs text-sky-700 font-medium">
-              คอมพิวเตอร์ / ปริ้นเตอร์
+            <p className="text-xs text-indigo-700 font-medium">
+              CCTV / อุปกรณ์ดับเพลิง
             </p>
-            <p className="text-2xl font-bold text-sky-700 mt-1">{stats.it}</p>
+            <p className="text-2xl font-bold text-indigo-700 mt-1">
+              {stats.safety}
+            </p>
           </div>
           <div className="bg-white rounded-xl border border-surface-200 p-4">
             <p className="text-xs text-amber-700 font-medium">
@@ -533,6 +538,9 @@ function AssetsRegistryContent() {
               [
                 { id: "all", label: "ทั้งหมด" },
                 { id: "ac", label: "แอร์" },
+                { id: "cctv", label: "CCTV" },
+                { id: "fire_extinguisher", label: "ถังดับเพลิง" },
+                { id: "fire_hose", label: "สายดับเพลิง" },
                 { id: "computer", label: "คอมพิวเตอร์" },
                 { id: "printer", label: "ปริ้นเตอร์" },
                 { id: "av_equipment", label: "โสตฯ" },
@@ -673,6 +681,20 @@ function AssetsRegistryContent() {
                       >
                         {typeMeta.label}
                       </span>
+                      {(asset.assetType === "cctv" ||
+                        asset.assetType === "fire_extinguisher" ||
+                        asset.assetType === "fire_hose" ||
+                        Boolean(asset.mapCoords)) && (
+                        <Link
+                          href={`/floor-plan?asset=${encodeURIComponent(
+                            asset.id
+                          )}`}
+                          className="inline-flex items-center gap-1 rounded px-2 py-0.5 border border-kku-200 bg-kku-50 text-kku-700 text-[10px] font-semibold hover:bg-kku-100"
+                        >
+                          <MapPin className="w-3 h-3" />
+                          ดูจุดบนผัง
+                        </Link>
+                      )}
                     </div>
                   </div>
 

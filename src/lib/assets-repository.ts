@@ -45,6 +45,21 @@ export const ASSET_TYPE_META: Record<
     defaultCategory: "other",
     badgeClass: "bg-amber-50 text-amber-800 border-amber-200",
   },
+  cctv: {
+    label: "กล้องวงจรปิด (CCTV)",
+    defaultCategory: "it_computer",
+    badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
+  },
+  fire_extinguisher: {
+    label: "ถังดับเพลิง",
+    defaultCategory: "other",
+    badgeClass: "bg-rose-50 text-rose-800 border-rose-200",
+  },
+  fire_hose: {
+    label: "สายดับเพลิง / ตู้ FHC",
+    defaultCategory: "other",
+    badgeClass: "bg-orange-50 text-orange-800 border-orange-200",
+  },
   other: {
     label: "ครุภัณฑ์อื่นๆ",
     defaultCategory: "other",
@@ -132,6 +147,15 @@ export async function fetchAssetById(
   return { id: snap.id, ...(snap.data() as Omit<AssetItem, "id">) };
 }
 
+function normalizeMapCoords(
+  coords?: { x: number; y: number } | null
+): { x: number; y: number } | null {
+  if (!coords) return null;
+  const x = Math.max(0, Math.min(100, Math.round(coords.x * 10) / 10));
+  const y = Math.max(0, Math.min(100, Math.round(coords.y * 10) / 10));
+  return { x, y };
+}
+
 export async function createAssetItem(input: {
   assetCode: string;
   name: string;
@@ -142,6 +166,7 @@ export async function createAssetItem(input: {
   purchaseYear: string;
   warrantyUntil: string;
   notes: string;
+  mapCoords?: { x: number; y: number } | null;
 }): Promise<AssetItem> {
   const nowIso = new Date().toISOString();
   const id = `AST-${Date.now()}`;
@@ -160,6 +185,7 @@ export async function createAssetItem(input: {
     status: "active",
     notes: input.notes.trim(),
     updatedAt: nowIso,
+    mapCoords: normalizeMapCoords(input.mapCoords),
   };
 
   const fb = getFirebaseClient();
@@ -184,9 +210,14 @@ export async function updateAssetItem(
     warrantyUntil: string;
     status: AssetStatus;
     notes: string;
+    mapCoords?: { x: number; y: number } | null;
   }
 ): Promise<AssetItem> {
   const nowIso = new Date().toISOString();
+  const resolvedCoords =
+    input.mapCoords !== undefined
+      ? normalizeMapCoords(input.mapCoords)
+      : normalizeMapCoords(asset.mapCoords);
   const updated: AssetItem = {
     ...asset,
     assetCode: input.assetCode.trim(),
@@ -202,6 +233,7 @@ export async function updateAssetItem(
     status: input.status,
     notes: input.notes.trim(),
     updatedAt: nowIso,
+    mapCoords: resolvedCoords,
   };
 
   const fb = getFirebaseClient();
@@ -224,6 +256,46 @@ export async function updateAssetItem(
     warrantyUntil: updated.warrantyUntil,
     status: updated.status,
     notes: updated.notes,
+    updatedAt: nowIso,
+    mapCoords: resolvedCoords,
+  });
+  return updated;
+}
+
+export async function updateAssetMapCoords(
+  asset: AssetItem,
+  mapCoords: { x: number; y: number } | null,
+  location?: OasLocation
+): Promise<AssetItem> {
+  const nowIso = new Date().toISOString();
+  const normalized = normalizeMapCoords(mapCoords);
+  const updated: AssetItem = {
+    ...asset,
+    mapCoords: normalized,
+    ...(location
+      ? {
+          locationId: location.id,
+          roomLabel: `ห้อง ${location.roomCode} — ${location.name}`,
+        }
+      : {}),
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    writeDemoAssets(
+      readDemoAssets().map((a) => (a.id === asset.id ? updated : a))
+    );
+    return updated;
+  }
+  await updateDoc(doc(fb.db, "assets", asset.id), {
+    mapCoords: normalized,
+    ...(location
+      ? {
+          locationId: updated.locationId,
+          roomLabel: updated.roomLabel,
+        }
+      : {}),
     updatedAt: nowIso,
   });
   return updated;

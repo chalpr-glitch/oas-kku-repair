@@ -251,7 +251,8 @@ service cloud.firestore {
         return data.keys().hasOnly([
             'id', 'assetCode', 'name', 'assetType', 'category',
             'brandModel', 'serialNo', 'locationId', 'roomLabel',
-            'purchaseYear', 'warrantyUntil', 'status', 'notes', 'updatedAt'
+            'purchaseYear', 'warrantyUntil', 'status', 'notes', 'updatedAt',
+            'mapCoords'
           ])
           && data.keys().hasAll([
             'id', 'assetCode', 'name', 'assetType', 'category',
@@ -261,7 +262,7 @@ service cloud.firestore {
           && data.id is string && data.id == assetId && data.id.size() > 0 && data.id.size() <= 100
           && data.assetCode is string && data.assetCode.size() <= 100
           && data.name is string && data.name.size() > 0 && data.name.size() <= 200
-          && data.assetType in ['ac', 'computer', 'printer', 'av_equipment', 'other']
+          && data.assetType in ['ac', 'computer', 'printer', 'av_equipment', 'cctv', 'fire_extinguisher', 'fire_hose', 'other']
           && data.category in ['it_computer', 'electrical', 'ac', 'sanitary', 'other']
           && data.brandModel is string && data.brandModel.size() <= 200
           && data.serialNo is string && data.serialNo.size() <= 100
@@ -271,7 +272,20 @@ service cloud.firestore {
           && data.warrantyUntil is string && data.warrantyUntil.size() <= 30
           && data.status in ['active', 'under_repair', 'decommissioned']
           && data.notes is string && data.notes.size() <= 1000
-          && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 50;
+          && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 50
+          && (
+            !('mapCoords' in data)
+            || data.mapCoords == null
+            || (
+              data.mapCoords is map
+              && data.mapCoords.keys().hasOnly(['x', 'y'])
+              && data.mapCoords.keys().hasAll(['x', 'y'])
+              && (data.mapCoords.x is int || data.mapCoords.x is float)
+              && data.mapCoords.x >= 0 && data.mapCoords.x <= 100
+              && (data.mapCoords.y is int || data.mapCoords.y is float)
+              && data.mapCoords.y >= 0 && data.mapCoords.y <= 100
+            )
+          );
       }
 
       allow read: if isActiveUser();

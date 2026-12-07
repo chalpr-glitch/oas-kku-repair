@@ -318,6 +318,9 @@ export type AssetType =
   | "computer"
   | "printer"
   | "av_equipment"
+  | "cctv"
+  | "fire_extinguisher"
+  | "fire_hose"
   | "other";
 
 export type AssetStatus = "active" | "under_repair" | "decommissioned";
@@ -337,4 +340,8 @@ export interface AssetItem {
   status: AssetStatus;
   notes: string;
   updatedAt: string;
+  mapCoords?: {
+    x: number;
+    y: number;
+  } | null;
 }

@@ -97,6 +97,7 @@ export async function GET() {
             status: data.status || "active",
             notes: "",
             updatedAt: data.updatedAt || "",
+            mapCoords: data.mapCoords ?? null,
           };
         });
 

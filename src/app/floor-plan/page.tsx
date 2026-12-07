@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Building2, Map, PlusCircle } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { InteractiveFloorPlan } from "@/components/InteractiveFloorPlan";
@@ -10,7 +11,9 @@ import { isAdminUser } from "@/lib/constants";
 import { fetchLocations, fetchTickets } from "@/lib/repository";
 import type { OasLocation, RepairTicket } from "@/types/repair";
 
-export default function FloorPlanPage() {
+function FloorPlanContent() {
+  const searchParams = useSearchParams();
+  const initialAssetId = searchParams.get("asset");
   const { user } = useAuth();
   const [locations, setLocations] = useState<OasLocation[]>([]);
   const [tickets, setTickets] = useState<RepairTicket[]>([]);
@@ -69,9 +72,30 @@ export default function FloorPlanPage() {
             </div>
           </div>
         ) : (
-          <InteractiveFloorPlan locations={locations} tickets={tickets} />
+          <InteractiveFloorPlan
+            locations={locations}
+            tickets={tickets}
+            initialAssetId={initialAssetId}
+          />
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function FloorPlanPage() {
+  return (
+    <Suspense
+      fallback={
+        <AppShell>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start animate-pulse">
+            <div className="lg:col-span-2 bg-white rounded-2xl border border-surface-200 h-[460px]" />
+            <div className="bg-white rounded-2xl border border-surface-200 h-[460px]" />
+          </div>
+        </AppShell>
+      }
+    >
+      <FloorPlanContent />
+    </Suspense>
   );
 }
