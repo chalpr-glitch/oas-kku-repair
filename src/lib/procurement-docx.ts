@@ -5,12 +5,6 @@ import { formatThaiFullDate } from "@/lib/constants";
 import { computeProcurementTotals } from "@/lib/phase2-repository";
 import type { ProcurementRequest } from "@/types/repair";
 
-const TEMPLATE_RELATIVE_PARTS = [
-  "public",
-  "templates",
-  "procurement-request-template.docx",
-] as const;
-
 // Standard IEEE 802.3 CRC32 table
 const CRC32_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -515,7 +509,12 @@ export function transformDocumentXml(
 export function generateProcurementDocxBuffer(
   pr: ProcurementRequest
 ): Buffer {
-  const templatePath = path.join(process.cwd(), ...TEMPLATE_RELATIVE_PARTS);
+  const templatePath = path.join(
+    process.cwd(),
+    "public",
+    "templates",
+    "procurement-request-template.docx"
+  );
   const templateBuf = fs.readFileSync(templatePath);
   const entries = readZipEntries(templateBuf);
 
