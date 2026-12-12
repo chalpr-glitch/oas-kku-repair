@@ -68,12 +68,50 @@ export async function lookupUserLineIdByEmail(
   }
 }
 
-const SOURCE_LABELS: Record<UnifiedNotifyInput["source"], string> = {
+export const SOURCE_LABELS: Record<UnifiedNotifyInput["source"], string> = {
   repair: "OAS KKU REPAIR • แจ้งซ่อมบำรุง",
   training: "OAS KKU TRAINING • ขออนุมัติฝึกอบรม",
   borrow: "OAS KKU BORROW • ยืม-คืนอุปกรณ์",
   portal: "OAS KKU NOTIFICATION HUB",
 };
+
+export const SOURCE_SENDER_NAMES: Record<UnifiedNotifyInput["source"], string> = {
+  repair: "ระบบแจ้งซ่อมบำรุง สำนักบริการวิชาการ มข.",
+  training: "ระบบขออนุมัติฝึกอบรม สำนักบริการวิชาการ มข.",
+  borrow: "ระบบยืม-คืนอุปกรณ์ สำนักบริการวิชาการ มข.",
+  portal: "ระบบแจ้งเตือนกลาง สำนักบริการวิชาการ มข.",
+};
+
+export const SOURCE_SUBJECT_PREFIXES: Record<UnifiedNotifyInput["source"], string> = {
+  repair: "ระบบแจ้งซ่อม มข.",
+  training: "ระบบฝึกอบรม มข.",
+  borrow: "ระบบยืม-คืนอุปกรณ์ มข.",
+  portal: "ระบบแจ้งเตือนกลาง สำนักบริการวิชาการ มข.",
+};
+
+function extractEmailAddress(raw?: string): string {
+  const trimmed = raw?.trim() || "";
+  if (!trimmed) return "";
+  const angleMatch = trimmed.match(/<([^<>]+)>/);
+  return (angleMatch ? angleMatch[1] : trimmed).trim();
+}
+
+export function resolveEmailFrom(params: {
+  rawFrom?: string;
+  fallbackEmail?: string;
+  displayName?: string;
+}): string {
+  const email =
+    extractEmailAddress(params.rawFrom) ||
+    extractEmailAddress(params.fallbackEmail);
+  const name = params.displayName?.trim();
+  if (email && name) {
+    const safeName = name.replace(/"/g, "");
+    return `"${safeName}" <${email}>`;
+  }
+  if (params.rawFrom?.trim()) return params.rawFrom.trim();
+  return email ? `"ระบบแจ้งเตือนกลาง สำนักบริการวิชาการ มข." <${email}>` : "";
+}
 
 export function buildUnifiedLineFlex(input: UnifiedNotifyInput) {
   const accentColor = input.accentColor || "#246B45";
@@ -221,6 +259,8 @@ export async function sendEmailMessage(params: {
   to: string[];
   subject: string;
   html: string;
+  source?: UnifiedNotifyInput["source"];
+  fromName?: string;
 }): Promise<{
   provider: "gmail_smtp" | "resend" | "simulated";
   status: "sent" | "failed" | "simulated";
@@ -239,6 +279,10 @@ export async function sendEmailMessage(params: {
     };
   }
 
+  const displayName =
+    params.fromName?.trim() ||
+    (params.source ? SOURCE_SENDER_NAMES[params.source] : undefined);
+
   // 1. SMTP (รองรับทั้ง SMTP_HOST/SMTP_USER/SMTP_PASS และ GMAIL_USER/GMAIL_APP_PASSWORD)
   const smtpHost = process.env.SMTP_HOST?.trim();
   const smtpPort = Number(process.env.SMTP_PORT || "587");
@@ -246,9 +290,11 @@ export async function sendEmailMessage(params: {
   const smtpPass = (
     process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD
   )?.trim();
-  const smtpFrom =
-    process.env.SMTP_FROM?.trim() ||
-    (smtpUser ? `"OAS KKU System" <${smtpUser}>` : "");
+  const smtpFrom = resolveEmailFrom({
+    rawFrom: process.env.SMTP_FROM,
+    fallbackEmail: smtpUser,
+    displayName,
+  });
 
   if (smtpUser && smtpPass) {
     try {
@@ -283,10 +329,11 @@ export async function sendEmailMessage(params: {
 
   // 2. Resend API
   const resendKey = process.env.RESEND_API_KEY?.trim();
-  const fromEmail =
-    process.env.RESEND_FROM_EMAIL?.trim() ||
-    process.env.NOTIFY_FROM_EMAIL?.trim() ||
-    "noreply@oas-repair.kku.ac.th";
+  const fromEmail = resolveEmailFrom({
+    rawFrom: process.env.RESEND_FROM_EMAIL || process.env.NOTIFY_FROM_EMAIL,
+    fallbackEmail: "noreply@oas-repair.kku.ac.th",
+    displayName,
+  });
   if (resendKey) {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",

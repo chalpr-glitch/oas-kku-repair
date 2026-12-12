@@ -6,6 +6,8 @@ import {
   lookupUserLineIdByEmail,
   pushLineFlex,
   sendEmailMessage,
+  SOURCE_LABELS,
+  SOURCE_SUBJECT_PREFIXES,
   type UnifiedNotifyInput,
 } from "@/lib/notification-service";
 
@@ -84,10 +86,13 @@ export async function POST(req: Request) {
       .map((f) => `<p style="margin:4px 0"><strong>${f.label}:</strong> ${f.value}</p>`)
       .join("");
 
+    const sourceLabel = SOURCE_LABELS[body.source] || SOURCE_LABELS.portal;
+    const subjectPrefix = SOURCE_SUBJECT_PREFIXES[body.source] || SOURCE_SUBJECT_PREFIXES.portal;
+
     const emailHtml = `
       <div style="font-family:sans-serif;line-height:1.6;color:#1e293b;max-width:560px">
         <div style="background:${accent};color:#fff;padding:16px 20px;border-radius:12px 12px 0 0">
-          <div style="font-size:11px;opacity:0.85;text-transform:uppercase">OAS KKU Notification Hub (${body.source})</div>
+          <div style="font-size:11px;opacity:0.85;text-transform:uppercase">${sourceLabel}</div>
           <h2 style="margin:4px 0 0;font-size:18px">${body.title}</h2>
         </div>
         <div style="border:1px solid #e2e8f0;border-top:none;padding:18px 20px;border-radius:0 0 12px 12px">
@@ -105,8 +110,9 @@ export async function POST(req: Request) {
 
     const emailResult = await sendEmailMessage({
       to: recipientEmails,
-      subject: `[OAS KKU] ${body.title}`,
+      subject: `[${subjectPrefix}] ${body.title}`,
       html: emailHtml,
+      source: body.source,
     });
 
     // 4. บันทึก Log ลง Firestore (ผ่าน Admin SDK)

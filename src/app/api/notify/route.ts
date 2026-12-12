@@ -324,7 +324,7 @@ export async function POST(req: Request) {
       payload.procurement?.prNo ||
       payload.inventoryItem?.sku ||
       "OAS";
-    const subject = `[${refCode}] ${EVENT_TITLES[payload.event]}`;
+    const subject = `[ระบบแจ้งซ่อม มข. • ${refCode}] ${EVENT_TITLES[payload.event]}`;
     const targetUrl = payload.ticket
       ? `${appUrl.replace(/\/$/, "")}/tickets/${payload.ticket.id}`
       : payload.procurement
@@ -351,6 +351,7 @@ export async function POST(req: Request) {
       to: primaryRecipientEmail ? [primaryRecipientEmail] : [],
       subject,
       html,
+      source: "repair",
     });
 
     return NextResponse.json({
