@@ -86,6 +86,7 @@ export default function TicketDetailPage() {
 
   // Phase 2: Create Procurement (PR) form states
   const [showPrForm, setShowPrForm] = useState(false);
+  const [showPrAdvanced, setShowPrAdvanced] = useState(false);
   const [prType, setPrType] = useState<ProcurementType>("purchase_material");
   const [prMaterialType, setPrMaterialType] = useState("วัสดุไฟฟ้าและอะไหล่");
   const [prNeededDateText, setPrNeededDateText] = useState(() =>
@@ -870,101 +871,30 @@ export default function TicketDetailPage() {
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        ประเภทการจัดหา
-                      </label>
-                      <select
-                        value={prType}
-                        onChange={(e) => {
-                          const next = e.target.value as ProcurementType;
-                          setPrType(next);
-                          setPrMaterialType(
-                            next === "hire_contractor"
-                              ? "ค่าจ้างเหมา"
-                              : "วัสดุไฟฟ้าและอะไหล่"
-                          );
-                        }}
-                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                      >
-                        <option value="purchase_material">
-                          จัดซื้อวัสดุ / อะไหล่
-                        </option>
-                        <option value="hire_contractor">
-                          จ้างเหมาซ่อมบำรุง / ช่างภายนอก
-                        </option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        หมวดวัสดุ / จ้างเหมา (ในแบบฟอร์ม)
-                      </label>
-                      <input
-                        type="text"
-                        value={prMaterialType}
-                        onChange={(e) => setPrMaterialType(e.target.value)}
-                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                        placeholder="วัสดุไฟฟ้าและอะไหล่ / ค่าจ้างเหมา"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        แหล่งงบประมาณ
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={prBudgetSource}
-                        onChange={(e) => setPrBudgetSource(e.target.value)}
-                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        ต้องการใช้วัสดุ/จ้างเหมา วันที่
-                      </label>
-                      <input
-                        type="text"
-                        value={prNeededDateText}
-                        onChange={(e) => setPrNeededDateText(e.target.value)}
-                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                        placeholder="เช่น ตุลาคม 2569"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-stone-700 mb-1">
-                        ภาษีมูลค่าเพิ่ม (VAT 7%)
-                      </label>
-                      <select
-                        value={prVatMode}
-                        onChange={(e) =>
-                          setPrVatMode(e.target.value as ProcurementVatMode)
-                        }
-                        className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                      >
-                        <option value="none">ไม่คิด VAT (-)</option>
-                        <option value="included">รวม VAT 7% แล้ว (ถอด VAT)</option>
-                        <option value="added">บวก VAT 7% เพิ่ม</option>
-                        <option value="blank">เว้นช่องราคาว่างให้พัสดุ</option>
-                      </select>
-                    </div>
-                  </div>
-
                   <div>
                     <label className="block text-xs font-semibold text-stone-700 mb-1">
-                      เรื่อง (สำหรับบันทึกข้อความ)
+                      ประเภทการจัดหา
                     </label>
-                    <input
-                      type="text"
-                      required
-                      value={prSubject}
-                      onChange={(e) => setPrSubject(e.target.value)}
+                    <select
+                      value={prType}
+                      onChange={(e) => {
+                        const next = e.target.value as ProcurementType;
+                        setPrType(next);
+                        setPrMaterialType(
+                          next === "hire_contractor"
+                            ? "ค่าจ้างเหมา"
+                            : "วัสดุไฟฟ้าและอะไหล่"
+                        );
+                      }}
                       className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
-                    />
+                    >
+                      <option value="purchase_material">
+                        จัดซื้อวัสดุ / อะไหล่
+                      </option>
+                      <option value="hire_contractor">
+                        จ้างเหมาซ่อมบำรุง / ช่างภายนอก
+                      </option>
+                    </select>
                   </div>
 
                   <div>
@@ -979,6 +909,94 @@ export default function TicketDetailPage() {
                       className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
                     />
                   </div>
+
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() => setShowPrAdvanced((v) => !v)}
+                      className="text-[11px] font-semibold text-purple-800 hover:underline"
+                    >
+                      {showPrAdvanced
+                        ? "▾ ซ่อนข้อมูลเพิ่มเติมสำหรับพัสดุ (งบประมาณ / VAT / เรื่อง)"
+                        : "▸ ข้อมูลเพิ่มเติมสำหรับพัสดุ (กำหนดค่าเริ่มต้นให้แล้ว — คลิกเพื่อแก้ไข)"}
+                    </button>
+                  </div>
+
+                  {showPrAdvanced && (
+                    <div className="space-y-3 rounded-xl border border-purple-200/70 bg-white/70 p-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1">
+                            หมวดวัสดุ / จ้างเหมา (ในแบบฟอร์ม)
+                          </label>
+                          <input
+                            type="text"
+                            value={prMaterialType}
+                            onChange={(e) => setPrMaterialType(e.target.value)}
+                            className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                            placeholder="วัสดุไฟฟ้าและอะไหล่ / ค่าจ้างเหมา"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1">
+                            ต้องการใช้วัสดุ/จ้างเหมา วันที่
+                          </label>
+                          <input
+                            type="text"
+                            value={prNeededDateText}
+                            onChange={(e) => setPrNeededDateText(e.target.value)}
+                            className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                            placeholder="เช่น ตุลาคม 2569"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1">
+                            แหล่งงบประมาณ
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={prBudgetSource}
+                            onChange={(e) => setPrBudgetSource(e.target.value)}
+                            className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-semibold text-stone-700 mb-1">
+                            ภาษีมูลค่าเพิ่ม (VAT 7%)
+                          </label>
+                          <select
+                            value={prVatMode}
+                            onChange={(e) =>
+                              setPrVatMode(e.target.value as ProcurementVatMode)
+                            }
+                            className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                          >
+                            <option value="none">ไม่คิด VAT (-)</option>
+                            <option value="included">รวม VAT 7% แล้ว (ถอด VAT)</option>
+                            <option value="added">บวก VAT 7% เพิ่ม</option>
+                            <option value="blank">เว้นช่องราคาว่างให้พัสดุ</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-stone-700 mb-1">
+                          เรื่อง (สำหรับบันทึกข้อความ)
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={prSubject}
+                          onChange={(e) => setPrSubject(e.target.value)}
+                          className="w-full rounded-lg border border-surface-200 bg-white px-3 py-2 text-xs"
+                        />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">

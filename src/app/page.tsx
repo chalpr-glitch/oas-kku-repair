@@ -38,13 +38,16 @@ import type { OasLocation, RepairTicket } from "@/types/repair";
 
 type FilterTab = "mine" | "all" | "active" | "completed";
 
-const SERVICE_TILES = [
+const REPAIR_TILES = [
   { label: "แอร์ / ปรับอากาศ", href: "/report?cat=ac", icon: Wind },
   { label: "คอมฯ / Wi-Fi / IT", href: "/report?cat=it_computer", icon: Laptop },
   { label: "ไฟฟ้า / หลอดไฟ", href: "/report?cat=electrical", icon: Lightbulb },
   { label: "ห้องน้ำ / ประปา", href: "/report?cat=sanitary", icon: Droplets },
   { label: "ประตู / อาคาร", href: "/report?cat=other", icon: DoorOpen },
   { label: "ผัง 3D ชั้น 5", href: "/floor-plan", icon: Map },
+];
+
+const STAFF_EXTRA_TILES = [
   { label: "ทะเบียนครุภัณฑ์", href: "/assets", icon: Cpu },
   { label: "QR หน้าห้อง", href: "/qr-codes", icon: QrCode },
 ];
@@ -62,6 +65,10 @@ export default function HomePage() {
     isApprover1User(user) ||
     isProcurementUser(user) ||
     isFinanceUser(user);
+
+  const visibleTiles = isStaffOps
+    ? [...REPAIR_TILES, ...STAFF_EXTRA_TILES]
+    : REPAIR_TILES;
 
   const [tab, setTab] = useState<FilterTab>("mine");
   const [tabInitialized, setTabInitialized] = useState(false);
@@ -282,8 +289,12 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-3.5">
-            {SERVICE_TILES.map((tile) => {
+          <div
+            className={`grid gap-2.5 sm:gap-3.5 ${
+              isStaffOps ? "grid-cols-4" : "grid-cols-3 sm:grid-cols-6"
+            }`}
+          >
+            {visibleTiles.map((tile) => {
               const Icon = tile.icon;
               return (
                 <Link
@@ -302,38 +313,6 @@ export default function HomePage() {
             })}
           </div>
         </section>
-
-        {/* Collapsible 3D Floor Plan Drawer */}
-        {!loading && locations.length > 0 && (
-          <section className="bg-white rounded-2xl border border-surface-200 px-4 py-3 space-y-3 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={() => setShowFloorPlan((v) => !v)}
-                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-800 hover:text-kku-700"
-              >
-                <Map className="w-4 h-4 text-kku-600" />
-                ดูผังสถานะงานซ่อม 3D ชั้น 5
-                <span className="text-xs font-normal text-stone-500">
-                  {showFloorPlan ? "(ซ่อนผัง)" : "(คลิกเพื่อกางดู)"}
-                </span>
-              </button>
-              <Link
-                href="/floor-plan"
-                className="text-xs font-semibold text-kku-600 hover:text-kku-700 shrink-0"
-              >
-                เปิดเต็มจอ →
-              </Link>
-            </div>
-            {showFloorPlan && (
-              <InteractiveFloorPlan
-                locations={locations}
-                tickets={tickets}
-                compact
-              />
-            )}
-          </section>
-        )}
 
         {/* 4. Ticket List Section */}
         <section className="space-y-3">
@@ -393,6 +372,38 @@ export default function HomePage() {
             </div>
           )}
         </section>
+
+        {/* Collapsible 3D Floor Plan Drawer */}
+        {!loading && locations.length > 0 && (
+          <section className="bg-white rounded-2xl border border-surface-200 px-4 py-3 space-y-3 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowFloorPlan((v) => !v)}
+                className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-stone-800 hover:text-kku-700"
+              >
+                <Map className="w-4 h-4 text-kku-600" />
+                ดูผังสถานะงานซ่อม 3D ชั้น 5
+                <span className="text-xs font-normal text-stone-500">
+                  {showFloorPlan ? "(ซ่อนผัง)" : "(คลิกเพื่อกางดู)"}
+                </span>
+              </button>
+              <Link
+                href="/floor-plan"
+                className="text-xs font-semibold text-kku-600 hover:text-kku-700 shrink-0"
+              >
+                เปิดเต็มจอ →
+              </Link>
+            </div>
+            {showFloorPlan && (
+              <InteractiveFloorPlan
+                locations={locations}
+                tickets={tickets}
+                compact
+              />
+            )}
+          </section>
+        )}
 
         {/* 5. Trust / Service Highlights Strip (matching bottom strip of reference UI) */}
         <section className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">

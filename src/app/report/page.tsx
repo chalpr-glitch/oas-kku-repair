@@ -126,6 +126,15 @@ function ReportFormContent() {
       ? initialCatParam
       : "it_computer"
   );
+  const [editingCategory, setEditingCategory] = useState(
+    !(
+      (initialCatParam &&
+        ["it_computer", "electrical", "ac", "sanitary", "other"].includes(
+          initialCatParam
+        )) ||
+      initialAssetParam
+    )
+  );
   const [showOptional, setShowOptional] = useState(Boolean(initialAssetParam));
 
   // Public Guest Reporter fields (ใช้เมื่อไม่ได้ Login)
@@ -676,35 +685,53 @@ function ReportFormContent() {
           <span className="block text-sm font-semibold text-stone-800">
             2. หมวดหมู่งานซ่อม <span className="text-red-600">*</span>
           </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            {REPAIR_CATEGORIES.map((cat) => {
-              const selected = category === cat.id;
-              return (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setCategory(cat.id)}
-                  className={`text-left rounded-xl border p-3 transition-[border-color,background-color] ${
-                    selected
-                      ? "border-kku-600 bg-kku-50/60 ring-1 ring-kku-600"
-                      : "border-surface-200 hover:border-stone-300 bg-white"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-sm text-stone-900">
-                      {cat.label}
-                    </span>
-                    {selected && (
-                      <CheckCircle2 className="w-4 h-4 text-kku-600 shrink-0" />
-                    )}
-                  </div>
-                  <p className="text-xs text-stone-500 mt-1 line-clamp-2">
-                    {cat.examples}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
+          {!editingCategory ? (
+            <div className="rounded-xl bg-kku-50/70 border border-kku-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Wrench className="w-4 h-4 text-kku-600 shrink-0" />
+                <span className="text-sm font-bold text-stone-900 truncate">
+                  {REPAIR_CATEGORIES.find((c) => c.id === category)?.label}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditingCategory(true)}
+                className="shrink-0 rounded-full bg-white border border-kku-200 px-3 py-1 text-xs font-semibold text-kku-700 hover:bg-kku-100 transition-colors"
+              >
+                เปลี่ยนหมวด
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {REPAIR_CATEGORIES.map((cat) => {
+                const selected = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setCategory(cat.id)}
+                    className={`text-left rounded-xl border p-3 transition-[border-color,background-color] ${
+                      selected
+                        ? "border-kku-600 bg-kku-50/60 ring-1 ring-kku-600"
+                        : "border-surface-200 hover:border-stone-300 bg-white"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-sm text-stone-900">
+                        {cat.label}
+                      </span>
+                      {selected && (
+                        <CheckCircle2 className="w-4 h-4 text-kku-600 shrink-0" />
+                      )}
+                    </div>
+                    <p className="text-xs text-stone-500 mt-1 line-clamp-2">
+                      {cat.examples}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Auto-Routing Preview */}
           {autoAssignee && (

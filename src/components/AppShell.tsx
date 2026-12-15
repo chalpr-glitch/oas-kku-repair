@@ -106,36 +106,48 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       desc: "สรุป KPI, MTTR, กราฟ & Export CSV",
       icon: BarChart3,
     },
-    {
-      href: "/procurements",
-      label: "จัดซื้อ / อนุมัติ 3 ระดับ",
-      desc: "ติดตามใบ PR และพิมพ์บันทึกข้อความ PDF",
-      icon: ShoppingCart,
-    },
-    {
-      href: "/inventory",
-      label: "คลัง Stock ห้อง 015",
-      desc: "ยอดอะไหล่คงเหลือและประวัติเบิก-รับเข้า",
-      icon: Package,
-    },
-    {
-      href: "/assets",
-      label: "ทะเบียนครุภัณฑ์",
-      desc: "ประวัติซ่อมรายเครื่อง (แอร์/คอมฯ/ปริ้นเตอร์)",
-      icon: Cpu,
-    },
-    {
-      href: "/pm",
-      label: "แผนบำรุงรักษา (PM)",
-      desc: "รอบล้างแอร์ ตรวจ UPS และระบบอาคาร",
-      icon: CalendarClock,
-    },
-    {
-      href: "/qr-codes",
-      label: "พิมพ์ป้าย QR หน้าห้อง",
-      desc: "สร้าง QR Code ประจำทุกห้อง/จุดบนชั้น 5",
-      icon: QrCode,
-    },
+    ...(isApprover || isTech || isAdmin
+      ? [
+          {
+            href: "/procurements",
+            label: "จัดซื้อ / อนุมัติ 3 ระดับ",
+            desc: "ติดตามใบ PR และพิมพ์บันทึกข้อความ PDF",
+            icon: ShoppingCart,
+          },
+        ]
+      : []),
+    ...(isTech || isStock || isAdmin
+      ? [
+          {
+            href: "/inventory",
+            label: "คลัง Stock ห้อง 015",
+            desc: "ยอดอะไหล่คงเหลือและประวัติเบิก-รับเข้า",
+            icon: Package,
+          },
+          {
+            href: "/assets",
+            label: "ทะเบียนครุภัณฑ์",
+            desc: "ประวัติซ่อมรายเครื่อง (แอร์/คอมฯ/ปริ้นเตอร์)",
+            icon: Cpu,
+          },
+        ]
+      : []),
+    ...(isTech || isAdmin
+      ? [
+          {
+            href: "/pm",
+            label: "แผนบำรุงรักษา (PM)",
+            desc: "รอบล้างแอร์ ตรวจ UPS และระบบอาคาร",
+            icon: CalendarClock,
+          },
+          {
+            href: "/qr-codes",
+            label: "พิมพ์ป้าย QR หน้าห้อง",
+            desc: "สร้าง QR Code ประจำทุกห้อง/จุดบนชั้น 5",
+            icon: QrCode,
+          },
+        ]
+      : []),
     ...(isAdmin
       ? [
           {
@@ -231,9 +243,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <MapPin className="w-5 h-5" />
               </div>
               <div className="leading-tight">
-                <p className="font-bold text-stone-900 text-sm flex items-center gap-1">
+                <p className="font-bold text-stone-900 text-sm">
                   อาคารพิมล กลกิจ ชั้น 5
-                  <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden sm:inline" />
                 </p>
                 <p className="text-[11px] text-stone-500">
                   สำนักบริการวิชาการ มข. (OAS Repair)

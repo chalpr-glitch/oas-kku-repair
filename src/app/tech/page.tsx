@@ -11,10 +11,12 @@ import {
   ExternalLink,
   Inbox,
   MapPin,
+  Package,
   Phone,
   Play,
   RefreshCw,
   Search,
+  ShoppingCart,
   User,
   Wrench,
   X,
@@ -28,8 +30,18 @@ import {
   PRIORITY_META,
   STATUS_META,
 } from "@/lib/constants";
+import {
+  createStandaloneProcurement,
+  fetchInventory,
+  withdrawPartForTicket,
+} from "@/lib/phase2-repository";
 import { fetchTickets, updateTicketStatus } from "@/lib/repository";
-import type { RepairTicket, TicketStatus } from "@/types/repair";
+import type {
+  InventoryItem,
+  ProcurementType,
+  RepairTicket,
+  TicketStatus,
+} from "@/types/repair";
 
 type TechFilter =
   | "active"
@@ -57,6 +69,17 @@ export default function TechWorkbenchPage() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  // Quick Stock & Quick PR inline states (keep tech workflow on one screen)
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [quickPanel, setQuickPanel] = useState<"none" | "stock" | "pr">("none");
+  const [selectedInvId, setSelectedInvId] = useState("");
+  const [withdrawQty, setWithdrawQty] = useState("1");
+  const [prType, setPrType] = useState<ProcurementType>("purchase_material");
+  const [prItemName, setPrItemName] = useState("");
+  const [prItemQty, setPrItemQty] = useState("1");
+  const [prItemUnit, setPrItemUnit] = useState("รายการ");
+  const [prReason, setPrReason] = useState("");
+
   const showToast = (msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(null), 3200);
@@ -64,8 +87,11 @@ export default function TechWorkbenchPage() {
 
   const loadTickets = () => {
     setLoading(true);
-    fetchTickets()
-      .then((list) => setTickets(list))
+    Promise.all([fetchTickets(), fetchInventory()])
+      .then(([list, inv]) => {
+        setTickets(list);
+        setInventory(inv);
+      })
       .finally(() => setLoading(false));
   };
 
@@ -146,8 +172,92 @@ export default function TechWorkbenchPage() {
   const handleSelectRow = (id: string) => {
     setSelectedId(id);
     setQuickNote("");
+    setQuickPanel("none");
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
       setMobileSheetOpen(true);
+    }
+  };
+
+  const handleQuickWithdraw = async (ticket: RepairTicket, e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !selectedInvId) return;
+    const item = inventory.find((i) => i.id === selectedInvId);
+    if (!item) return;
+    setBusyId(ticket.id);
+    try {
+      const qty = Math.max(1, Number(withdrawQty) || 1);
+      const { updatedTicket, updatedItem } = await withdrawPartForTicket(
+        ticket,
+        item,
+        qty,
+        quickNote.trim(),
+        user
+      );
+      setTickets((prev) =>
+        prev.map((t) => (t.id === updatedTicket.id ? updatedTicket : t))
+      );
+      setInventory((prev) =>
+        prev.map((inv) => (inv.id === updatedItem.id ? updatedItem : inv))
+      );
+      setSelectedInvId("");
+      setWithdrawQty("1");
+      setQuickPanel("none");
+      showToast(`เบิก ${item.name} (${qty} ${item.unit}) ให้ ${ticket.ticketNo} แล้ว`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "ไม่สามารถเบิกอะไหล่ได้");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleQuickPr = async (ticket: RepairTicket, e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !prItemName.trim()) return;
+    setBusyId(ticket.id);
+    try {
+      const neededDateText = new Intl.DateTimeFormat("th-TH", {
+        month: "long",
+        year: "numeric",
+      }).format(new Date());
+      const { procurement, updatedTicket } = await createStandaloneProcurement(
+        {
+          type: prType,
+          category: ticket.category,
+          subject: `ขออนุมัติจัดซื้อ/จัดจ้างซ่อมบำรุง ห้อง ${ticket.location.roomCode} ${ticket.location.name} (อ้างอิง ${ticket.ticketNo})`,
+          reason: prReason.trim() || ticket.description?.trim() || ticket.title,
+          usageFor: prReason.trim() || ticket.title,
+          materialTypeLabel:
+            prType === "hire_contractor" ? "ค่าจ้างเหมา" : "วัสดุไฟฟ้าและอะไหล่",
+          neededDateText,
+          vatMode: "none",
+          budgetSource: "เงินรายได้สำนักบริการวิชาการ ประจำปีงบประมาณ 2569",
+          items: [
+            {
+              name: prItemName.trim(),
+              spec: "",
+              qty: Math.max(1, Number(prItemQty) || 1),
+              unit: prItemUnit.trim() || "รายการ",
+              unitPrice: 0,
+            },
+          ],
+        },
+        user,
+        ticket
+      );
+      if (updatedTicket) {
+        setTickets((prev) =>
+          prev.map((t) => (t.id === updatedTicket.id ? updatedTicket : t))
+        );
+      }
+      setPrItemName("");
+      setPrItemQty("1");
+      setPrReason("");
+      setQuickPanel("none");
+      showToast(`ส่งขอจัดซื้อ ${procurement.prNo} ให้พัสดุดำเนินการต่อแล้ว`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "ไม่สามารถส่งคำขอจัดซื้อได้");
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -409,32 +519,181 @@ export default function TechWorkbenchPage() {
                 </button>
               )}
               {canComplete && (
-                <button
-                  type="button"
-                  disabled={busyId === ticket.id}
-                  onClick={() =>
-                    handleQuickStatus(
-                      ticket,
-                      "completed",
-                      "ดำเนินการซ่อมแซมเรียบร้อยและทดสอบใช้งานปกติ"
-                    )
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 text-white px-4 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60 shadow-sm"
-                >
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  {busyId === ticket.id
-                    ? "กำลังปิดงาน..."
-                    : "ปิดงาน (ซ่อมเสร็จสิ้น)"}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={busyId === ticket.id}
+                    onClick={() =>
+                      handleQuickStatus(
+                        ticket,
+                        "completed",
+                        "ดำเนินการซ่อมแซมเรียบร้อยและทดสอบใช้งานปกติ"
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 text-white px-4 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    {busyId === ticket.id
+                      ? "กำลังปิดงาน..."
+                      : "ปิดงาน (ซ่อมเสร็จสิ้น)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setQuickPanel((p) => (p === "stock" ? "none" : "stock"))
+                    }
+                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      quickPanel === "stock"
+                        ? "bg-stone-900 text-white border-stone-900"
+                        : "bg-white text-stone-800 border-surface-200 hover:bg-surface-100"
+                    }`}
+                  >
+                    <Package className="w-3.5 h-3.5" />
+                    เบิกคลัง 015
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPrReason(ticket.description?.trim() || ticket.title);
+                      setQuickPanel((p) => (p === "pr" ? "none" : "pr"));
+                    }}
+                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                      quickPanel === "pr"
+                        ? "bg-purple-700 text-white border-purple-700"
+                        : "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"
+                    }`}
+                  >
+                    <ShoppingCart className="w-3.5 h-3.5" />
+                    ขอซื้อ/จ้างด่วน
+                  </button>
+                </>
               )}
               <Link
                 href={`/tickets/${ticket.id}`}
-                className="inline-flex items-center gap-1 rounded-xl border border-kku-200 bg-white px-3.5 py-2 text-xs font-semibold text-kku-800 hover:bg-kku-100/60"
+                className="inline-flex items-center gap-1 rounded-xl border border-kku-200 bg-white px-3 py-2 text-xs font-semibold text-kku-800 hover:bg-kku-100/60"
               >
-                แนบรูปหลังซ่อม / เบิกคลัง 015 / ขอจัดซื้อ
+                แนบรูปหลังซ่อม
                 <ChevronRight className="w-3.5 h-3.5" />
               </Link>
             </div>
+
+            {/* Inline Quick Stock Withdrawal */}
+            {canComplete && quickPanel === "stock" && (
+              <form
+                onSubmit={(e) => handleQuickWithdraw(ticket, e)}
+                className="pt-3 border-t border-kku-200/80 space-y-2"
+              >
+                <p className="text-[11px] font-bold text-stone-800">
+                  เบิกอะไหล่จากคลังห้อง 015 (ตัดสต็อกทันที)
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <select
+                    value={selectedInvId}
+                    onChange={(e) => setSelectedInvId(e.target.value)}
+                    required
+                    aria-label="เลือกอะไหล่จากคลัง 015"
+                    className="flex-1 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                  >
+                    <option value="">-- เลือกอะไหล่ --</option>
+                    {inventory.map((inv) => (
+                      <option
+                        key={inv.id}
+                        value={inv.id}
+                        disabled={inv.qtyOnHand <= 0}
+                      >
+                        [{inv.sku}] {inv.name} (เหลือ {inv.qtyOnHand} {inv.unit})
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="number"
+                    min={1}
+                    value={withdrawQty}
+                    onChange={(e) => setWithdrawQty(e.target.value)}
+                    aria-label="จำนวนที่เบิก"
+                    className="w-20 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyId === ticket.id || !selectedInvId}
+                    className="rounded-xl bg-stone-900 text-white px-3.5 py-2 text-xs font-semibold hover:bg-stone-800 disabled:opacity-50"
+                  >
+                    ยืนยันเบิก
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* Inline 15-Second Quick PR */}
+            {canComplete && quickPanel === "pr" && (
+              <form
+                onSubmit={(e) => handleQuickPr(ticket, e)}
+                className="pt-3 border-t border-purple-200 space-y-2.5 bg-white rounded-xl p-3 border"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-purple-900">
+                    ขอจัดซื้อ/จัดจ้างด่วน (พัสดุจะเติมเลขสารบรรณและราคาให้ในขั้นถัดไป)
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setQuickPanel("none")}
+                    className="text-[11px] text-stone-500 hover:text-stone-800"
+                  >
+                    ปิด
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                  <select
+                    value={prType}
+                    onChange={(e) => setPrType(e.target.value as ProcurementType)}
+                    aria-label="ประเภทการจัดหา"
+                    className="sm:col-span-4 rounded-lg border border-surface-200 bg-white px-2.5 py-2 text-xs"
+                  >
+                    <option value="purchase_material">จัดซื้อวัสดุ/อะไหล่</option>
+                    <option value="hire_contractor">จ้างเหมาช่างภายนอก</option>
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={prItemName}
+                    onChange={(e) => setPrItemName(e.target.value)}
+                    placeholder="ชื่ออะไหล่ / งานจ้าง เช่น คาปาซิเตอร์ 35uF"
+                    className="sm:col-span-5 rounded-lg border border-surface-200 px-2.5 py-2 text-xs"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    value={prItemQty}
+                    onChange={(e) => setPrItemQty(e.target.value)}
+                    aria-label="จำนวน"
+                    className="sm:col-span-1 rounded-lg border border-surface-200 px-2 py-2 text-xs"
+                  />
+                  <input
+                    type="text"
+                    value={prItemUnit}
+                    onChange={(e) => setPrItemUnit(e.target.value)}
+                    placeholder="หน่วย"
+                    className="sm:col-span-2 rounded-lg border border-surface-200 px-2.5 py-2 text-xs"
+                  />
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={prReason}
+                    onChange={(e) => setPrReason(e.target.value)}
+                    placeholder="เหตุผลความจำเป็น (ไม่กรอกจะใช้หัวข้อใบงาน)"
+                    className="flex-1 rounded-lg border border-surface-200 px-2.5 py-2 text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyId === ticket.id || !prItemName.trim()}
+                    className="rounded-xl bg-purple-700 text-white px-4 py-2 text-xs font-semibold hover:bg-purple-800 disabled:opacity-50 shrink-0"
+                  >
+                    ส่งขอจัดซื้อทันที
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         )}
       </div>
