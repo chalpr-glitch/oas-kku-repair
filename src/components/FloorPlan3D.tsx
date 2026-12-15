@@ -1027,7 +1027,7 @@ export function FloorPlan3D({
                   onSelect(loc.id);
                 }}
                 title={`ห้อง ${loc.roomCode} ${loc.name} (${activeCount} งานค้าง)`}
-                className="absolute text-left focus:outline-none group"
+                className="absolute text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kku-500 rounded-md group"
                 style={{
                   left: `${geom.x}px`,
                   top: `${geom.y}px`,
@@ -1039,7 +1039,7 @@ export function FloorPlan3D({
               >
                 {/* Room Floor Plate */}
                 <div
-                  className="absolute inset-0 rounded-md transition-all"
+                  className="absolute inset-0 rounded-md transition-[border-color,background-color,box-shadow]"
                   style={{
                     backgroundColor: floorColor,
                     border: isSelected
@@ -1053,7 +1053,7 @@ export function FloorPlan3D({
 
                 {/* South (Front) Wall */}
                 <div
-                  className="absolute left-0 right-0 bottom-0 pointer-events-none transition-all"
+                  className="absolute left-0 right-0 bottom-0 pointer-events-none transition-[background-color]"
                   style={{
                     height: `${wallH}px`,
                     backgroundColor: isSelected
@@ -1067,7 +1067,7 @@ export function FloorPlan3D({
 
                 {/* North (Back) Wall */}
                 <div
-                  className="absolute left-0 right-0 top-0 pointer-events-none transition-all"
+                  className="absolute left-0 right-0 top-0 pointer-events-none transition-[background-color]"
                   style={{
                     height: `${wallH}px`,
                     backgroundColor: isSelected
@@ -1080,7 +1080,7 @@ export function FloorPlan3D({
 
                 {/* East (Right) Wall */}
                 <div
-                  className="absolute top-0 bottom-0 right-0 pointer-events-none transition-all"
+                  className="absolute top-0 bottom-0 right-0 pointer-events-none transition-[background-color]"
                   style={{
                     width: `${wallH}px`,
                     backgroundColor: isSelected
@@ -1093,7 +1093,7 @@ export function FloorPlan3D({
 
                 {/* West (Left) Wall */}
                 <div
-                  className="absolute top-0 bottom-0 left-0 pointer-events-none transition-all"
+                  className="absolute top-0 bottom-0 left-0 pointer-events-none transition-[background-color]"
                   style={{
                     width: `${wallH}px`,
                     backgroundColor: isSelected
@@ -1106,7 +1106,7 @@ export function FloorPlan3D({
 
                 {/* Translucent Roof / Room Label Plate */}
                 <div
-                  className="absolute inset-0 rounded-md flex flex-col items-center justify-center p-1 text-center transition-all"
+                  className="absolute inset-0 rounded-md flex flex-col items-center justify-center p-1 text-center transition-[border-color,background-color]"
                   style={{
                     transform: `translateZ(${wallH}px)`,
                     backgroundColor:
@@ -1238,7 +1238,7 @@ export function FloorPlan3D({
                   onSelectAsset?.(asset);
                 }}
                 title={`${asset.assetCode}: ${asset.name}`}
-                className="absolute z-20 focus:outline-none"
+                className="absolute z-20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kku-500 rounded-full"
                 style={{
                   left: `${(pos.x / 100) * SLAB_WIDTH}px`,
                   top: `${(pos.y / 100) * SLAB_HEIGHT}px`,

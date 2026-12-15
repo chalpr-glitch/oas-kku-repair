@@ -289,7 +289,7 @@ export default function HomePage() {
                 <Link
                   key={tile.label}
                   href={tile.href}
-                  className="group bg-white hover:bg-kku-50/70 rounded-2xl border border-surface-200 hover:border-kku-200 p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-2 shadow-sm transition-all"
+                  className="group bg-white hover:bg-kku-50/70 rounded-2xl border border-surface-200 hover:border-kku-200 p-3 sm:p-4 flex flex-col items-center justify-center text-center gap-2 shadow-sm transition-colors"
                 >
                   <div className="w-11 h-11 rounded-2xl bg-kku-50 group-hover:bg-kku-100 text-kku-600 flex items-center justify-center transition-colors">
                     <Icon className="w-5 h-5" />

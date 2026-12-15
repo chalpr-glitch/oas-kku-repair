@@ -26,7 +26,7 @@ export function TicketCard({ ticket }: { ticket: RepairTicket }) {
   return (
     <Link
       href={`/tickets/${ticket.id}`}
-      className="block bg-white rounded-xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-sm transition-all"
+      className="block bg-white rounded-xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-sm transition-[border-color,box-shadow]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex flex-wrap items-center gap-2">

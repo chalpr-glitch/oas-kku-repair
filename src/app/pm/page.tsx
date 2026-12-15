@@ -383,7 +383,8 @@ export default function PmSchedulesPage() {
                             [pm.id]: e.target.value,
                           }))
                         }
-                        placeholder="บันทึกผลการตรวจเช็กรอบนี้..."
+                        placeholder="บันทึกผลการตรวจเช็กรอบนี้…"
+                        aria-label={`บันทึกผลการตรวจเช็ค ${pm.title}`}
                         className="flex-1 rounded-xl border border-surface-200 px-3 py-1.5 text-xs"
                       />
                       <div className="flex items-center gap-2">

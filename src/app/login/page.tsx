@@ -76,7 +76,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-surface-50 px-4 py-10">
+    <main className="min-h-screen flex flex-col justify-center bg-surface-50 px-4 py-10">
       <div className="max-w-md w-full mx-auto">
         {/* Header */}
         <div className="text-center mb-6">
@@ -113,7 +113,7 @@ export default function LoginPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={signingIn || isDemoMode}
-              className={`w-full flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-all ${
+              className={`w-full flex items-center justify-center gap-3 rounded-xl px-4 py-3 text-sm font-semibold transition-colors ${
                 isDemoMode
                   ? "bg-stone-100 text-stone-400 cursor-not-allowed border border-stone-200"
                   : "bg-kku-600 text-white hover:bg-kku-700 shadow-sm"
@@ -121,7 +121,7 @@ export default function LoginPage() {
             >
               <ShieldCheck className="w-5 h-5" />
               {signingIn
-                ? "กำลังเชื่อมต่อ Google..."
+                ? "กำลังเชื่อมต่อ Google…"
                 : "เข้าสู่ระบบด้วยอีเมล @kku.ac.th"}
             </button>
             <p className="text-xs text-stone-500 text-center mt-2">
@@ -218,6 +218,6 @@ export default function LoginPage() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }

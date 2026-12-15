@@ -412,7 +412,7 @@ export default function ExecutiveDashboardPage() {
                           </div>
                           <div className="h-2.5 w-full rounded-full bg-surface-100 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-kku-600 transition-all"
+                              className="h-full rounded-full bg-kku-600 transition-[width]"
                               style={{ width: `${cat.percent}%` }}
                             />
                           </div>
@@ -442,7 +442,7 @@ export default function ExecutiveDashboardPage() {
                             </div>
                             <div className="h-2.5 w-full rounded-full bg-surface-100 overflow-hidden">
                               <div
-                                className="h-full rounded-full bg-amber-500 transition-all"
+                                className="h-full rounded-full bg-amber-500 transition-[width]"
                                 style={{ width: `${room.percent}%` }}
                               />
                             </div>

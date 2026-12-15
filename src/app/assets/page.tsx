@@ -587,7 +587,8 @@ function AssetsRegistryContent() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ค้นหาเลขครุภัณฑ์, รุ่น, ห้อง..."
+                placeholder="ค้นหาเลขครุภัณฑ์, รุ่น, ห้อง…"
+                aria-label="ค้นหาครุภัณฑ์"
                 className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
               />
             </div>
@@ -643,7 +644,7 @@ function AssetsRegistryContent() {
               return (
                 <div
                   key={asset.id}
-                  className="bg-white rounded-2xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-md hover:-translate-y-0.5 transition-all flex flex-col justify-between gap-3 shadow-sm"
+                  className="bg-white rounded-2xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-md hover:-translate-y-0.5 transition-[border-color,box-shadow,transform] flex flex-col justify-between gap-3 shadow-sm"
                 >
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-1.5">

@@ -289,6 +289,8 @@ export default function TechWorkbenchPage() {
                   <img
                     src={url}
                     alt={`รูปก่อนซ่อม ${idx + 1}`}
+                    width={80}
+                    height={80}
                     className="w-full h-full object-cover"
                   />
                 </a>
@@ -376,8 +378,13 @@ export default function TechWorkbenchPage() {
               onChange={(e) => setQuickNote(e.target.value)}
               placeholder={
                 canAccept
-                  ? "บันทึกเพิ่มเติมก่อนเข้าซ่อม (ไม่บังคับ)..."
-                  : "สรุปผลการซ่อมก่อนปิดงาน (ไม่บังคับ)..."
+                  ? "บันทึกเพิ่มเติมก่อนเข้าซ่อม (ไม่บังคับ)…"
+                  : "สรุปผลการซ่อมก่อนปิดงาน (ไม่บังคับ)…"
+              }
+              aria-label={
+                canAccept
+                  ? "บันทึกเพิ่มเติมก่อนเข้าซ่อม"
+                  : "สรุปผลการซ่อมก่อนปิดงาน"
               }
               className="w-full rounded-xl border border-kku-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
             />
@@ -521,7 +528,7 @@ export default function TechWorkbenchPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setFilter(active ? "active" : tile.id)}
-                className={`text-left rounded-xl border p-3.5 transition-all hover:shadow-sm ${
+                className={`text-left rounded-xl border p-3.5 transition-[border-color,box-shadow] hover:shadow-sm ${
                   active
                     ? tile.activeRing
                     : "bg-white border-surface-200 hover:border-stone-300"
@@ -586,7 +593,8 @@ export default function TechWorkbenchPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ค้นหาเลขใบงาน, ห้อง, อาการ, ครุภัณฑ์..."
+              placeholder="ค้นหาเลขใบงาน, ห้อง, อาการ, ครุภัณฑ์…"
+              aria-label="ค้นหารายการงานซ่อมในคิว"
               className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
             />
           </div>
@@ -666,7 +674,7 @@ export default function TechWorkbenchPage() {
                     key={ticket.id}
                     type="button"
                     onClick={() => handleSelectRow(ticket.id)}
-                    className={`w-full text-left relative overflow-hidden rounded-xl border p-3.5 pl-4 transition-all ${
+                    className={`w-full text-left relative overflow-hidden rounded-xl border p-3.5 pl-4 transition-[border-color,background-color,box-shadow] ${
                       selected
                         ? "bg-kku-50/80 border-kku-500 ring-1 ring-kku-500 shadow-sm"
                         : "bg-white border-surface-200 hover:border-kku-300 hover:shadow-sm"

@@ -484,6 +484,8 @@ export default function TicketDetailPage() {
                     <img
                       src={src}
                       alt={`รูปก่อนซ่อม ${i + 1}`}
+                      width={112}
+                      height={112}
                       className="w-full h-full object-cover"
                     />
                   </a>
@@ -609,6 +611,8 @@ export default function TicketDetailPage() {
                       <img
                         src={src}
                         alt={`รูปหลังซ่อม ${i + 1}`}
+                        width={112}
+                        height={112}
                         className="w-full h-full object-cover"
                       />
                     </a>
@@ -686,6 +690,8 @@ export default function TicketDetailPage() {
                         <img
                           src={p.previewUrl}
                           alt="รูปหลังซ่อม"
+                          width={80}
+                          height={80}
                           className="w-full h-full object-cover"
                         />
                         <button
@@ -1191,7 +1197,7 @@ export default function TicketDetailPage() {
                   disabled={ratingSaving}
                   className="rounded-xl bg-kku-600 text-white px-4 py-2 text-sm font-semibold hover:bg-kku-700 disabled:opacity-60"
                 >
-                  {ratingSaving ? "กำลังบันทึก..." : "ส่งคะแนนประเมิน"}
+                  {ratingSaving ? "กำลังบันทึก…" : "ส่งคะแนนประเมิน"}
                 </button>
               </form>
             ) : (

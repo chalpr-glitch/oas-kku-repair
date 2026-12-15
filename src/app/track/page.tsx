@@ -132,6 +132,7 @@ export default function PublicTrackLookupPage() {
               value={queryText}
               onChange={(e) => setQueryText(e.target.value)}
               placeholder="เช่น REP-69-0001 หรือ name@kku.ac.th"
+              aria-label="เลขใบงานหรืออีเมลที่ใช้แจ้งซ่อม"
               className="w-full rounded-full border border-surface-200 bg-surface-50 pl-10 pr-4 py-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-kku-500"
             />
           </div>
@@ -141,7 +142,7 @@ export default function PublicTrackLookupPage() {
             disabled={searching}
             className="w-full rounded-full bg-kku-600 text-white py-2.5 text-sm font-semibold hover:bg-kku-700 disabled:opacity-60"
           >
-            {searching ? "กำลังค้นหา..." : "ค้นหาใบแจ้งซ่อม"}
+            {searching ? "กำลังค้นหา…" : "ค้นหาใบแจ้งซ่อม"}
           </button>
         </form>
 

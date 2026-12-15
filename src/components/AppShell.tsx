@@ -170,6 +170,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface-50 pb-24 md:pb-10">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-kku-700 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
+      >
+        ข้ามไปยังเนื้อหาหลัก
+      </a>
       {/* Demo Mode Banner */}
       {isDemoMode && (
         <div className="bg-kku-900 text-kku-50 text-xs print:hidden">
@@ -411,7 +417,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
+      <main id="main-content" className="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
         {children}
       </main>
 

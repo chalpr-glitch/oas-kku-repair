@@ -77,7 +77,7 @@ export function Drawer({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain p-5">{children}</div>
 
         {footer && (
           <div className="border-t border-surface-200 p-4 bg-surface-50/70">
@@ -174,7 +174,7 @@ export function AlertDialog({
                 : "bg-kku-600 hover:bg-kku-700 text-white"
             }`}
           >
-            {isBusy ? "กำลังดำเนินการ..." : confirmLabel}
+            {isBusy ? "กำลังดำเนินการ…" : confirmLabel}
           </button>
         </div>
       </div>

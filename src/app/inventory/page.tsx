@@ -463,7 +463,8 @@ export default function InventoryPage() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="ค้นหา SKU, ชื่ออะไหล่..."
+                  placeholder="ค้นหา SKU, ชื่ออะไหล่…"
+                  aria-label="ค้นหารายการอะไหล่ในคลัง"
                   className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
                 />
               </div>

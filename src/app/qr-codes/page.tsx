@@ -133,6 +133,8 @@ export default function QrCodesPage() {
                 <img
                   src={qrMap[loc.id]}
                   alt={`QR Code ห้อง ${loc.roomCode}`}
+                  width={160}
+                  height={160}
                   className="w-40 h-40 object-contain"
                 />
               ) : (

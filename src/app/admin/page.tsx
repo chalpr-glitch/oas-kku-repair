@@ -665,7 +665,8 @@ function AdminPageContent() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="ค้นหาชื่อ, อีเมล, สังกัด..."
+                placeholder="ค้นหาชื่อ, อีเมล, สังกัด…"
+                aria-label="ค้นหารายชื่อบุคลากร"
                 className="w-full rounded-full border border-surface-200 bg-white pl-10 pr-4 py-2 text-xs"
               />
             </div>

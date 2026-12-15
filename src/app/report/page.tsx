@@ -643,7 +643,7 @@ function ReportFormContent() {
                           setManualAssetCode("");
                         }
                       }}
-                      className={`text-left rounded-xl border px-3 py-2 transition-all ${
+                      className={`text-left rounded-xl border px-3 py-2 transition-[border-color,background-color] ${
                         active
                           ? "border-kku-600 bg-kku-50 ring-1 ring-kku-600"
                           : "border-surface-200 bg-white hover:border-kku-300"
@@ -684,7 +684,7 @@ function ReportFormContent() {
                   key={cat.id}
                   type="button"
                   onClick={() => setCategory(cat.id)}
-                  className={`text-left rounded-xl border p-3 transition-all ${
+                  className={`text-left rounded-xl border p-3 transition-[border-color,background-color] ${
                     selected
                       ? "border-kku-600 bg-kku-50/60 ring-1 ring-kku-600"
                       : "border-surface-200 hover:border-stone-300 bg-white"
@@ -929,6 +929,8 @@ function ReportFormContent() {
                 <img
                   src={p.previewUrl}
                   alt={`รูปก่อนซ่อม ${idx + 1}`}
+                  width={96}
+                  height={96}
                   className="w-full h-full object-cover"
                 />
                 <button
@@ -974,7 +976,7 @@ function ReportFormContent() {
             className="inline-flex items-center gap-2 rounded-xl bg-kku-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-kku-700 disabled:opacity-60 shadow-sm transition-colors"
           >
             <Send className="w-4 h-4" />
-            {submitting ? "กำลังส่งใบแจ้งซ่อม..." : "ส่งใบแจ้งซ่อม"}
+            {submitting ? "กำลังส่งใบแจ้งซ่อม…" : "ส่งใบแจ้งซ่อม"}
           </button>
         </div>
       </form>

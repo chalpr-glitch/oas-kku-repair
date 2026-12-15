@@ -889,7 +889,8 @@ export default function ProcurementsPage() {
                             [pr.id]: e.target.value,
                           }))
                         }
-                        placeholder="ความเห็นผู้อนุมัติ / เหตุผลการตีกลับ..."
+                        placeholder="ความเห็นผู้อนุมัติ / เหตุผลการตีกลับ…"
+                        aria-label={`ความเห็นผู้อนุมัติสำหรับ ${pr.prNo}`}
                         className="flex-1 rounded-xl border border-surface-200 px-3 py-2 text-xs"
                       />
                       <div className="flex items-center gap-2">

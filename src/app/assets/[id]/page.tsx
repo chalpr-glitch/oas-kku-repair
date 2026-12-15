@@ -623,6 +623,8 @@ export default function AssetDetailPage() {
               <img
                 src={qrUrl}
                 alt={`QR ครุภัณฑ์ ${asset.assetCode}`}
+                width={144}
+                height={144}
                 className="w-36 h-36 object-contain"
               />
             ) : (

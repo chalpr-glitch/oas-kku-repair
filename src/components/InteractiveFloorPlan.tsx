@@ -836,6 +836,8 @@ export function InteractiveFloorPlan({
                 <img
                   src={customBgUrl}
                   alt="ผังอาคารพิมล กลกิจ ชั้น 5"
+                  width={980}
+                  height={540}
                   className="w-full h-full object-contain bg-white"
                 />
               ) : (
@@ -1163,7 +1165,7 @@ export function InteractiveFloorPlan({
                     onClick={() => handleSelectRoom(loc.id)}
                     style={{ left: pos.left, top: pos.top }}
                     title={`ห้อง ${loc.roomCode} ${loc.name} (${activeCount} งานค้าง)`}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-transform focus:outline-none ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 group transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kku-500 rounded-full ${
                       isSelected ? "z-20 scale-110" : "z-10 hover:z-20 hover:scale-110"
                     }`}
                   >
@@ -1239,7 +1241,7 @@ export function InteractiveFloorPlan({
                     onClick={() => handleSelectEquipment(asset)}
                     style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
                     title={`${asset.assetCode}: ${asset.name}`}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform focus:outline-none ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kku-500 rounded-full ${
                       isSelected ? "z-30 scale-125" : "z-20 hover:scale-110"
                     }`}
                   >
@@ -1433,9 +1435,9 @@ export function InteractiveFloorPlan({
                     {ZONE_LABELS[selectedLocation.zone]}
                   </span>
                 </div>
-                <h3 className="font-bold text-stone-900 text-base leading-snug">
+                <h2 className="font-bold text-stone-900 text-base leading-snug">
                   {selectedLocation.name}
-                </h3>
+                </h2>
                 <p className="text-xs text-stone-500 flex items-center gap-1">
                   <MapPin className="w-3.5 h-3.5 text-kku-600" />
                   {selectedLocation.building} ชั้น {selectedLocation.floor}
