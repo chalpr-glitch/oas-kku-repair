@@ -125,7 +125,7 @@ export default function TicketDetailPage() {
         setPrSubject(
           `ขออนุมัติจัดซื้อ/จัดจ้างซ่อมบำรุง ห้อง ${t.location.roomCode} ${t.location.name} (อ้างอิง ${t.ticketNo})`
         );
-        setPrReason(t.description);
+        setPrReason(t.description?.trim() || t.title);
       }
     } finally {
       setLoading(false);

@@ -5,12 +5,46 @@ import {
   STATUS_META,
 } from "@/lib/constants";
 import {
+  getFirebaseAdminDb,
   getNotificationHubHealth,
   lookupUserLineIdByEmail,
   pushLineFlex,
   sendEmailMessage,
 } from "@/lib/notification-service";
-import type { NotifyEventPayload } from "@/types/repair";
+import type {
+  InventoryItem,
+  NotifyEventPayload,
+  ProcurementRequest,
+  RepairTicket,
+} from "@/types/repair";
+
+const notifyRateMap = new Map<string, { count: number; resetAt: number }>();
+const NOTIFY_RATE_MAX = 20;
+const NOTIFY_RATE_WINDOW_MS = 5 * 60 * 1000;
+
+function checkNotifyRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = notifyRateMap.get(ip);
+  if (!entry || now > entry.resetAt) {
+    notifyRateMap.set(ip, { count: 1, resetAt: now + NOTIFY_RATE_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= NOTIFY_RATE_MAX) return false;
+  entry.count += 1;
+  return true;
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) =>
+    ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    })[char] || char
+  );
+}
 
 const EVENT_TITLES: Record<NotifyEventPayload["event"], string> = {
   ticket_created: "แจ้งซ่อมใหม่เข้าสู่ระบบ",
@@ -282,36 +316,123 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
+    const ip =
+      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    if (!checkNotifyRateLimit(ip)) {
+      return NextResponse.json(
+        { ok: false, error: "Too many notification requests" },
+        { status: 429 }
+      );
+    }
+
     const payload = (await req.json()) as NotifyEventPayload;
-    if (!payload?.event || (!payload.ticket && !payload.procurement && !payload.inventoryItem)) {
+    if (
+      !payload?.event ||
+      !EVENT_TITLES[payload.event] ||
+      (!payload.ticket && !payload.procurement && !payload.inventoryItem)
+    ) {
       return NextResponse.json(
         { ok: false, error: "Invalid notification payload" },
         { status: 400 }
       );
     }
 
+    // ในโหมด Live Firebase: ตรวจสอบว่าเอกสารอ้างอิงมีอยู่จริงใน Firestore และใช้ข้อมูลผู้รับจากฐานข้อมูลจริง
+    let verifiedTicket = payload.ticket;
+    let verifiedProcurement = payload.procurement;
+    let verifiedInventory = payload.inventoryItem;
+
+    const db = getFirebaseAdminDb();
+    if (db) {
+      if (payload.ticket) {
+        const ticketId = (payload.ticket.ticketNo || payload.ticket.id || "").trim();
+        if (!ticketId) {
+          return NextResponse.json(
+            { ok: false, error: "Missing ticket identifier" },
+            { status: 400 }
+          );
+        }
+        const snap = await db.collection("tickets").doc(ticketId).get();
+        if (!snap.exists) {
+          return NextResponse.json(
+            { ok: false, error: "Ticket not found" },
+            { status: 404 }
+          );
+        }
+        verifiedTicket = {
+          id: snap.id,
+          ...(snap.data() as Omit<RepairTicket, "id">),
+        };
+      } else if (payload.procurement) {
+        const prId = (payload.procurement.prNo || payload.procurement.id || "").trim();
+        if (!prId) {
+          return NextResponse.json(
+            { ok: false, error: "Missing procurement identifier" },
+            { status: 400 }
+          );
+        }
+        const snap = await db.collection("procurements").doc(prId).get();
+        if (!snap.exists) {
+          return NextResponse.json(
+            { ok: false, error: "Procurement request not found" },
+            { status: 404 }
+          );
+        }
+        verifiedProcurement = {
+          id: snap.id,
+          ...(snap.data() as Omit<ProcurementRequest, "id">),
+        };
+      } else if (payload.inventoryItem) {
+        const itemId = (payload.inventoryItem.id || "").trim();
+        if (!itemId) {
+          return NextResponse.json(
+            { ok: false, error: "Missing inventory item identifier" },
+            { status: 400 }
+          );
+        }
+        const snap = await db.collection("inventory").doc(itemId).get();
+        if (!snap.exists) {
+          return NextResponse.json(
+            { ok: false, error: "Inventory item not found" },
+            { status: 404 }
+          );
+        }
+        verifiedInventory = {
+          id: snap.id,
+          ...(snap.data() as Omit<InventoryItem, "id">),
+        };
+      }
+    }
+
+    const verifiedPayload: NotifyEventPayload = {
+      ...payload,
+      ticket: verifiedTicket,
+      procurement: verifiedProcurement,
+      inventoryItem: verifiedInventory,
+    };
+
     const appUrl =
       process.env.NEXT_PUBLIC_APP_URL || "https://oas-kku-repair.vercel.app";
     const defaultLineGroup = process.env.LINE_DEFAULT_GROUP_ID;
 
-    const flexMessage = buildLineFlexMessage(payload, appUrl);
+    const flexMessage = buildLineFlexMessage(verifiedPayload, appUrl);
 
     // 1. ค้นหา LINE User ID อัตโนมัติจาก Firestore (หากบน ticket ยังไม่ได้เก็บ lineUserId)
     const primaryRecipientEmail =
-      payload.event === "low_stock_alert"
+      verifiedPayload.event === "low_stock_alert"
         ? "cprako@kku.ac.th"
-        : payload.event === "pr_created"
+        : verifiedPayload.event === "pr_created"
         ? "praysu@kku.ac.th"
-        : payload.event === "ticket_created"
-        ? payload.ticket?.assignee?.email || payload.ticket?.requester.email
-        : payload.ticket?.requester.email || payload.procurement?.createdBy;
+        : verifiedPayload.event === "ticket_created"
+        ? verifiedTicket?.assignee?.email || verifiedTicket?.requester.email
+        : verifiedTicket?.requester.email || verifiedProcurement?.createdBy;
 
     const lookedUpLineId = primaryRecipientEmail
       ? await lookupUserLineIdByEmail(primaryRecipientEmail)
       : null;
 
     const targetLineId =
-      payload.ticket?.assignee?.lineUserId ||
+      verifiedTicket?.assignee?.lineUserId ||
       lookedUpLineId ||
       defaultLineGroup ||
       "";
@@ -320,27 +441,27 @@ export async function POST(req: Request) {
 
     // 2. ส่ง Email (รองรับทั้ง Gmail SMTP และ Resend API อัตโนมัติ)
     const refCode =
-      payload.ticket?.ticketNo ||
-      payload.procurement?.prNo ||
-      payload.inventoryItem?.sku ||
+      verifiedTicket?.ticketNo ||
+      verifiedProcurement?.prNo ||
+      verifiedInventory?.sku ||
       "OAS";
-    const subject = `[ระบบแจ้งซ่อม มข. • ${refCode}] ${EVENT_TITLES[payload.event]}`;
-    const targetUrl = payload.ticket
-      ? `${appUrl.replace(/\/$/, "")}/tickets/${payload.ticket.id}`
-      : payload.procurement
+    const subject = `[ระบบแจ้งซ่อม มข. • ${refCode}] ${EVENT_TITLES[verifiedPayload.event]}`;
+    const targetUrl = verifiedTicket
+      ? `${appUrl.replace(/\/$/, "")}/tickets/${encodeURIComponent(verifiedTicket.id)}`
+      : verifiedProcurement
       ? `${appUrl.replace(/\/$/, "")}/procurements`
       : `${appUrl.replace(/\/$/, "")}/inventory`;
 
     const html = `
       <div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
-        <h2 style="color:#246B45;margin-bottom:4px">${EVENT_TITLES[payload.event]}</h2>
-        <p><strong>รหัสอ้างอิง:</strong> ${refCode}</p>
-        ${payload.ticket ? `<p><strong>หัวข้อ:</strong> ${payload.ticket.title}</p><p><strong>สถานที่:</strong> ห้อง ${payload.ticket.location.roomCode} ${payload.ticket.location.name}</p>` : ""}
-        ${payload.procurement ? `<p><strong>เรื่อง:</strong> ${payload.procurement.subject}</p><p><strong>วงเงินประมาณการ:</strong> ${payload.procurement.totalAmount.toLocaleString()} บาท</p>` : ""}
-        ${payload.inventoryItem ? `<p><strong>รายการพัสดุ:</strong> ${payload.inventoryItem.name} (คงเหลือ ${payload.inventoryItem.qtyOnHand} ${payload.inventoryItem.unit})</p>` : ""}
-        ${payload.note ? `<p><strong>หมายเหตุ:</strong> ${payload.note}</p>` : ""}
+        <h2 style="color:#246B45;margin-bottom:4px">${escapeHtml(EVENT_TITLES[verifiedPayload.event])}</h2>
+        <p><strong>รหัสอ้างอิง:</strong> ${escapeHtml(refCode)}</p>
+        ${verifiedTicket ? `<p><strong>หัวข้อ:</strong> ${escapeHtml(verifiedTicket.title)}</p><p><strong>สถานที่:</strong> ห้อง ${escapeHtml(verifiedTicket.location.roomCode)} ${escapeHtml(verifiedTicket.location.name)}</p>` : ""}
+        ${verifiedProcurement ? `<p><strong>เรื่อง:</strong> ${escapeHtml(verifiedProcurement.subject)}</p><p><strong>วงเงินประมาณการ:</strong> ${verifiedProcurement.totalAmount.toLocaleString()} บาท</p>` : ""}
+        ${verifiedInventory ? `<p><strong>รายการพัสดุ:</strong> ${escapeHtml(verifiedInventory.name)} (คงเหลือ ${verifiedInventory.qtyOnHand} ${escapeHtml(verifiedInventory.unit)})</p>` : ""}
+        ${verifiedPayload.note ? `<p><strong>หมายเหตุ:</strong> ${escapeHtml(verifiedPayload.note)}</p>` : ""}
         <p style="margin-top:16px">
-          <a href="${targetUrl}" style="background:#246B45;color:#fff;padding:10px 18px;text-decoration:none;border-radius:999px;font-weight:bold">
+          <a href="${escapeHtml(targetUrl)}" style="background:#246B45;color:#fff;padding:10px 18px;text-decoration:none;border-radius:999px;font-weight:bold">
             เปิดดูในระบบ OAS KKU Repair
           </a>
         </p>
