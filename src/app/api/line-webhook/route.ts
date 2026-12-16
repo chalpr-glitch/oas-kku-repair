@@ -83,6 +83,7 @@ export async function POST(req: Request) {
         replyToken?: string;
         source?: { type: string; userId?: string; groupId?: string };
         message?: { type: string; text?: string };
+        postback?: { data?: string };
       }>;
     };
 
@@ -90,12 +91,44 @@ export async function POST(req: Request) {
     const db = getAdminDb();
 
     for (const ev of events) {
-      if (ev.type !== "message" || ev.message?.type !== "text") continue;
-      const text = (ev.message.text || "").trim();
-      const lower = text.toLowerCase();
       const replyToken = ev.replyToken || "";
       const userId = ev.source?.userId;
       const groupId = ev.source?.groupId;
+
+      // 0. รับการประเมินความพึงพอใจ 1–5 ดาวจากปุ่ม Postback ใน LINE Flex Message
+      if (ev.type === "postback" && ev.postback?.data) {
+        const params = new URLSearchParams(ev.postback.data);
+        if (params.get("action") === "rate") {
+          const ticketId = (params.get("ticketId") || "").trim();
+          const score = Number(params.get("score"));
+          if (!db || !ticketId || !Number.isInteger(score) || score < 1 || score > 5) {
+            await replyLine(replyToken, "ไม่สามารถบันทึกคะแนนได้ในขณะนี้");
+            continue;
+          }
+          const ticketRef = db.collection("tickets").doc(ticketId);
+          const snap = await ticketRef.get();
+          if (!snap.exists) {
+            await replyLine(replyToken, `ไม่พบใบงาน ${ticketId} ในระบบ`);
+            continue;
+          }
+          const nowIso = new Date().toISOString();
+          await ticketRef.update({
+            rating: score,
+            ratedAt: nowIso,
+            updatedAt: nowIso,
+          });
+          const ticketNo = String(snap.data()?.ticketNo || ticketId);
+          await replyLine(
+            replyToken,
+            `🙏 ขอบคุณสำหรับการประเมิน ${score}/5 ดาวครับ!\nระบบบันทึกคะแนนเข้าใบงาน ${ticketNo} เรียบร้อยแล้ว`
+          );
+        }
+        continue;
+      }
+
+      if (ev.type !== "message" || ev.message?.type !== "text") continue;
+      const text = (ev.message.text || "").trim();
+      const lower = text.toLowerCase();
 
       // 1. เช็ก Group ID / User ID สำหรับตั้งค่า
       if (lower === "id" || lower === "groupid" || lower === "เช็กไอดี") {

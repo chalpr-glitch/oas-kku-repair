@@ -13,6 +13,12 @@ export default function QrCodesPage() {
   const [qrMap, setQrMap] = useState<Record<string, string>>({});
   const [zoneFilter, setZoneFilter] = useState("all");
   const [baseUrl, setBaseUrl] = useState("http://localhost:3001");
+  const [qrMode, setQrMode] = useState<"web" | "liff">(() =>
+    process.env.NEXT_PUBLIC_LINE_LIFF_ID ? "liff" : "web"
+  );
+  const [liffId, setLiffId] = useState(
+    process.env.NEXT_PUBLIC_LINE_LIFF_ID || ""
+  );
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -24,11 +30,15 @@ export default function QrCodesPage() {
   useEffect(() => {
     let active = true;
     const cleanBase = baseUrl.replace(/\/$/, "");
+    const cleanLiffId = liffId.trim();
     Promise.all(
       locations.map(async (loc) => {
-        const target = `${cleanBase}/report?room=${encodeURIComponent(
-          loc.roomCode
-        )}`;
+        const target =
+          qrMode === "liff" && cleanLiffId
+            ? `https://liff.line.me/${encodeURIComponent(
+                cleanLiffId
+              )}?room=${encodeURIComponent(loc.roomCode)}`
+            : `${cleanBase}/report?room=${encodeURIComponent(loc.roomCode)}`;
         const dataUrl = await QRCode.toDataURL(target, {
           width: 240,
           margin: 1,
@@ -43,7 +53,7 @@ export default function QrCodesPage() {
     return () => {
       active = false;
     };
-  }, [locations, baseUrl]);
+  }, [locations, baseUrl, qrMode, liffId]);
 
   const filtered = useMemo(() => {
     if (zoneFilter === "all") return locations;
@@ -74,37 +84,88 @@ export default function QrCodesPage() {
           </button>
         </div>
 
-        <div className="bg-white rounded-xl border border-surface-200 p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between print:hidden">
-          <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2">
-            <label
-              htmlFor="qr-base-url"
-              className="text-xs font-semibold text-stone-700 shrink-0"
+        <div className="bg-white rounded-xl border border-surface-200 p-4 flex flex-col gap-3 print:hidden">
+          <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-stone-700 shrink-0">
+                โหมด QR:
+              </span>
+              <div className="inline-flex rounded-lg border border-surface-200 p-0.5 bg-surface-50">
+                <button
+                  type="button"
+                  onClick={() => setQrMode("web")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    qrMode === "web"
+                      ? "bg-white text-stone-900 shadow-sm"
+                      : "text-stone-500 hover:text-stone-800"
+                  }`}
+                >
+                  เปิดหน้าเว็บ
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrMode("liff")}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    qrMode === "liff"
+                      ? "bg-emerald-600 text-white shadow-sm"
+                      : "text-stone-500 hover:text-stone-800"
+                  }`}
+                >
+                  เปิดใน LINE (LIFF)
+                </button>
+              </div>
+            </div>
+
+            <select
+              aria-label="กรองตามโซน"
+              value={zoneFilter}
+              onChange={(e) => setZoneFilter(e.target.value)}
+              className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs text-stone-700"
             >
-              URL ระบบสำหรับฝังใน QR:
-            </label>
-            <input
-              id="qr-base-url"
-              type="url"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://repair.oas.kku.ac.th"
-              className="flex-1 rounded-lg border border-surface-200 px-3 py-1.5 text-xs font-mono"
-            />
+              <option value="all">ทุกโซน ({locations.length} จุด)</option>
+              <option value="meeting_room">ห้องประชุม / อบรม</option>
+              <option value="executive">สำนักงานผู้บริหาร</option>
+              <option value="office">ห้องปฏิบัติงาน</option>
+              <option value="storage">คลังพัสดุ</option>
+              <option value="common">พื้นที่ส่วนกลาง / ห้องน้ำ</option>
+            </select>
           </div>
 
-          <select
-            aria-label="กรองตามโซน"
-            value={zoneFilter}
-            onChange={(e) => setZoneFilter(e.target.value)}
-            className="rounded-lg border border-surface-200 bg-white px-3 py-1.5 text-xs text-stone-700"
-          >
-            <option value="all">ทุกโซน ({locations.length} จุด)</option>
-            <option value="meeting_room">ห้องประชุม / อบรม</option>
-            <option value="executive">สำนักงานผู้บริหาร</option>
-            <option value="office">ห้องปฏิบัติงาน</option>
-            <option value="storage">คลังพัสดุ</option>
-            <option value="common">พื้นที่ส่วนกลาง / ห้องน้ำ</option>
-          </select>
+          {qrMode === "liff" ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label
+                htmlFor="qr-liff-id"
+                className="text-xs font-semibold text-emerald-800 shrink-0"
+              >
+                LINE LIFF ID:
+              </label>
+              <input
+                id="qr-liff-id"
+                type="text"
+                value={liffId}
+                onChange={(e) => setLiffId(e.target.value)}
+                placeholder="เช่น 2006xxxxxx-xxxxxxxx (หรือตั้งค่า NEXT_PUBLIC_LINE_LIFF_ID)"
+                className="flex-1 rounded-lg border border-emerald-200 bg-emerald-50/40 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label
+                htmlFor="qr-base-url"
+                className="text-xs font-semibold text-stone-700 shrink-0"
+              >
+                URL ระบบสำหรับฝังใน QR:
+              </label>
+              <input
+                id="qr-base-url"
+                type="url"
+                value={baseUrl}
+                onChange={(e) => setBaseUrl(e.target.value)}
+                placeholder="https://repair.oas.kku.ac.th"
+                className="flex-1 rounded-lg border border-surface-200 px-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+          )}
         </div>
 
         {/* Printable QR Cards Grid */}

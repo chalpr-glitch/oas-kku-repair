@@ -140,7 +140,54 @@ function ReportFormContent() {
   // Public Guest Reporter fields (ใช้เมื่อไม่ได้ Login)
   const [reporterName, setReporterName] = useState("");
   const [reporterEmail, setReporterEmail] = useState("");
+  const [liffProfile, setLiffProfile] = useState<{
+    userId: string;
+    displayName: string;
+  } | null>(null);
   const [honeypot, setHoneypot] = useState("");
+
+  useEffect(() => {
+    const liffId = process.env.NEXT_PUBLIC_LINE_LIFF_ID?.trim();
+    if (!liffId || typeof window === "undefined") return;
+
+    type LiffGlobal = {
+      init: (cfg: { liffId: string }) => Promise<void>;
+      isLoggedIn: () => boolean;
+      getProfile: () => Promise<{ userId: string; displayName: string }>;
+    };
+
+    const initLiff = async () => {
+      const w = window as unknown as { liff?: LiffGlobal };
+      if (!w.liff) return;
+      try {
+        await w.liff.init({ liffId });
+        if (w.liff.isLoggedIn()) {
+          const profile = await w.liff.getProfile();
+          setLiffProfile({
+            userId: profile.userId,
+            displayName: profile.displayName,
+          });
+          setReporterName((prev) => prev || profile.displayName);
+        }
+      } catch (err) {
+        console.warn("LINE LIFF init skipped:", err);
+      }
+    };
+
+    const w = window as unknown as { liff?: LiffGlobal };
+    if (w.liff) {
+      initLiff();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://static.line-scdn.net/liff/edge/2/sdk.js";
+    script.async = true;
+    script.onload = () => {
+      void initLiff();
+    };
+    document.body.appendChild(script);
+  }, []);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -368,6 +415,7 @@ function ReportFormContent() {
         body: JSON.stringify({
           reporterName: reporterName.trim(),
           reporterEmail: reporterEmail.trim().toLowerCase(),
+          reporterLineUserId: liffProfile?.userId || undefined,
           locationId,
           category,
           title: title.trim(),
@@ -481,12 +529,19 @@ function ReportFormContent() {
           />
         </div>
 
-        {/* Guest Reporter Info: ชื่อผู้แจ้ง + Email (แสดงเฉพาะตอนยังไม่ Login) */}
+        {/* Guest Reporter Info: ชื่อผู้แจ้ง + Email (หรือเชื่อม LINE LIFF อัตโนมัติ) */}
         {isGuest && (
           <div className="rounded-xl bg-kku-50/50 border border-kku-200 p-4 space-y-3">
-            <p className="text-sm font-bold text-kku-900">
-              ข้อมูลผู้แจ้งซ่อม (ไม่ต้องเข้าสู่ระบบ)
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-kku-900">
+                ข้อมูลผู้แจ้งซ่อม (ไม่ต้องเข้าสู่ระบบ)
+              </p>
+              {liffProfile && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 border border-emerald-300 px-3 py-1 text-[11px] font-bold text-emerald-900">
+                  ✓ เชื่อมต่อ LINE: {liffProfile.displayName} (แจ้งเตือนกลับทาง LINE)
+                </span>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label
@@ -522,13 +577,19 @@ function ReportFormContent() {
                   <span className="inline-flex items-center gap-1">
                     <Mail className="w-3.5 h-3.5 text-kku-600" />
                     อีเมลสำหรับรับแจ้งเตือน{" "}
-                    <span className="text-red-600">*</span>
+                    {liffProfile ? (
+                      <span className="text-[11px] font-normal text-stone-500">
+                        (ไม่บังคับ — ส่งทาง LINE แล้ว)
+                      </span>
+                    ) : (
+                      <span className="text-red-600">*</span>
+                    )}
                   </span>
                 </label>
                 <input
                   id="reporterEmail"
                   type="email"
-                  required
+                  required={!liffProfile}
                   autoComplete="email"
                   value={reporterEmail}
                   onChange={(e) => setReporterEmail(e.target.value)}

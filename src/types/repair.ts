@@ -80,6 +80,7 @@ export interface TicketRequester {
   departmentSub: string;
   tel: string;
   sarabanPrefix: string;
+  lineUserId?: string | null;
 }
 
 export interface TicketAssignee {

@@ -266,6 +266,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       reporterName?: string;
       reporterEmail?: string;
+      reporterLineUserId?: string;
       locationId?: string;
       category?: RepairCategory;
       title?: string;
@@ -282,7 +283,13 @@ export async function POST(req: Request) {
     }
 
     const reporterName = (body.reporterName || "").trim();
-    const reporterEmail = (body.reporterEmail || "").trim().toLowerCase();
+    const reporterLineUserId = (body.reporterLineUserId || "").trim();
+    const rawEmail = (body.reporterEmail || "").trim().toLowerCase();
+    const reporterEmail =
+      rawEmail ||
+      (reporterLineUserId
+        ? `line-${reporterLineUserId.slice(-8).toLowerCase()}@line.local`
+        : "");
     const title = (body.title || "").trim();
     const description = (body.description || "").trim();
     const category = body.category as RepairCategory;
@@ -293,9 +300,15 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
+    if (!reporterLineUserId && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reporterEmail)) {
       return NextResponse.json(
         { ok: false, error: "กรุณาระบุอีเมลที่ถูกต้องเพื่อรับการแจ้งเตือนสถานะ" },
+        { status: 400 }
+      );
+    }
+    if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+      return NextResponse.json(
+        { ok: false, error: "รูปแบบอีเมลไม่ถูกต้อง" },
         { status: 400 }
       );
     }
@@ -349,24 +362,46 @@ export async function POST(req: Request) {
       );
     }
 
-    // ถ้าอีเมลตรงกับบุคลากรในสำนักฯ ดึงข้อมูลสังกัดให้อัตโนมัติ (เช็ค Firestore จริงก่อน)
+    // ถ้าอีเมลหรือ LINE User ID ตรงกับบุคลากรในสำนักฯ ดึงข้อมูลสังกัดให้อัตโนมัติ
     let matchedStaff: OasUser | undefined;
     if (db) {
-      const userSnap = await db.collection("users").doc(reporterEmail).get();
-      if (userSnap.exists) {
-        matchedStaff = {
-          id: userSnap.id,
-          ...(userSnap.data() as Omit<OasUser, "id">),
-        };
+      if (rawEmail) {
+        const userSnap = await db.collection("users").doc(rawEmail).get();
+        if (userSnap.exists) {
+          matchedStaff = {
+            id: userSnap.id,
+            ...(userSnap.data() as Omit<OasUser, "id">),
+          };
+        }
+      }
+      if (!matchedStaff && reporterLineUserId) {
+        const lineSnap = await db
+          .collection("users")
+          .where("lineUserId", "==", reporterLineUserId)
+          .limit(1)
+          .get();
+        if (!lineSnap.empty) {
+          const d = lineSnap.docs[0];
+          matchedStaff = {
+            id: d.id,
+            ...(d.data() as Omit<OasUser, "id">),
+          };
+        }
       }
     }
-    if (!matchedStaff) {
+    if (!matchedStaff && rawEmail) {
       matchedStaff = SEED_USERS.find(
-        (u) => u.email.toLowerCase() === reporterEmail
+        (u) => u.email.toLowerCase() === rawEmail
       );
     }
+    const effectiveLineUserId =
+      reporterLineUserId || matchedStaff?.lineUserId || null;
     const requesterProfile: OasUser = matchedStaff
-      ? { ...matchedStaff, fullName: reporterName || matchedStaff.fullName }
+      ? {
+          ...matchedStaff,
+          fullName: reporterName || matchedStaff.fullName,
+          lineUserId: effectiveLineUserId,
+        }
       : {
           id: reporterEmail,
           oasId: "GUEST",
@@ -374,20 +409,24 @@ export async function POST(req: Request) {
           firstName: reporterName,
           lastName: "",
           fullName: reporterName,
-          position: "ผู้แจ้งซ่อม (QR Public)",
-          departmentMain: "สำนักบริการวิชาการ (แจ้งผ่าน QR)",
+          position: reporterLineUserId
+            ? "ผู้แจ้งซ่อม (LINE LIFF)"
+            : "ผู้แจ้งซ่อม (QR Public)",
+          departmentMain: reporterLineUserId
+            ? "สำนักบริการวิชาการ (แจ้งผ่าน LINE)"
+            : "สำนักบริการวิชาการ (แจ้งผ่าน QR)",
           departmentSub: "-",
-          status: "ผู้แจ้งผ่าน QR",
+          status: reporterLineUserId ? "ผู้แจ้งผ่าน LINE" : "ผู้แจ้งผ่าน QR",
           email: reporterEmail,
           supervisorEmail: "",
           tel: "-",
           sarabanPrefix: "อว 660206.1/",
           staffType: "บุคคลภายนอก/ผู้ใช้งาน",
-          legacyUserType: "ผู้แจ้งผ่าน QR",
+          legacyUserType: reporterLineUserId ? "ผู้แจ้งผ่าน LINE" : "ผู้แจ้งผ่าน QR",
           legacyRole: "ผู้ใช้งาน",
           roles: ["user"],
           assignedCategories: [],
-          lineUserId: null,
+          lineUserId: effectiveLineUserId,
           isActive: true,
         };
 
@@ -448,6 +487,7 @@ export async function POST(req: Request) {
         departmentSub: requesterProfile.departmentSub,
         tel: requesterProfile.tel,
         sarabanPrefix: requesterProfile.sarabanPrefix,
+        lineUserId: requesterProfile.lineUserId ?? null,
       },
       assignee: autoAssignee
         ? {

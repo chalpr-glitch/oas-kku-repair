@@ -72,7 +72,11 @@ const EVENT_COLORS: Record<NotifyEventPayload["event"], string> = {
   pr_rejected: "#E11D48",
 };
 
-function buildLineFlexMessage(payload: NotifyEventPayload, appUrl: string) {
+function buildLineFlexMessage(
+  payload: NotifyEventPayload,
+  appUrl: string,
+  options?: { includeRatingButtons?: boolean }
+) {
   const { ticket, procurement, inventoryItem, event, note } = payload;
   const headerColor = EVENT_COLORS[event];
   const title = EVENT_TITLES[event];
@@ -289,8 +293,40 @@ function buildLineFlexMessage(payload: NotifyEventPayload, appUrl: string) {
       footer: {
         type: "box",
         layout: "vertical",
+        spacing: "sm",
         paddingAll: "12px",
         contents: [
+          ...(options?.includeRatingButtons && event === "ticket_completed"
+            ? [
+                {
+                  type: "text",
+                  text: "กรุณาให้คะแนนความพึงพอใจงานซ่อม:",
+                  size: "xs",
+                  weight: "bold",
+                  color: "#475569",
+                  align: "center",
+                },
+                {
+                  type: "box",
+                  layout: "horizontal",
+                  spacing: "xs",
+                  contents: [1, 2, 3, 4, 5].map((score) => ({
+                    type: "button",
+                    style: "secondary",
+                    height: "sm",
+                    flex: 1,
+                    action: {
+                      type: "postback",
+                      label: `${score}★`,
+                      displayText: `ให้คะแนน ${score} ดาว (${ticket.ticketNo})`,
+                      data: `action=rate&ticketId=${encodeURIComponent(
+                        ticket.id
+                      )}&score=${score}`,
+                    },
+                  })),
+                },
+              ]
+            : []),
           {
             type: "button",
             style: "primary",
@@ -415,9 +451,17 @@ export async function POST(req: Request) {
       process.env.NEXT_PUBLIC_APP_URL || "https://oas-kku-repair.vercel.app";
     const defaultLineGroup = process.env.LINE_DEFAULT_GROUP_ID;
 
-    const flexMessage = buildLineFlexMessage(verifiedPayload, appUrl);
+    // 1. ค้นหา LINE User ID และส่ง Flex Message ตามบทบาท
+    const isTicketStatusForRequester =
+      verifiedPayload.event === "ticket_in_progress" ||
+      verifiedPayload.event === "ticket_waiting_procurement" ||
+      verifiedPayload.event === "ticket_completed" ||
+      verifiedPayload.event === "ticket_cancelled";
 
-    // 1. ค้นหา LINE User ID อัตโนมัติจาก Firestore (หากบน ticket ยังไม่ได้เก็บ lineUserId)
+    const flexMessage = buildLineFlexMessage(verifiedPayload, appUrl, {
+      includeRatingButtons: verifiedPayload.event === "ticket_completed",
+    });
+
     const primaryRecipientEmail =
       verifiedPayload.event === "low_stock_alert"
         ? "cprako@kku.ac.th"
@@ -427,17 +471,48 @@ export async function POST(req: Request) {
         ? verifiedTicket?.assignee?.email || verifiedTicket?.requester.email
         : verifiedTicket?.requester.email || verifiedProcurement?.createdBy;
 
-    const lookedUpLineId = primaryRecipientEmail
-      ? await lookupUserLineIdByEmail(primaryRecipientEmail)
-      : null;
+    const lookedUpLineId =
+      primaryRecipientEmail && !primaryRecipientEmail.endsWith("@line.local")
+        ? await lookupUserLineIdByEmail(primaryRecipientEmail)
+        : null;
 
-    const targetLineId =
-      verifiedTicket?.assignee?.lineUserId ||
-      lookedUpLineId ||
-      defaultLineGroup ||
-      "";
+    const requesterLineId =
+      verifiedTicket?.requester.lineUserId ||
+      (verifiedTicket?.requester.email &&
+      !verifiedTicket.requester.email.endsWith("@line.local")
+        ? await lookupUserLineIdByEmail(verifiedTicket.requester.email)
+        : null);
+
+    const targetLineId = isTicketStatusForRequester
+      ? requesterLineId || defaultLineGroup || ""
+      : verifiedTicket?.assignee?.lineUserId ||
+        lookedUpLineId ||
+        defaultLineGroup ||
+        "";
 
     const lineResult = await pushLineFlex(targetLineId, flexMessage);
+
+    // เมื่อเปิดใบงานใหม่ หรือปิดงาน: ส่งการ์ดยืนยัน/ปุ่มให้คะแนนกลับไปยัง LINE ของผู้แจ้งโดยตรงด้วย (Traffy Fondue Loop)
+    let requesterLineResult: Awaited<ReturnType<typeof pushLineFlex>> | null =
+      null;
+    if (
+      verifiedTicket &&
+      requesterLineId &&
+      (verifiedPayload.event === "ticket_created" ||
+        verifiedPayload.event === "ticket_completed")
+    ) {
+      if (
+        verifiedPayload.event === "ticket_created" &&
+        requesterLineId !== targetLineId
+      ) {
+        requesterLineResult = await pushLineFlex(requesterLineId, flexMessage);
+      } else if (verifiedPayload.event === "ticket_completed") {
+        const ratingFlex = buildLineFlexMessage(verifiedPayload, appUrl, {
+          includeRatingButtons: true,
+        });
+        requesterLineResult = await pushLineFlex(requesterLineId, ratingFlex);
+      }
+    }
 
     // 2. ส่ง Email (รองรับทั้ง Gmail SMTP และ Resend API อัตโนมัติ)
     const refCode =
@@ -468,8 +543,12 @@ export async function POST(req: Request) {
       </div>
     `;
 
+    const canSendEmail =
+      Boolean(primaryRecipientEmail) &&
+      !primaryRecipientEmail!.endsWith("@line.local");
+
     const emailResult = await sendEmailMessage({
-      to: primaryRecipientEmail ? [primaryRecipientEmail] : [],
+      to: canSendEmail ? [primaryRecipientEmail!] : [],
       subject,
       html,
       source: "repair",
@@ -479,6 +558,7 @@ export async function POST(req: Request) {
       ok: true,
       channels: {
         line: lineResult,
+        requesterLine: requesterLineResult,
         email: emailResult,
       },
       flexPreview: flexMessage,
