@@ -116,6 +116,8 @@ function ReportFormContent() {
   const [editingRoom, setEditingRoom] = useState(
     !initialRoomParam && !initialAssetParam
   );
+  const [roomZoneFilter, setRoomZoneFilter] = useState<"all" | LocationZone>("all");
+  const [roomQuery, setRoomQuery] = useState("");
   const [selectedAssetId, setSelectedAssetId] = useState(initialAssetParam);
   const [manualAssetCode, setManualAssetCode] = useState("");
   const [category, setCategory] = useState<RepairCategory>(
@@ -281,11 +283,24 @@ function ReportFormContent() {
   const handleLocationChange = (nextId: string) => {
     setLocationId(nextId);
     setSelectedAssetId("");
+    setEditingRoom(false);
     const found = locations.find((l) => l.id === nextId);
     if (found) {
       setPriority(found.defaultPriority);
     }
   };
+
+  const filteredRoomList = useMemo(() => {
+    const q = roomQuery.trim().toLowerCase();
+    return locations.filter((l) => {
+      if (roomZoneFilter !== "all" && l.zone !== roomZoneFilter) return false;
+      if (!q) return true;
+      return (
+        l.roomCode.toLowerCase().includes(q) ||
+        l.name.toLowerCase().includes(q)
+      );
+    });
+  }, [locations, roomZoneFilter, roomQuery]);
 
   const autoAssignee = useMemo(
     () => resolveAutoAssignee(category, allUsers),
@@ -646,44 +661,89 @@ function ReportFormContent() {
               </button>
             </div>
           ) : (
-            <>
-              <span id="location-hint" className="block text-xs text-stone-500">
-                อาคารพิมล กลกิจ ชั้น 5 (สแกน QR หน้าห้องระบบจะเลือกห้องให้อัตโนมัติ)
-              </span>
-              <select
-                id="locationId"
-                required
-                aria-describedby="location-hint"
-                value={locationId}
-                onChange={(e) => handleLocationChange(e.target.value)}
-                className="w-full rounded-xl border border-surface-200 bg-white px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
-              >
-                <option value="">-- เลือกห้องหรือพื้นที่ส่วนกลาง --</option>
-                {groupedLocations.map((group) => (
-                  <optgroup key={group.zone} label={group.label}>
-                    {group.items.map((loc) => (
-                      <option key={loc.id} value={loc.id}>
-                        ห้อง {loc.roomCode} — {loc.name}
-                        {loc.defaultPriority === "high" ? " ★" : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <p className="field-error-msg items-center gap-1 text-xs text-red-600 mt-1">
-                กรุณาเลือกสถานที่ที่พบปัญหา
-              </p>
+            <div className="space-y-2.5 rounded-2xl border border-surface-200 bg-surface-50/70 p-3">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="locationSearch"
+                  type="search"
+                  value={roomQuery}
+                  onChange={(e) => setRoomQuery(e.target.value)}
+                  placeholder="ค้นหาเลขห้องหรือชื่อห้อง เช่น 05, มณีเทวา..."
+                  aria-label="ค้นหาห้องหรือสถานที่"
+                  className="flex-1 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+                />
+              </div>
 
-              {selectedLocation?.defaultPriority === "high" && (
-                <div className="flex items-center gap-2 text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2 mt-2">
-                  <MapPin className="w-4 h-4 shrink-0" />
-                  <span>
-                    ห้องประชุม/ห้องผู้บริหาร: ระบบปรับระดับความสำคัญเริ่มต้นเป็น{" "}
-                    <strong>สำคัญ (High Priority)</strong> ให้อัตโนมัติ
-                  </span>
-                </div>
-              )}
-            </>
+              {/* Zone Filter Pills */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setRoomZoneFilter("all")}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                    roomZoneFilter === "all"
+                      ? "bg-kku-600 text-white border-kku-600"
+                      : "bg-white text-stone-600 border-surface-200 hover:bg-surface-100"
+                  }`}
+                >
+                  ทั้งหมด ({locations.length})
+                </button>
+                {ZONE_ORDER.map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    onClick={() => setRoomZoneFilter(z)}
+                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                      roomZoneFilter === z
+                        ? "bg-kku-600 text-white border-kku-600"
+                        : "bg-white text-stone-600 border-surface-200 hover:bg-surface-100"
+                    }`}
+                  >
+                    {ZONE_LABELS[z]}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tappable Room Cards (no cramped native <select> popup on mobile) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
+                {filteredRoomList.map((loc) => {
+                  const selected = locationId === loc.id;
+                  return (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => handleLocationChange(loc.id)}
+                      className={`text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
+                        selected
+                          ? "border-kku-600 bg-kku-50 ring-1 ring-kku-600"
+                          : "border-surface-200 bg-white hover:border-kku-300"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="shrink-0 font-mono text-[11px] font-bold text-kku-700 bg-kku-50 border border-kku-200 px-1.5 py-0.5 rounded">
+                          {loc.roomCode}
+                        </span>
+                        <span className="text-xs font-medium text-stone-900 truncate">
+                          {loc.name}
+                        </span>
+                      </div>
+                      {loc.defaultPriority === "high" && (
+                        <span
+                          className="shrink-0 text-[10px] font-bold text-orange-600"
+                          title="ห้องสำคัญ (High Priority)"
+                        >
+                          ★
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {filteredRoomList.length === 0 && (
+                  <p className="col-span-full text-center text-xs text-stone-500 py-4">
+                    ไม่พบห้องที่ตรงกับคำค้นหา
+                  </p>
+                )}
+              </div>
+            </div>
           )}
           {/* Linked Assets in Selected Room (1-tap quick select) */}
           {locationId && roomAssets.length > 0 && (
