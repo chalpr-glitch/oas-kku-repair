@@ -350,44 +350,86 @@
     }
   },
   {
-    "id": "C01",
+    "id": "C01-M",
     "defaultPriority": "normal",
     "zone": "common",
-    "name": "ห้องน้ำส่วนกลาง (ฝั่งซ้ายบน ใกล้ห้อง 020-021)",
-    "roomCode": "C01",
+    "name": "ห้องน้ำชาย ฝั่งทิศตะวันออก (ติดห้องเรียน Culinary 020)",
+    "roomCode": "C01-M",
     "floor": 5,
     "isActive": true,
     "building": "อาคารพิมล กลกิจ",
     "mapCoords": {
-      "x": 29,
+      "x": 27,
       "y": 12.2
     }
   },
   {
-    "id": "C02",
+    "id": "C01-F",
     "defaultPriority": "normal",
     "zone": "common",
-    "name": "ห้องน้ำส่วนกลาง (ฝั่งซ้ายล่าง ใกล้ห้อง 014-015)",
-    "roomCode": "C02",
+    "name": "ห้องน้ำหญิง ฝั่งทิศตะวันออก (ติดห้องประชุมราชาวดี 021)",
+    "roomCode": "C01-F",
     "floor": 5,
     "isActive": true,
     "building": "อาคารพิมล กลกิจ",
     "mapCoords": {
-      "x": 29,
+      "x": 30.9,
+      "y": 12.2
+    }
+  },
+  {
+    "id": "C02-F",
+    "defaultPriority": "normal",
+    "zone": "common",
+    "name": "ห้องน้ำหญิง ฝั่งทิศตะวันตก (ติดห้องเก็บของพัสดุ 015)",
+    "roomCode": "C02-F",
+    "floor": 5,
+    "isActive": true,
+    "building": "อาคารพิมล กลกิจ",
+    "mapCoords": {
+      "x": 27,
       "y": 87.4
     }
   },
   {
-    "id": "C03",
+    "id": "C02-M",
     "defaultPriority": "normal",
     "zone": "common",
-    "name": "ห้องน้ำส่วนกลาง (ฝั่งสำนักงานผู้บริหาร ใกล้ห้อง 04-07)",
-    "roomCode": "C03",
+    "name": "ห้องน้ำชาย ฝั่งทิศตะวันตก (ติดห้องจัดการศึกษาตลอดชีวิต 014)",
+    "roomCode": "C02-M",
     "floor": 5,
     "isActive": true,
     "building": "อาคารพิมล กลกิจ",
     "mapCoords": {
-      "x": 75.5,
+      "x": 30.9,
+      "y": 87.4
+    }
+  },
+  {
+    "id": "C03-F",
+    "defaultPriority": "normal",
+    "zone": "common",
+    "name": "ห้องน้ำหญิง ฝั่งด้านหน้า (ฝั่งซ้ายมือ)",
+    "roomCode": "C03-F",
+    "floor": 5,
+    "isActive": true,
+    "building": "อาคารพิมล กลกิจ",
+    "mapCoords": {
+      "x": 73.6,
+      "y": 58.1
+    }
+  },
+  {
+    "id": "C03-M",
+    "defaultPriority": "normal",
+    "zone": "common",
+    "name": "ห้องน้ำชาย ฝั่งด้านหน้า (ฝั่งขวามือ)",
+    "roomCode": "C03-M",
+    "floor": 5,
+    "isActive": true,
+    "building": "อาคารพิมล กลกิจ",
+    "mapCoords": {
+      "x": 77.5,
       "y": 58.1
     }
   },
