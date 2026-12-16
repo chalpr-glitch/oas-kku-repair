@@ -9,6 +9,7 @@ import {
   History,
   Package,
   Plus,
+  Printer,
   Search,
   SlidersHorizontal,
 } from "lucide-react";
@@ -160,16 +161,25 @@ export default function InventoryPage() {
               ตรวจสอบยอดคงเหลือ รับเข้า-ปรับยอด (เจ้าหน้าที่พัสดุ) และติดตามประวัติการเบิกซ่อมของช่าง
             </p>
           </div>
-          {canManageStock && (
-            <button
-              type="button"
-              onClick={() => setShowAddForm((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-kku-700 shadow-sm self-start sm:self-auto"
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link
+              href="/inventory/print-requisition"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-surface-100 shadow-sm"
             >
-              <Plus className="w-4 h-4" />
-              เพิ่มรายการอะไหล่ใหม่
-            </button>
-          )}
+              <Printer className="w-4 h-4 text-kku-600" />
+              พิมพ์ใบเบิกพัสดุ
+            </Link>
+            {canManageStock && (
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-kku-700 shadow-sm"
+              >
+                <Plus className="w-4 h-4" />
+                เพิ่มรายการอะไหล่ใหม่
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Low Stock Alert */}
