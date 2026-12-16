@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
-import { formatThaiFullDate } from "@/lib/constants";
+import { formatThaiFullDate, resolveOfficialFullName } from "@/lib/constants";
 import { computeProcurementTotals } from "@/lib/phase2-repository";
+import { SEED_USERS } from "@/lib/seed-data";
 import type { ProcurementRequest } from "@/types/repair";
 
 // Standard IEEE 802.3 CRC32 table
@@ -421,8 +422,12 @@ export function transformDocumentXml(
   const coSignerPosition =
     pr.coSignerPosition || "รักษาการผู้อำนวยการกองบริหารงานฯ";
 
+  const officialCreatedByName = resolveOfficialFullName(SEED_USERS, {
+    email: pr.createdBy,
+    fallbackName: pr.createdByName,
+  });
   const committee = pr.committeeMembers ?? [];
-  const committee1 = committee[0] || pr.createdByName || "";
+  const committee1 = committee[0] || officialCreatedByName || "";
   const committee2 = committee[1] || "";
   const committee3 = committee[2] || "";
 
@@ -464,7 +469,7 @@ export function transformDocumentXml(
 
   // [11] Dual signer printed names
   tokens[11] = wParagraph(
-    `${wRun("          ")}${wRun(`(${pr.createdByName})`)}${wTab()}${wTab()}${wTab()}${wRun(
+    `${wRun("          ")}${wRun(`(${officialCreatedByName})`)}${wTab()}${wTab()}${wTab()}${wRun(
       "           "
     )}${wTab()}${wTab()}${wRun("            ")}${wRun(`(${coSignerName})`)}`
   );

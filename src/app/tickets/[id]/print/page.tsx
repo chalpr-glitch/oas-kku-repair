@@ -4,9 +4,10 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft, Image as ImageIcon, Printer } from "lucide-react";
-import { CATEGORY_MAP } from "@/lib/constants";
-import { fetchTicketById, fetchTicketLogs } from "@/lib/repository";
-import type { RepairTicket, TicketLog } from "@/types/repair";
+import { CATEGORY_MAP, resolveOfficialFullName } from "@/lib/constants";
+import { fetchTicketById, fetchTicketLogs, fetchUsers } from "@/lib/repository";
+import { SEED_USERS } from "@/lib/seed-data";
+import type { OasUser, RepairTicket, TicketLog } from "@/types/repair";
 
 const THAI_MONTHS = [
   "มกราคม",
@@ -27,17 +28,34 @@ export default function PrintRepairApprovalPage() {
   const params = useParams<{ id: string }>();
   const [ticket, setTicket] = useState<RepairTicket | null>(null);
   const [logs, setLogs] = useState<TicketLog[]>([]);
+  const [users, setUsers] = useState<OasUser[]>(SEED_USERS);
+  const [customRequesterName, setCustomRequesterName] = useState("");
   const [loading, setLoading] = useState(true);
   const [includePhotosPage, setIncludePhotosPage] = useState(false);
 
   useEffect(() => {
     if (!params?.id) return;
     let active = true;
-    Promise.all([fetchTicketById(params.id), fetchTicketLogs(params.id)])
-      .then(([t, l]) => {
+    Promise.all([
+      fetchTicketById(params.id),
+      fetchTicketLogs(params.id),
+      fetchUsers(),
+    ])
+      .then(([t, l, u]) => {
         if (!active) return;
         setTicket(t);
         setLogs(l);
+        const list = u.length > 0 ? u : SEED_USERS;
+        setUsers(list);
+        if (t) {
+          setCustomRequesterName(
+            resolveOfficialFullName(list, {
+              email: t.requester.email,
+              lineUserId: t.requester.lineUserId,
+              fallbackName: t.requester.fullName,
+            })
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -83,7 +101,18 @@ export default function PrintRepairApprovalPage() {
   const category = CATEGORY_MAP[ticket.category];
   const subject = `ขอแจ้งซ่อมบำรุง ${category.label} (${ticket.ticketNo})`;
   const recipient = "รักษาการผู้อำนวยการกองบริหารงานสำนัก";
-  const requesterName = ticket.requester.fullName || "";
+  const requesterName =
+    customRequesterName.trim() ||
+    resolveOfficialFullName(users, {
+      email: ticket.requester.email,
+      lineUserId: ticket.requester.lineUserId,
+      fallbackName: ticket.requester.fullName,
+    });
+  const officialAssigneeName = resolveOfficialFullName(users, {
+    email: ticket.assignee?.email,
+    lineUserId: ticket.assignee?.lineUserId,
+    fallbackName: ticket.assignee?.fullName,
+  });
   const requesterPosition = ticket.requester.position || "";
   const requesterDivision =
     ticket.requester.departmentSub && ticket.requester.departmentSub !== "-"
@@ -110,7 +139,7 @@ export default function PrintRepairApprovalPage() {
     : ticket.title;
 
   const firstRow = {
-    responsiblePerson: ticket.assignee?.fullName || requesterName,
+    responsiblePerson: officialAssigneeName || requesterName,
     equipmentName: equipmentLabel,
     assetNumber,
     symptom: symptomText,
@@ -171,6 +200,16 @@ export default function PrintRepairApprovalPage() {
         </Link>
 
         <div className="flex flex-wrap items-center gap-2">
+          <label className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-stone-300 px-2.5 py-1.5 text-xs text-stone-700">
+            <span className="font-semibold shrink-0">ชื่อ-สกุลจริงผู้แจ้ง:</span>
+            <input
+              type="text"
+              value={customRequesterName}
+              onChange={(e) => setCustomRequesterName(e.target.value)}
+              placeholder="ระบุชื่อ-สกุลจริง"
+              className="w-40 border-b border-stone-300 bg-transparent px-1 py-0.5 text-xs font-semibold text-stone-900 focus:border-kku-600 focus:outline-none"
+            />
+          </label>
           {ticket.photosBefore && ticket.photosBefore.length > 0 && (
             <button
               type="button"

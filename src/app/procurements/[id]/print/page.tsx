@@ -8,11 +8,13 @@ import {
   formatThaiDateTime,
   formatThaiFullDate,
   PROCUREMENT_STATUS_META,
+  resolveOfficialFullName,
 } from "@/lib/constants";
 import {
   computeProcurementTotals,
   fetchProcurementById,
 } from "@/lib/phase2-repository";
+import { SEED_USERS } from "@/lib/seed-data";
 import type { ProcurementRequest } from "@/types/repair";
 
 function formatMoneyCell(val: number | null | undefined): string {
@@ -148,8 +150,13 @@ export default function PrintProcurementMemoPage() {
   const coSignerPosition =
     pr.coSignerPosition || "รักษาการผู้อำนวยการกองบริหารงานฯ";
 
+  const officialCreatedByName = resolveOfficialFullName(SEED_USERS, {
+    email: pr.createdBy,
+    fallbackName: pr.createdByName,
+  });
+
   const committee = pr.committeeMembers ?? [];
-  const committee1 = committee[0] || pr.createdByName || "";
+  const committee1 = committee[0] || officialCreatedByName || "";
   const committee2 = committee[1] || "";
   const committee3 = committee[2] || "";
 
@@ -431,7 +438,7 @@ export default function PrintProcurementMemoPage() {
               <p className="whitespace-nowrap">
                 ลงชื่อ.........................................เจ้าของเรื่อง
               </p>
-              <p>({pr.createdByName})</p>
+              <p>({officialCreatedByName})</p>
             </div>
             <div className="col-span-7 text-center">
               <p className="whitespace-nowrap">
@@ -475,7 +482,10 @@ export default function PrintProcurementMemoPage() {
               <p>
                 ลงชื่อ{" "}
                 {showDigitalStamps && step1
-                  ? step1.actorName
+                  ? resolveOfficialFullName(SEED_USERS, {
+                      email: step1.actorEmail,
+                      fallbackName: step1.actorName,
+                    })
                   : ".........................................................."}
               </p>
               <p>ผู้อำนวยการกองบริหารงานสำนักฯ</p>
@@ -542,7 +552,10 @@ export default function PrintProcurementMemoPage() {
             <div className="pt-2 text-center">
               <p>
                 {showDigitalStamps && step2
-                  ? `(${step2.actorName})`
+                  ? `(${resolveOfficialFullName(SEED_USERS, {
+                      email: step2.actorEmail,
+                      fallbackName: step2.actorName,
+                    })})`
                   : "......................................................................"}
               </p>
               <p>เจ้าหน้าที่พัสดุ</p>
@@ -574,7 +587,10 @@ export default function PrintProcurementMemoPage() {
             <div className="pt-2 text-center">
               <p>
                 {showDigitalStamps && step3
-                  ? `(${step3.actorName})`
+                  ? `(${resolveOfficialFullName(SEED_USERS, {
+                      email: step3.actorEmail,
+                      fallbackName: step3.actorName,
+                    })})`
                   : "......................................................................"}
               </p>
               <p>เจ้าหน้าที่การเงิน</p>

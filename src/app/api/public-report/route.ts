@@ -398,7 +398,7 @@ export async function POST(req: Request) {
     const requesterProfile: OasUser = matchedStaff
       ? {
           ...matchedStaff,
-          fullName: reporterName || matchedStaff.fullName,
+          fullName: matchedStaff.fullName,
           lineUserId: effectiveLineUserId,
         }
       : {

@@ -175,6 +175,25 @@ export function canUserHandleCategory(
   return false;
 }
 
+export function resolveOfficialFullName(
+  users: OasUser[],
+  options: {
+    email?: string | null;
+    lineUserId?: string | null;
+    fallbackName?: string | null;
+  }
+): string {
+  const email = (options.email || "").trim().toLowerCase();
+  const lineUserId = (options.lineUserId || "").trim();
+  const matched = users.find(
+    (u) =>
+      (email && u.email.toLowerCase() === email) ||
+      (lineUserId && u.lineUserId === lineUserId)
+  );
+  if (matched?.fullName) return matched.fullName;
+  return (options.fallbackName || "").trim();
+}
+
 export function getRoleLabels(user: OasUser): string[] {
   const labels: string[] = [];
   if (user.roles.includes("admin")) labels.push("ผู้ดูแลระบบ");
