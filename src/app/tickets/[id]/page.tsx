@@ -373,9 +373,18 @@ export default function TicketDetailPage() {
             <ArrowLeft className="w-4 h-4" />
             กลับรายการใบแจ้งซ่อม
           </Link>
-          <span className="font-mono text-sm font-bold text-kku-700 bg-kku-50 border border-kku-200 px-3 py-1 rounded-lg">
-            {ticket.ticketNo}
-          </span>
+          <div className="flex items-center gap-2">
+            <Link
+              href={`/tickets/${ticket.id}/print`}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-surface-100 shadow-sm"
+            >
+              <Printer className="w-3.5 h-3.5 text-kku-600" />
+              พิมพ์ใบขออนุมัติแจ้งซ่อม
+            </Link>
+            <span className="font-mono text-sm font-bold text-kku-700 bg-kku-50 border border-kku-200 px-3 py-1 rounded-lg">
+              {ticket.ticketNo}
+            </span>
+          </div>
         </div>
 
         {/* Success banner right after submission */}
