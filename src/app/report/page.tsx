@@ -1088,24 +1088,27 @@ function ReportFormContent() {
   return (
     <div className="min-h-screen bg-surface-50 pb-10">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-kku-600 text-white flex items-center justify-center">
+        <div className="max-w-3xl mx-auto px-3 sm:px-4 min-h-[56px] py-2 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-kku-600 text-white flex items-center justify-center shrink-0">
               <Wrench className="w-4 h-4" />
             </div>
-            <div className="leading-tight">
-              <p className="font-bold text-stone-900 text-sm">OAS KKU Repair</p>
-              <p className="text-[10px] text-stone-500">
-                สำนักบริการวิชาการ มข. • อาคารพิมล กลกิจ ชั้น 5
+            <div className="leading-tight min-w-0">
+              <p className="font-bold text-stone-900 text-sm truncate">
+                OAS KKU Repair
+              </p>
+              <p className="text-[10px] text-stone-500 truncate">
+                สำนักบริการวิชาการ มข. • ชั้น 5
               </p>
             </div>
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+            className="inline-flex items-center gap-1.5 rounded-full border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100 whitespace-nowrap shrink-0"
           >
-            <LogIn className="w-3.5 h-3.5" />
-            เข้าสู่ระบบเจ้าหน้าที่
+            <LogIn className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">เข้าสู่ระบบเจ้าหน้าที่</span>
+            <span className="sm:hidden">เจ้าหน้าที่</span>
           </Link>
         </div>
       </header>

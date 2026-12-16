@@ -118,37 +118,44 @@ export default function PublicTrackTicketPage() {
   return (
     <div className="min-h-screen bg-surface-50 pb-12">
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200">
-        <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-          <Link href="/report" className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-kku-600 text-white flex items-center justify-center">
+        <div className="max-w-3xl mx-auto px-3 sm:px-4 min-h-[56px] py-2 flex items-center justify-between gap-2">
+          <Link href="/report" className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-kku-600 text-white flex items-center justify-center shrink-0">
               <Wrench className="w-4 h-4" />
             </div>
-            <div className="leading-tight">
-              <p className="font-bold text-stone-900 text-sm">OAS KKU Repair</p>
-              <p className="text-[10px] text-stone-500">ติดตามสถานะใบแจ้งซ่อม</p>
+            <div className="leading-tight min-w-0">
+              <p className="font-bold text-stone-900 text-sm truncate">
+                OAS KKU Repair
+              </p>
+              <p className="text-[10px] text-stone-500 truncate">
+                ติดตามสถานะใบแจ้งซ่อม
+              </p>
             </div>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <Link
               href="/track"
-              className="inline-flex items-center gap-1 rounded-full border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+              aria-label="ค้นหาใบงาน"
+              className="inline-flex items-center gap-1 rounded-full border border-surface-200 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100 whitespace-nowrap shrink-0"
             >
-              <Search className="w-3.5 h-3.5" />
-              ค้นหาใบงาน
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">ค้นหาใบงาน</span>
             </Link>
             <Link
               href="/report"
-              className="inline-flex items-center gap-1 rounded-full bg-kku-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-kku-700"
+              className="inline-flex items-center gap-1 rounded-full bg-kku-600 text-white px-3 py-1.5 text-xs font-semibold hover:bg-kku-700 whitespace-nowrap shrink-0"
             >
-              <PlusCircle className="w-3.5 h-3.5" />
-              แจ้งซ่อมใหม่
+              <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>แจ้งซ่อม</span>
+              <span className="hidden sm:inline">ใหม่</span>
             </Link>
             <Link
               href="/login"
-              className="inline-flex items-center gap-1 rounded-lg border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+              aria-label="เข้าสู่ระบบเจ้าหน้าที่"
+              className="inline-flex items-center gap-1 rounded-full border border-surface-200 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100 whitespace-nowrap shrink-0"
             >
-              <LogIn className="w-3.5 h-3.5" />
-              เจ้าหน้าที่
+              <LogIn className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">เจ้าหน้าที่</span>
             </Link>
           </div>
         </div>
