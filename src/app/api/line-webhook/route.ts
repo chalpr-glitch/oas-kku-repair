@@ -361,7 +361,7 @@ async function createTicketFromLineSession(params: {
       toStatus: initialStatus,
       actionBy: requesterEmail,
       actionByName: displayName,
-      note: "สร้างใบแจ้งซ่อมจากแชท LINE OA (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติ)",
+      note: "สร้างใบแจ้งซ่อมจากแชท LINE OA (รอรักษาการผู้อำนวยการกองบริหารงานสำนัก รับทราบ/อนุมัติ)",
       createdAt: nowIso,
     });
 

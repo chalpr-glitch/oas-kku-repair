@@ -671,7 +671,7 @@ export default function TicketDetailPage() {
               <div>
                 <h2 className="text-sm font-bold text-amber-950 flex items-center gap-2">
                   <Clock className="w-4 h-4 text-amber-700" />
-                  รอนายประหยัด สืบเมืองซ้าย รับทราบและอนุมัติซ่อมก่อนจ่ายงานช่าง
+                  รอรักษาการผู้อำนวยการกองบริหารงานสำนัก รับทราบและอนุมัติซ่อมก่อนจ่ายงานช่าง
                 </h2>
                 <p className="text-xs text-amber-800 mt-0.5">
                   เมื่ออนุมัติแล้ว ระบบจะจ่ายงานและแจ้งเตือนไปยังช่างผู้รับผิดชอบในหมวด{" "}

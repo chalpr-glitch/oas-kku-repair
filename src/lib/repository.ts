@@ -392,7 +392,7 @@ export async function createRepairTicket(
       toStatus: initialStatus,
       actionBy: requester.email.toLowerCase(),
       actorName: requester.fullName,
-      note: "สร้างใบแจ้งซ่อม (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
+      note: "สร้างใบแจ้งซ่อม (รอรักษาการผู้อำนวยการกองบริหารงานสำนัก รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
       createdAt: nowIso,
     };
 
@@ -473,7 +473,7 @@ export async function createRepairTicket(
     toStatus: initialStatus,
     actionBy: requester.email.toLowerCase(),
     actorName: requester.fullName,
-    note: "สร้างใบแจ้งซ่อม (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
+    note: "สร้างใบแจ้งซ่อม (รอรักษาการผู้อำนวยการกองบริหารงานสำนัก รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
     createdAt: nowIso,
   });
 

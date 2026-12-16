@@ -510,7 +510,7 @@ export async function POST(req: Request) {
         toStatus: initialStatus,
         actionBy: requesterProfile.email,
         actorName: requesterProfile.fullName,
-        note: "แจ้งซ่อมผ่าน QR/LIFF (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
+        note: "แจ้งซ่อมผ่าน QR/LIFF (รอรักษาการผู้อำนวยการกองบริหารงานสำนัก รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
         createdAt: nowIso,
       });
 
