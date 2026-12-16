@@ -68,6 +68,7 @@ export default function TicketDetailPage() {
 
   // Technician form states
   const [actionNote, setActionNote] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
   const [afterPhotos, setAfterPhotos] = useState<
     Array<{ file: File; previewUrl: string }>
   >([]);
@@ -164,6 +165,7 @@ export default function TicketDetailPage() {
   const handleTransition = async (nextStatus: TicketStatus) => {
     if (!ticket || !user) return;
     setUpdating(true);
+    setActionError(null);
     try {
       const uploadedAfter: string[] = [];
       if (nextStatus === "completed" && afterPhotos.length > 0) {
@@ -185,6 +187,13 @@ export default function TicketDetailPage() {
       setAfterPhotos([]);
       const freshLogs = await fetchTicketLogs(ticket.id);
       setLogs(freshLogs);
+    } catch (err) {
+      console.error("Ticket transition failed:", err);
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : "ไม่สามารถบันทึกสถานะใบงานได้ กรุณาลองใหม่อีกครั้ง"
+      );
     } finally {
       setUpdating(false);
     }
@@ -722,6 +731,16 @@ export default function TicketDetailPage() {
                       </label>
                     )}
                   </div>
+                </div>
+              )}
+
+              {actionError && (
+                <div
+                  role="alert"
+                  className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-800 flex items-center gap-2"
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>{actionError}</span>
                 </div>
               )}
 

@@ -284,6 +284,13 @@ export default function TechWorkbenchPage() {
       if (nextStatus === "completed") {
         setMobileSheetOpen(false);
       }
+    } catch (err) {
+      console.error("Quick status update failed:", err);
+      showToast(
+        err instanceof Error
+          ? err.message
+          : "ไม่สามารถอัปเดตสถานะได้ กรุณาลองใหม่"
+      );
     } finally {
       setBusyId(null);
     }

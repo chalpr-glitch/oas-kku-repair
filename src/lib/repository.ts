@@ -272,13 +272,22 @@ export async function uploadTicketPhoto(
 ): Promise<string> {
   const fb = getFirebaseClient();
   if (fb && isFirebaseConfigured && !forceDataUrl) {
-    const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-    const storageRef = ref(fb.storage, `tickets/${ticketId}/${folder}/${safeName}`);
-    await uploadBytes(storageRef, file, { contentType: file.type });
-    return await getDownloadURL(storageRef);
+    try {
+      const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+      const storageRef = ref(fb.storage, `tickets/${ticketId}/${folder}/${safeName}`);
+      await Promise.race([
+        uploadBytes(storageRef, file, { contentType: file.type }),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error("Storage upload timeout")), 12000)
+        ),
+      ]);
+      return await getDownloadURL(storageRef);
+    } catch (err) {
+      console.warn("Firebase Storage upload failed, falling back to compressed Data URL:", err);
+    }
   }
 
-  // Demo Mode หรือ Guest QR (ไม่ต้อง Login): ย่อขนาดภาพผ่าน Canvas ให้เล็กและปลอดภัย
+  // Fallback / Demo Mode / Guest QR: ย่อขนาดภาพผ่าน Canvas ให้เล็กและปลอดภัย
   return await compressImageToDataUrl(file, forceDataUrl ? 720 : 960, 0.68);
 }
 
@@ -515,7 +524,7 @@ export async function updateTicketStatus(
   if (nextStatus === "completed") {
     patch.completedAt = nowIso;
     if (options?.photosAfter && options.photosAfter.length > 0) {
-      patch.photosAfter = [...ticket.photosAfter, ...options.photosAfter];
+      patch.photosAfter = [...(ticket.photosAfter ?? []), ...options.photosAfter];
     }
   }
 
