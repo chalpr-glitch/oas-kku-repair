@@ -332,10 +332,11 @@ export async function createRepairTicket(
     throw new Error("ไม่พบข้อมูลห้องที่เลือก");
   }
 
-  const autoAssignee = resolveAutoAssignee(input.category, users);
   const nowIso = new Date().toISOString();
   const priority = input.priority ?? location.defaultPriority ?? "normal";
-  const initialStatus: TicketStatus = autoAssignee ? "assigned" : "pending";
+  const initialStatus: TicketStatus = "pending";
+  const targetUsers = users.length > 0 ? users : SEED_USERS;
+  void targetUsers;
 
   const fb = getFirebaseClient();
   let ticketNo: string;
@@ -370,21 +371,15 @@ export async function createRepairTicket(
         departmentSub: requester.departmentSub,
         tel: input.contactTel?.trim() || requester.tel,
         sarabanPrefix: requester.sarabanPrefix,
+        lineUserId: requester.lineUserId ?? null,
       },
-      assignee: autoAssignee
-        ? {
-            email: autoAssignee.email.toLowerCase(),
-            fullName: autoAssignee.fullName,
-            tel: autoAssignee.tel,
-            lineUserId: autoAssignee.lineUserId,
-          }
-        : null,
+      assignee: null,
       photosBefore: input.photosBefore ?? [],
       photosAfter: [],
       usedParts: [],
       procurementId: null,
       rating: null,
-      assignedAt: autoAssignee ? nowIso : null,
+      assignedAt: null,
       createdAt: nowIso,
       updatedAt: nowIso,
       completedAt: null,
@@ -397,9 +392,7 @@ export async function createRepairTicket(
       toStatus: initialStatus,
       actionBy: requester.email.toLowerCase(),
       actorName: requester.fullName,
-      note: autoAssignee
-        ? `สร้างใบแจ้งซ่อมและระบบจ่ายงานอัตโนมัติให้ ${autoAssignee.fullName}`
-        : "สร้างใบแจ้งซ่อม (รอจ่ายงาน)",
+      note: "สร้างใบแจ้งซ่อม (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
       createdAt: nowIso,
     };
 
@@ -459,21 +452,15 @@ export async function createRepairTicket(
       departmentSub: requester.departmentSub,
       tel: input.contactTel?.trim() || requester.tel,
       sarabanPrefix: requester.sarabanPrefix,
+      lineUserId: requester.lineUserId ?? null,
     },
-    assignee: autoAssignee
-      ? {
-          email: autoAssignee.email.toLowerCase(),
-          fullName: autoAssignee.fullName,
-          tel: autoAssignee.tel,
-          lineUserId: autoAssignee.lineUserId,
-        }
-      : null,
+    assignee: null,
     photosBefore: input.photosBefore ?? [],
     photosAfter: [],
     usedParts: [],
     procurementId: null,
     rating: null,
-    assignedAt: autoAssignee ? nowIso : null,
+    assignedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,
     completedAt: null,
@@ -486,9 +473,7 @@ export async function createRepairTicket(
     toStatus: initialStatus,
     actionBy: requester.email.toLowerCase(),
     actorName: requester.fullName,
-    note: autoAssignee
-      ? `สร้างใบแจ้งซ่อมและระบบจ่ายงานอัตโนมัติให้ ${autoAssignee.fullName}`
-      : "สร้างใบแจ้งซ่อม (รอจ่ายงาน)",
+    note: "สร้างใบแจ้งซ่อม (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
     createdAt: nowIso,
   });
 
@@ -521,6 +506,19 @@ export async function updateTicketStatus(
   // อัปเดตเฉพาะฟิลด์ที่อนุญาตใน firestore.rules:
   // ช่าง: ['status', 'assignee', 'photosAfter', 'usedParts', 'procurementId', 'assignedAt', 'completedAt', 'updatedAt']
   // ผู้แจ้ง (ยกเลิก): ['status', 'updatedAt']
+  if (nextStatus === "assigned" && !ticket.assignee) {
+    const autoAssignee = resolveAutoAssignee(ticket.category, SEED_USERS);
+    if (autoAssignee) {
+      patch.assignee = {
+        email: autoAssignee.email.toLowerCase(),
+        fullName: autoAssignee.fullName,
+        tel: autoAssignee.tel,
+        lineUserId: autoAssignee.lineUserId,
+      };
+      patch.assignedAt = nowIso;
+    }
+  }
+
   if (nextStatus === "completed") {
     patch.completedAt = nowIso;
     if (options?.photosAfter && options.photosAfter.length > 0) {
@@ -563,6 +561,7 @@ export async function updateTicketStatus(
   }
 
   const eventMap: Partial<Record<TicketStatus, NotifyEventPayload["event"]>> = {
+    assigned: "ticket_assigned",
     in_progress: "ticket_in_progress",
     waiting_procurement: "ticket_waiting_procurement",
     completed: "ticket_completed",

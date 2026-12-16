@@ -177,6 +177,7 @@ export interface CreateTicketInput {
 export interface NotifyEventPayload {
   event:
     | "ticket_created"
+    | "ticket_assigned"
     | "ticket_in_progress"
     | "ticket_waiting_procurement"
     | "ticket_completed"

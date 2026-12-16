@@ -14,7 +14,11 @@ import {
   STATUS_META,
   ZONE_LABELS,
 } from "@/lib/constants";
-import { pushLineFlex } from "@/lib/notification-service";
+import {
+  lookupUserLineIdByEmail,
+  pushLineFlex,
+  sendEmailMessage,
+} from "@/lib/notification-service";
 import type {
   LocationZone,
   OasLocation,
@@ -304,9 +308,8 @@ async function createTicketFromLineSession(params: {
   });
 
   const ticketNo = formatTicketNo(nextSeq);
-  const autoAssignee = resolveAutoAssignee(category, SEED_USERS);
   const priority = location.defaultPriority ?? "normal";
-  const initialStatus = autoAssignee ? "assigned" : "pending";
+  const initialStatus = "pending";
 
   const ticketData: Omit<RepairTicket, "id"> = {
     ticketNo,
@@ -335,20 +338,13 @@ async function createTicketFromLineSession(params: {
       sarabanPrefix: matchedStaff?.sarabanPrefix || "อว 660206.1/",
       lineUserId: userId,
     },
-    assignee: autoAssignee
-      ? {
-          email: autoAssignee.email.toLowerCase(),
-          fullName: autoAssignee.fullName,
-          tel: autoAssignee.tel,
-          lineUserId: autoAssignee.lineUserId,
-        }
-      : null,
+    assignee: null,
     photosBefore: photosBefore.slice(0, 4),
     photosAfter: [],
     usedParts: [],
     procurementId: null,
     rating: null,
-    assignedAt: autoAssignee ? nowIso : null,
+    assignedAt: null,
     createdAt: nowIso,
     updatedAt: nowIso,
     completedAt: null,
@@ -365,21 +361,24 @@ async function createTicketFromLineSession(params: {
       toStatus: initialStatus,
       actionBy: requesterEmail,
       actionByName: displayName,
-      note: "สร้างใบแจ้งซ่อมจากแชท LINE OA",
+      note: "สร้างใบแจ้งซ่อมจากแชท LINE OA (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติ)",
       createdAt: nowIso,
     });
 
-  // Notify technician / default group in background (best effort)
+  // แจ้งเตือนนายประหยัด สืบเมืองซ้าย (praysu@kku.ac.th) เพื่อรับทราบ/อนุมัติก่อนจ่ายงานช่าง
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL || "https://oas-kku-repair.vercel.app";
-  const techTarget =
-    autoAssignee?.lineUserId || process.env.LINE_DEFAULT_GROUP_ID || "";
-  if (techTarget) {
-    const catMeta = CATEGORY_MAP[category];
-    const prioMeta = PRIORITY_META[priority];
-    await pushLineFlex(techTarget, {
+  const approverEmail = "praysu@kku.ac.th";
+  const approverLineId =
+    (await lookupUserLineIdByEmail(approverEmail)) ||
+    process.env.LINE_DEFAULT_GROUP_ID ||
+    "";
+  const catMeta = CATEGORY_MAP[category];
+  const prioMeta = PRIORITY_META[priority];
+  if (approverLineId) {
+    await pushLineFlex(approverLineId, {
       type: "flex",
-      altText: `[${ticketNo}] แจ้งซ่อมใหม่จาก LINE — ห้อง ${location.roomCode} ${location.name}`,
+      altText: `[${ticketNo}] รอรับทราบ/อนุมัติซ่อม — ห้อง ${location.roomCode} ${location.name}`,
       contents: {
         type: "bubble",
         size: "mega",
@@ -391,7 +390,7 @@ async function createTicketFromLineSession(params: {
           contents: [
             {
               type: "text",
-              text: "OAS KKU REPAIR • แจ้งซ่อมทาง LINE",
+              text: "OAS KKU REPAIR • รอรับทราบ/อนุมัติซ่อม",
               color: "#FBE5E0",
               size: "xs",
               weight: "bold",
@@ -437,12 +436,45 @@ async function createTicketFromLineSession(params: {
         footer: {
           type: "box",
           layout: "vertical",
+          spacing: "sm",
           paddingAll: "12px",
           contents: [
             {
+              type: "box",
+              layout: "horizontal",
+              spacing: "sm",
+              contents: [
+                {
+                  type: "button",
+                  style: "primary",
+                  color: "#059669",
+                  height: "sm",
+                  flex: 1,
+                  action: {
+                    type: "postback",
+                    label: "✓ อนุมัติซ่อม",
+                    displayText: `อนุมัติซ่อม ${ticketNo}`,
+                    data: `action=approve_ticket&ticketId=${encodeURIComponent(ticketNo)}`,
+                  },
+                },
+                {
+                  type: "button",
+                  style: "secondary",
+                  height: "sm",
+                  flex: 1,
+                  action: {
+                    type: "postback",
+                    label: "✗ ไม่อนุมัติ",
+                    displayText: `ไม่อนุมัติ ${ticketNo}`,
+                    data: `action=reject_ticket&ticketId=${encodeURIComponent(ticketNo)}`,
+                  },
+                },
+              ],
+            },
+            {
               type: "button",
-              style: "primary",
-              color: "#A73B24",
+              style: "link",
+              height: "sm",
               action: {
                 type: "uri",
                 label: "เปิดดูใบงาน",
@@ -454,6 +486,20 @@ async function createTicketFromLineSession(params: {
       },
     }).catch(() => undefined);
   }
+
+  await sendEmailMessage({
+    to: [approverEmail],
+    subject: `[ระบบแจ้งซ่อม มข. • ${ticketNo}] แจ้งซ่อมใหม่รออนุมัติ (${catMeta.shortLabel})`,
+    html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
+      <h2 style="color:#A73B24">มีใบแจ้งซ่อมใหม่รออนุมัติก่อนจ่ายงานช่าง (${ticketNo})</h2>
+      <p><strong>อาการ:</strong> ${title}</p>
+      <p><strong>สถานที่:</strong> ห้อง ${location.roomCode} ${location.name}</p>
+      <p><strong>หมวดหมู่:</strong> ${catMeta.label}</p>
+      <p><strong>ผู้แจ้ง:</strong> ${displayName}</p>
+      <p style="margin-top:16px"><a href="${appUrl.replace(/\/$/, "")}/tickets/${ticketNo}" style="background:#246B45;color:#fff;padding:10px 18px;text-decoration:none;border-radius:999px;font-weight:bold">เปิดพิจารณาอนุมัติในระบบ</a></p>
+    </div>`,
+    source: "repair",
+  }).catch(() => undefined);
 
   return { ticketNo, ticketData, displayName };
 }
@@ -506,11 +552,171 @@ export async function POST(req: Request) {
       const userId = ev.source?.userId;
       const groupId = ev.source?.groupId;
 
-      // 0. รับการประเมินความพึงพอใจ 1–5 ดาวจากปุ่ม Postback ใน LINE Flex Message
+      // 0. รับ Postback จาก LINE Flex Message (อนุมัติซ่อม, ไม่อนุมัติ, ให้คะแนน 1–5 ดาว)
       if (ev.type === "postback" && ev.postback?.data) {
         const params = new URLSearchParams(ev.postback.data);
-        if (params.get("action") === "rate") {
-          const ticketId = (params.get("ticketId") || "").trim();
+        const action = params.get("action");
+        const ticketId = (params.get("ticketId") || "").trim();
+
+        if (action === "approve_ticket" || action === "reject_ticket") {
+          if (!db || !ticketId) {
+            await replyLine(replyToken, "ไม่สามารถดำเนินการได้ในขณะนี้");
+            continue;
+          }
+          const ticketRef = db.collection("tickets").doc(ticketId);
+          const snap = await ticketRef.get();
+          if (!snap.exists) {
+            await replyLine(replyToken, `ไม่พบใบงาน ${ticketId} ในระบบ`);
+            continue;
+          }
+          const tData = snap.data() as Omit<RepairTicket, "id">;
+          if (tData.status !== "pending") {
+            await replyLine(
+              replyToken,
+              `ใบงาน ${tData.ticketNo || ticketId} ถูกดำเนินการไปแล้ว (${STATUS_META[tData.status]?.label || tData.status})`
+            );
+            continue;
+          }
+
+          const nowIso = new Date().toISOString();
+          const appUrl =
+            process.env.NEXT_PUBLIC_APP_URL || "https://oas-kku-repair.vercel.app";
+
+          if (action === "approve_ticket") {
+            const autoAssignee = resolveAutoAssignee(tData.category, SEED_USERS);
+            const assigneeObj = autoAssignee
+              ? {
+                  email: autoAssignee.email.toLowerCase(),
+                  fullName: autoAssignee.fullName,
+                  tel: autoAssignee.tel,
+                  lineUserId: autoAssignee.lineUserId,
+                }
+              : null;
+
+            await ticketRef.update({
+              status: "assigned",
+              assignee: assigneeObj,
+              assignedAt: nowIso,
+              updatedAt: nowIso,
+            });
+            await ticketRef.collection("logs").add({
+              action: "status_changed",
+              fromStatus: "pending",
+              toStatus: "assigned",
+              actionBy: "praysu@kku.ac.th",
+              actorName: "นายประหยัด สืบเมืองซ้าย",
+              note: assigneeObj
+                ? `อนุมัติรับทราบซ่อมผ่าน LINE และจ่ายงานให้ ${assigneeObj.fullName}`
+                : "อนุมัติรับทราบซ่อมผ่าน LINE",
+              createdAt: nowIso,
+            });
+
+            await replyLine(
+              replyToken,
+              `✅ อนุมัติใบงาน ${tData.ticketNo} และแจ้งไปยัง ${assigneeObj?.fullName ?? "ช่างผู้รับผิดชอบ"} เรียบร้อยแล้วครับ`
+            );
+
+            // แจ้งเตือนช่างผู้รับผิดชอบทาง LINE + Email
+            if (assigneeObj) {
+              const techLineId =
+                assigneeObj.lineUserId ||
+                (await lookupUserLineIdByEmail(assigneeObj.email));
+              if (techLineId) {
+                await pushLineFlex(techLineId, {
+                  type: "flex",
+                  altText: `[${tData.ticketNo}] ได้รับอนุมัติซ่อม — ห้อง ${tData.location.roomCode}`,
+                  contents: {
+                    type: "bubble",
+                    size: "mega",
+                    header: {
+                      type: "box",
+                      layout: "vertical",
+                      backgroundColor: "#2563EB",
+                      paddingAll: "14px",
+                      contents: [
+                        {
+                          type: "text",
+                          text: "OAS KKU REPAIR • จ่ายงานซ่อม",
+                          color: "#DBEAFE",
+                          size: "xs",
+                          weight: "bold",
+                        },
+                        {
+                          type: "text",
+                          text: `${tData.ticketNo} • อนุมัติซ่อมแล้ว`,
+                          color: "#FFFFFF",
+                          size: "md",
+                          weight: "bold",
+                          margin: "xs",
+                        },
+                      ],
+                    },
+                    body: {
+                      type: "box",
+                      layout: "vertical",
+                      spacing: "xs",
+                      paddingAll: "16px",
+                      contents: [
+                        { type: "text", text: tData.title, weight: "bold", size: "md", wrap: true },
+                        { type: "text", text: `สถานที่: ห้อง ${tData.location.roomCode} ${tData.location.name}`, size: "sm", wrap: true, color: "#334155" },
+                        { type: "text", text: `ผู้แจ้ง: ${tData.requester.fullName}`, size: "sm", color: "#334155" },
+                      ],
+                    },
+                    footer: {
+                      type: "box",
+                      layout: "vertical",
+                      paddingAll: "12px",
+                      contents: [
+                        {
+                          type: "button",
+                          style: "primary",
+                          color: "#2563EB",
+                          action: {
+                            type: "uri",
+                            label: "เปิดรับงานซ่อม",
+                            uri: `${appUrl.replace(/\/$/, "")}/tickets/${tData.ticketNo}`,
+                          },
+                        },
+                      ],
+                    },
+                  },
+                }).catch(() => undefined);
+              }
+              await sendEmailMessage({
+                to: [assigneeObj.email],
+                subject: `[ระบบแจ้งซ่อม มข. • ${tData.ticketNo}] อนุมัติซ่อมและจ่ายงานให้คุณแล้ว`,
+                html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
+                  <h2 style="color:#2563EB">ใบแจ้งซ่อม ${tData.ticketNo} ผ่านการรับทราบ/อนุมัติแล้ว</h2>
+                  <p><strong>หัวข้อ:</strong> ${tData.title}</p>
+                  <p><strong>สถานที่:</strong> ห้อง ${tData.location.roomCode} ${tData.location.name}</p>
+                  <p style="margin-top:16px"><a href="${appUrl.replace(/\/$/, "")}/tickets/${tData.ticketNo}" style="background:#2563EB;color:#fff;padding:10px 18px;text-decoration:none;border-radius:999px;font-weight:bold">เปิดรับงานในระบบ</a></p>
+                </div>`,
+                source: "repair",
+              }).catch(() => undefined);
+            }
+          } else {
+            await ticketRef.update({
+              status: "cancelled",
+              updatedAt: nowIso,
+            });
+            await ticketRef.collection("logs").add({
+              action: "cancelled",
+              fromStatus: "pending",
+              toStatus: "cancelled",
+              actionBy: "praysu@kku.ac.th",
+              actorName: "นายประหยัด สืบเมืองซ้าย",
+              note: "ไม่อนุมัติคำขอแจ้งซ่อมผ่าน LINE",
+              createdAt: nowIso,
+            });
+            await replyLine(
+              replyToken,
+              `❌ บันทึกไม่อนุมัติ/ยกเลิกใบงาน ${tData.ticketNo} เรียบร้อยแล้ว`
+            );
+          }
+          continue;
+        }
+
+        if (action === "rate") {
           const score = Number(params.get("score"));
           if (
             !db ||

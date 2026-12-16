@@ -80,7 +80,7 @@ export const STATUS_META: Record<
   { label: string; badgeClass: string; dotClass: string }
 > = {
   pending: {
-    label: "รอจ่ายงาน",
+    label: "รออนุมัติซ่อม (ผอ.กองฯ)",
     badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
     dotClass: "bg-slate-500",
   },

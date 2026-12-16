@@ -7,7 +7,6 @@ import rawUsers from "../../../../seed-users.json";
 import {
   formatTicketNo,
   getCurrentThaiYearKey,
-  resolveAutoAssignee,
 } from "@/lib/constants";
 import type {
   OasLocation,
@@ -458,10 +457,9 @@ export async function POST(req: Request) {
     });
 
     const ticketNo = formatTicketNo(nextSeq);
-    const autoAssignee = resolveAutoAssignee(category, SEED_USERS);
     const priority: TicketPriority =
       body.priority ?? location.defaultPriority ?? "normal";
-    const initialStatus = autoAssignee ? "assigned" : "pending";
+    const initialStatus = "pending";
 
     const ticketData: Omit<RepairTicket, "id"> = {
       ticketNo,
@@ -489,20 +487,13 @@ export async function POST(req: Request) {
         sarabanPrefix: requesterProfile.sarabanPrefix,
         lineUserId: requesterProfile.lineUserId ?? null,
       },
-      assignee: autoAssignee
-        ? {
-            email: autoAssignee.email.toLowerCase(),
-            fullName: autoAssignee.fullName,
-            tel: autoAssignee.tel,
-            lineUserId: autoAssignee.lineUserId,
-          }
-        : null,
+      assignee: null,
       photosBefore: (body.photosBefore ?? []).slice(0, 4),
       photosAfter: [],
       usedParts: [],
       procurementId: null,
       rating: null,
-      assignedAt: autoAssignee ? nowIso : null,
+      assignedAt: null,
       createdAt: nowIso,
       updatedAt: nowIso,
       completedAt: null,
@@ -519,9 +510,7 @@ export async function POST(req: Request) {
         toStatus: initialStatus,
         actionBy: requesterProfile.email,
         actorName: requesterProfile.fullName,
-        note: autoAssignee
-          ? `แจ้งซ่อมผ่าน QR (ไม่ต้อง Login) และจ่ายงานอัตโนมัติให้ ${autoAssignee.fullName}`
-          : "แจ้งซ่อมผ่าน QR (รอจ่ายงาน)",
+        note: "แจ้งซ่อมผ่าน QR/LIFF (รอนายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง)",
         createdAt: nowIso,
       });
 

@@ -47,7 +47,8 @@ function escapeHtml(value: string): string {
 }
 
 const EVENT_TITLES: Record<NotifyEventPayload["event"], string> = {
-  ticket_created: "แจ้งซ่อมใหม่เข้าสู่ระบบ",
+  ticket_created: "แจ้งซ่อมใหม่เข้าสู่ระบบ (รออนุมัติ)",
+  ticket_assigned: "อนุมัติซ่อมและจ่ายงานให้ช่างแล้ว",
   ticket_in_progress: "ช่างรับงานและกำลังดำเนินการซ่อม",
   ticket_waiting_procurement: "ใบงานเปลี่ยนเป็นรอจัดซื้อ/จัดจ้าง",
   ticket_completed: "งานซ่อมเสร็จสิ้นแล้ว",
@@ -61,6 +62,7 @@ const EVENT_TITLES: Record<NotifyEventPayload["event"], string> = {
 
 const EVENT_COLORS: Record<NotifyEventPayload["event"], string> = {
   ticket_created: "#A73B24",
+  ticket_assigned: "#2563EB",
   ticket_in_progress: "#D97706",
   ticket_waiting_procurement: "#7C3AED",
   ticket_completed: "#059669",
@@ -75,7 +77,7 @@ const EVENT_COLORS: Record<NotifyEventPayload["event"], string> = {
 function buildLineFlexMessage(
   payload: NotifyEventPayload,
   appUrl: string,
-  options?: { includeRatingButtons?: boolean }
+  options?: { includeRatingButtons?: boolean; includeApprovalButtons?: boolean }
 ) {
   const { ticket, procurement, inventoryItem, event, note } = payload;
   const headerColor = EVENT_COLORS[event];
@@ -296,6 +298,48 @@ function buildLineFlexMessage(
         spacing: "sm",
         paddingAll: "12px",
         contents: [
+          ...(options?.includeApprovalButtons &&
+          event === "ticket_created" &&
+          ticket.status === "pending"
+            ? [
+                {
+                  type: "box",
+                  layout: "horizontal",
+                  spacing: "sm",
+                  contents: [
+                    {
+                      type: "button",
+                      style: "primary",
+                      color: "#059669",
+                      height: "sm",
+                      flex: 1,
+                      action: {
+                        type: "postback",
+                        label: "✓ อนุมัติซ่อม",
+                        displayText: `อนุมัติซ่อม ${ticket.ticketNo}`,
+                        data: `action=approve_ticket&ticketId=${encodeURIComponent(
+                          ticket.id
+                        )}`,
+                      },
+                    },
+                    {
+                      type: "button",
+                      style: "secondary",
+                      height: "sm",
+                      flex: 1,
+                      action: {
+                        type: "postback",
+                        label: "✗ ไม่อนุมัติ",
+                        displayText: `ไม่อนุมัติ ${ticket.ticketNo}`,
+                        data: `action=reject_ticket&ticketId=${encodeURIComponent(
+                          ticket.id
+                        )}`,
+                      },
+                    },
+                  ],
+                },
+              ]
+            : []),
           ...(options?.includeRatingButtons && event === "ticket_completed"
             ? [
                 {
@@ -458,16 +502,22 @@ export async function POST(req: Request) {
       verifiedPayload.event === "ticket_completed" ||
       verifiedPayload.event === "ticket_cancelled";
 
+    const isPendingApproval =
+      verifiedPayload.event === "ticket_created" &&
+      verifiedTicket?.status === "pending";
+
     const flexMessage = buildLineFlexMessage(verifiedPayload, appUrl, {
       includeRatingButtons: verifiedPayload.event === "ticket_completed",
+      includeApprovalButtons: isPendingApproval,
     });
 
     const primaryRecipientEmail =
       verifiedPayload.event === "low_stock_alert"
         ? "cprako@kku.ac.th"
-        : verifiedPayload.event === "pr_created"
+        : verifiedPayload.event === "pr_created" || isPendingApproval
         ? "praysu@kku.ac.th"
-        : verifiedPayload.event === "ticket_created"
+        : verifiedPayload.event === "ticket_created" ||
+          verifiedPayload.event === "ticket_assigned"
         ? verifiedTicket?.assignee?.email || verifiedTicket?.requester.email
         : verifiedTicket?.requester.email || verifiedProcurement?.createdBy;
 
@@ -485,6 +535,8 @@ export async function POST(req: Request) {
 
     const targetLineId = isTicketStatusForRequester
       ? requesterLineId || defaultLineGroup || ""
+      : isPendingApproval
+      ? lookedUpLineId || defaultLineGroup || ""
       : verifiedTicket?.assignee?.lineUserId ||
         lookedUpLineId ||
         defaultLineGroup ||
@@ -492,20 +544,25 @@ export async function POST(req: Request) {
 
     const lineResult = await pushLineFlex(targetLineId, flexMessage);
 
-    // เมื่อเปิดใบงานใหม่ หรือปิดงาน: ส่งการ์ดยืนยัน/ปุ่มให้คะแนนกลับไปยัง LINE ของผู้แจ้งโดยตรงด้วย (Traffy Fondue Loop)
+    // เมื่อเปิดใบงานใหม่, จ่ายงานหลังอนุมัติ, หรือปิดงาน: ส่งการ์ดแจ้งผู้แจ้งโดยตรงด้วย (Traffy Fondue Loop)
     let requesterLineResult: Awaited<ReturnType<typeof pushLineFlex>> | null =
       null;
     if (
       verifiedTicket &&
       requesterLineId &&
       (verifiedPayload.event === "ticket_created" ||
+        verifiedPayload.event === "ticket_assigned" ||
         verifiedPayload.event === "ticket_completed")
     ) {
       if (
-        verifiedPayload.event === "ticket_created" &&
+        (verifiedPayload.event === "ticket_created" ||
+          verifiedPayload.event === "ticket_assigned") &&
         requesterLineId !== targetLineId
       ) {
-        requesterLineResult = await pushLineFlex(requesterLineId, flexMessage);
+        const requesterFlex = buildLineFlexMessage(verifiedPayload, appUrl, {
+          includeApprovalButtons: false,
+        });
+        requesterLineResult = await pushLineFlex(requesterLineId, requesterFlex);
       } else if (verifiedPayload.event === "ticket_completed") {
         const ratingFlex = buildLineFlexMessage(verifiedPayload, appUrl, {
           includeRatingButtons: true,

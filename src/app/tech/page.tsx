@@ -322,8 +322,7 @@ export default function TechWorkbenchPage() {
     const status = STATUS_META[ticket.status as TicketStatus];
     const priority = PRIORITY_META[ticket.priority];
     const category = CATEGORY_MAP[ticket.category];
-    const canAccept =
-      ticket.status === "assigned" || ticket.status === "pending";
+    const canAccept = ticket.status === "assigned";
     const canComplete =
       ticket.status === "in_progress" ||
       ticket.status === "approved_procurement";

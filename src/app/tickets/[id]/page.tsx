@@ -28,6 +28,8 @@ import {
   CATEGORY_MAP,
   canUserHandleCategory,
   formatThaiDateTime,
+  isAdminUser,
+  isApprover1User,
   PRIORITY_META,
   STATUS_META,
 } from "@/lib/constants";
@@ -142,6 +144,11 @@ export default function TicketDetailPage() {
 
   const canManageAsTech = Boolean(
     ticket && canUserHandleCategory(user, ticket.category)
+  );
+  const canApproveRepair = Boolean(
+    ticket &&
+      ticket.status === "pending" &&
+      (isApprover1User(user) || isAdminUser(user))
   );
   const isRequester =
     Boolean(user) &&
@@ -657,8 +664,54 @@ export default function TicketDetailPage() {
             </div>
           )}
 
+        {/* Supervisor Approval Panel (นายประหยัด สืบเมืองซ้าย รับทราบ/อนุมัติก่อนจ่ายงานช่าง) */}
+        {ticket.status === "pending" && (
+          <div className="bg-amber-50/70 rounded-2xl border border-amber-200 p-5 space-y-3 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-amber-950 flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-amber-700" />
+                  รอนายประหยัด สืบเมืองซ้าย รับทราบและอนุมัติซ่อมก่อนจ่ายงานช่าง
+                </h2>
+                <p className="text-xs text-amber-800 mt-0.5">
+                  เมื่ออนุมัติแล้ว ระบบจะจ่ายงานและแจ้งเตือนไปยังช่างผู้รับผิดชอบในหมวด{" "}
+                  <strong>{category.label}</strong> โดยอัตโนมัติ
+                </p>
+              </div>
+            </div>
+
+            {canApproveRepair && (
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() => handleTransition("assigned")}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 text-white px-4 py-2 text-sm font-semibold hover:bg-emerald-700 disabled:opacity-60 shadow-sm"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  อนุมัติรับทราบและจ่ายงานช่าง
+                </button>
+                <button
+                  type="button"
+                  disabled={updating}
+                  onClick={() => {
+                    if (window.confirm("ยืนยันไม่อนุมัติ/ยกเลิกใบแจ้งซ่อมนี้?")) {
+                      handleTransition("cancelled");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-white text-rose-700 px-3.5 py-2 text-sm font-medium hover:bg-rose-50 disabled:opacity-60"
+                >
+                  <XCircle className="w-4 h-4" />
+                  ไม่อนุมัติ / ยกเลิก
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Technician Action Panel */}
         {canManageAsTech &&
+          ticket.status !== "pending" &&
           ticket.status !== "completed" &&
           ticket.status !== "cancelled" && (
             <div className="bg-white rounded-2xl border border-kku-200 p-5 space-y-4 shadow-sm">
@@ -745,8 +798,7 @@ export default function TicketDetailPage() {
               )}
 
               <div className="flex flex-wrap items-center gap-2.5 pt-2">
-                {(ticket.status === "assigned" ||
-                  ticket.status === "pending") && (
+                {ticket.status === "assigned" && (
                   <button
                     type="button"
                     disabled={updating}

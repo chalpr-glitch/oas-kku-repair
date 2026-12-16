@@ -107,6 +107,13 @@ service cloud.firestore {
           && onlyUpdating(['status', 'procurementId', 'updatedAt'])
           && request.resource.data.status in ['waiting_procurement', 'approved_procurement', 'in_progress']
         )
+        // (ข-2) ผู้อนุมัติลำดับที่ 1 (praysu@kku.ac.th): อนุมัติมอบหมายงานหรือยกเลิกใบแจ้งซ่อมที่รอพิจารณา (pending)
+        || (
+          isApprover1()
+          && resource.data.status == 'pending'
+          && request.resource.data.status in ['assigned', 'cancelled']
+          && onlyUpdating(['status', 'assignee', 'assignedAt', 'updatedAt'])
+        )
         // (ค) ผู้แจ้งซ่อม: ประเมินความพึงพอใจเมื่อซ่อมเสร็จแล้ว หรือขอยกเลิกเฉพาะตอนยังไม่เริ่มซ่อม
         || (
           isActiveUser()
