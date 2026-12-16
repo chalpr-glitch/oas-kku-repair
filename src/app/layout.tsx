@@ -1,18 +1,11 @@
 import type { Metadata } from "next";
-import { Anuphan, Sarabun } from "next/font/google";
+import { Sarabun } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 
-const anuphan = Anuphan({
-  subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-anuphan",
-  display: "swap",
-});
-
 const sarabun = Sarabun({
   subsets: ["thai", "latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-sarabun",
   display: "swap",
 });
@@ -29,7 +22,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${anuphan.variable} ${sarabun.variable}`}>
+    <html lang="th" className={sarabun.variable}>
       <body className="font-sans min-h-screen bg-surface-50 text-stone-900">
         <AuthProvider>{children}</AuthProvider>
       </body>
