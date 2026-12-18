@@ -1,11 +1,18 @@
 import type { Metadata } from "next";
-import { Sarabun } from "next/font/google";
+import { Prompt, Sarabun } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 
+const prompt = Prompt({
+  subsets: ["thai", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-prompt",
+  display: "swap",
+});
+
 const sarabun = Sarabun({
   subsets: ["thai", "latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-sarabun",
   display: "swap",
 });
@@ -22,7 +29,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={sarabun.variable}>
+    <html
+      lang="th"
+      className={`${prompt.variable} ${sarabun.variable}`}
+    >
       <body className="font-sans min-h-screen bg-surface-50 text-stone-900">
         <AuthProvider>{children}</AuthProvider>
       </body>

@@ -27,9 +27,20 @@ const config: Config = {
           100: "#EEF4F0",
           200: "#E1EAE4",
         },
+        charcoal: {
+          DEFAULT: "#222428",
+          dark: "#1E1F24",
+        },
+        pastel: {
+          blue: "#EDF4FF",
+          pink: "#FCEEF2",
+          cream: "#FDF7DF",
+          gray: "#F3F4F6",
+        },
       },
       fontFamily: {
-        sans: ["var(--font-sarabun)", "system-ui", "sans-serif"],
+        sans: ["var(--font-prompt)", "system-ui", "sans-serif"],
+        body: ["var(--font-sarabun)", "var(--font-prompt)", "system-ui", "sans-serif"],
       },
     },
   },

@@ -5,8 +5,14 @@
 @layer base {
   html {
     background-color: #f7faf8;
-    color: #14261d;
+    color: #1e1f24;
     -webkit-font-smoothing: antialiased;
+  }
+
+  input,
+  textarea,
+  select {
+    font-family: var(--font-sarabun), var(--font-prompt), system-ui, sans-serif;
   }
 
   /* Modern Web Guidance: defer validation feedback until after user interaction */

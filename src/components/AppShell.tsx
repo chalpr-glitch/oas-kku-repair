@@ -93,11 +93,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const primaryNav = [
     { href: "/", label: "หน้าหลัก", icon: Home },
     { href: "/report", label: "แจ้งซ่อม", icon: PlusCircle },
-    { href: "/floor-plan", label: "ผังชั้น 5", icon: Map },
-    ...(isTech ? [{ href: "/tech", label: "คิวช่าง", icon: Wrench }] : []),
-    ...(!isTech && isApprover
-      ? [{ href: "/procurements", label: "อนุมัติจัดซื้อ", icon: ShoppingCart }]
-      : []),
+    { href: "/track", label: "ติดตามสถานะ", icon: Clock },
+    { href: "/profile", label: "โปรไฟล์", icon: UserCircle },
   ];
 
   const opsMenuItems = [
@@ -107,6 +104,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       desc: "สรุป KPI, MTTR, กราฟ & Export CSV",
       icon: BarChart3,
     },
+    {
+      href: "/floor-plan",
+      label: "ผังอาคาร 3D ชั้น 5",
+      desc: "ดูตำแหน่งห้องและจุดแจ้งซ่อมบนแผนผัง",
+      icon: Map,
+    },
+    ...(isTech
+      ? [
+          {
+            href: "/tech",
+            label: "คิวงานช่าง",
+            desc: "รับงาน อัปเดตสถานะ และปิดงานซ่อม",
+            icon: Wrench,
+          },
+        ]
+      : []),
     ...(isApprover || isTech || isAdmin
       ? [
           {
@@ -403,13 +416,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {roleLabels[0]}
                 </p>
               </div>
-              <div className="w-7 h-7 rounded-full bg-[#1E1E1E] text-white text-xs font-bold flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-[#222428] text-white text-xs font-bold flex items-center justify-center">
                 {(user.firstName || user.fullName).slice(0, 1)}
               </div>
             </Link>
             <Link
               href="/profile"
-              className="sm:hidden w-10 h-10 rounded-full bg-[#1E1E1E] text-white flex items-center justify-center shadow-sm"
+              className="sm:hidden w-10 h-10 rounded-full bg-[#222428] text-white flex items-center justify-center shadow-sm"
               aria-label="โปรไฟล์"
             >
               <UserCircle className="w-5 h-5" />
@@ -433,17 +446,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Floating Dark Charcoal (#1E1E1E) Mobile Bottom Navigation Bar */}
+      {/* Floating Dark Charcoal (#222428 / #1E1F24) Mobile Bottom Navigation Bar */}
       <nav
         aria-label="เมนูนำทางหลัก"
-        className="md:hidden fixed bottom-4 inset-x-4 z-30 max-w-md mx-auto rounded-full bg-[#1E1E1E] text-stone-300 shadow-2xl border border-white/10 px-2 py-1.5 print:hidden"
+        className="md:hidden fixed bottom-4 inset-x-4 z-30 max-w-md mx-auto rounded-full bg-[#1E1F24] text-stone-300 shadow-2xl border border-white/10 px-2 py-1.5 print:hidden"
       >
         <div className="grid grid-cols-4 gap-1">
           <Link
             href="/"
             className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname === "/"
-                ? "bg-white text-[#1E1E1E] shadow-sm"
+                ? "bg-white text-[#1E1F24] shadow-sm"
                 : "text-stone-300 hover:text-white"
             }`}
           >
@@ -454,7 +467,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/report"
             className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname.startsWith("/report")
-                ? "bg-white text-[#1E1E1E] shadow-sm"
+                ? "bg-white text-[#1E1F24] shadow-sm"
                 : "text-stone-300 hover:text-white"
             }`}
           >
@@ -465,7 +478,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/track"
             className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname.startsWith("/track") || pathname.startsWith("/tickets")
-                ? "bg-white text-[#1E1E1E] shadow-sm"
+                ? "bg-white text-[#1E1F24] shadow-sm"
                 : "text-stone-300 hover:text-white"
             }`}
           >
@@ -476,7 +489,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/profile"
             className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname.startsWith("/profile")
-                ? "bg-white text-[#1E1E1E] shadow-sm"
+                ? "bg-white text-[#1E1F24] shadow-sm"
                 : "text-stone-300 hover:text-white"
             }`}
           >

@@ -1,10 +1,35 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, MessageSquare, Phone, Save, User } from "lucide-react";
+import Link from "next/link";
+import {
+  BarChart3,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  Cpu,
+  Map,
+  MessageSquare,
+  Package,
+  Phone,
+  QrCode,
+  Save,
+  Shield,
+  ShoppingCart,
+  User,
+  Wrench,
+} from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
-import { getRoleLabels } from "@/lib/constants";
+import {
+  getRoleLabels,
+  isAdminUser,
+  isApprover1User,
+  isFinanceUser,
+  isProcurementUser,
+  isStockManagerUser,
+  isTechnicianUser,
+} from "@/lib/constants";
 import { updateOwnContactProfile } from "@/lib/repository";
 
 export default function ProfilePage() {
@@ -131,12 +156,153 @@ export default function ProfilePage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="inline-flex items-center gap-2 rounded-xl bg-kku-600 text-white px-5 py-2.5 text-sm font-semibold hover:bg-kku-700 disabled:opacity-60"
+                className="inline-flex items-center gap-2 rounded-full bg-[#222428] text-white px-6 py-2.5 text-sm font-semibold hover:bg-[#1E1F24] disabled:opacity-60 transition-colors"
               >
                 <Save className="w-4 h-4" />
                 {saving ? "กำลังบันทึก..." : "บันทึกข้อมูล"}
               </button>
             </form>
+          </div>
+        )}
+
+        {/* Role-based Secondary Features & Back-office Menu */}
+        {user && (
+          <div className="bg-white rounded-3xl border border-stone-200/80 p-5 space-y-3 shadow-xs">
+            <h2 className="text-sm font-bold text-[#1E1F24]">
+              {isTechnicianUser(user) ||
+              isStockManagerUser(user) ||
+              isAdminUser(user) ||
+              isApprover1User(user) ||
+              isProcurementUser(user) ||
+              isFinanceUser(user)
+                ? "เมนูจัดการงานซ่อม & ระบบหลังบ้าน"
+                : "เครื่องมือเพิ่มเติม"}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <Link
+                href="/floor-plan"
+                className="flex items-center justify-between rounded-2xl bg-[#EDF4FF] border border-[#DBEAFE] px-4 py-3 text-xs font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Map className="w-4 h-4" />
+                  ผังอาคาร 3D ชั้น 5
+                </span>
+                <ChevronRight className="w-4 h-4" />
+              </Link>
+
+              {isTechnicianUser(user) && (
+                <Link
+                  href="/tech"
+                  className="flex items-center justify-between rounded-2xl bg-[#222428] text-white px-4 py-3 text-xs font-semibold hover:bg-[#1E1F24] transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Wrench className="w-4 h-4" />
+                    คิวงานช่าง
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              )}
+
+              {(isTechnicianUser(user) ||
+                isStockManagerUser(user) ||
+                isAdminUser(user) ||
+                isApprover1User(user) ||
+                isProcurementUser(user) ||
+                isFinanceUser(user)) && (
+                <Link
+                  href="/dashboard"
+                  className="flex items-center justify-between rounded-2xl bg-[#FDF7DF] border border-[#FEF08A] px-4 py-3 text-xs font-semibold text-[#854D0E] hover:opacity-90 transition-opacity"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BarChart3 className="w-4 h-4" />
+                    Executive Dashboard
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              )}
+
+              {(isTechnicianUser(user) ||
+                isStockManagerUser(user) ||
+                isAdminUser(user)) && (
+                <>
+                  <Link
+                    href="/inventory"
+                    className="flex items-center justify-between rounded-2xl bg-[#FCEEF2] border border-[#FCE7F3] px-4 py-3 text-xs font-semibold text-[#9D174D] hover:opacity-90 transition-opacity"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Package className="w-4 h-4" />
+                      คลัง Stock ห้อง 015
+                    </span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/assets"
+                    className="flex items-center justify-between rounded-2xl bg-[#F3F4F6] border border-[#E5E7EB] px-4 py-3 text-xs font-semibold text-[#222428] hover:opacity-90 transition-opacity"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <Cpu className="w-4 h-4" />
+                      ทะเบียนครุภัณฑ์
+                    </span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </>
+              )}
+
+              {(isTechnicianUser(user) ||
+                isAdminUser(user) ||
+                isApprover1User(user) ||
+                isProcurementUser(user) ||
+                isFinanceUser(user)) && (
+                <Link
+                  href="/procurements"
+                  className="flex items-center justify-between rounded-2xl bg-[#EDF4FF] border border-[#DBEAFE] px-4 py-3 text-xs font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <ShoppingCart className="w-4 h-4" />
+                    จัดซื้อ / อนุมัติ 3 ระดับ
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              )}
+
+              {(isTechnicianUser(user) || isAdminUser(user)) && (
+                <>
+                  <Link
+                    href="/pm"
+                    className="flex items-center justify-between rounded-2xl bg-[#FDF7DF] border border-[#FEF08A] px-4 py-3 text-xs font-semibold text-[#854D0E] hover:opacity-90 transition-opacity"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <CalendarClock className="w-4 h-4" />
+                      แผนบำรุงรักษา (PM)
+                    </span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                  <Link
+                    href="/qr-codes"
+                    className="flex items-center justify-between rounded-2xl bg-[#F3F4F6] border border-[#E5E7EB] px-4 py-3 text-xs font-semibold text-[#222428] hover:opacity-90 transition-opacity"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <QrCode className="w-4 h-4" />
+                      พิมพ์ป้าย QR หน้าห้อง
+                    </span>
+                    <ChevronRight className="w-4 h-4" />
+                  </Link>
+                </>
+              )}
+
+              {isAdminUser(user) && (
+                <Link
+                  href="/admin"
+                  className="flex items-center justify-between rounded-2xl bg-[#FCEEF2] border border-[#FCE7F3] px-4 py-3 text-xs font-semibold text-[#9D174D] hover:opacity-90 transition-opacity"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Shield className="w-4 h-4" />
+                    จัดการระบบ (Admin)
+                  </span>
+                  <ChevronRight className="w-4 h-4" />
+                </Link>
+              )}
+            </div>
           </div>
         )}
       </div>

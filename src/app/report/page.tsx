@@ -6,12 +6,15 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowLeft,
+  Calendar,
   Camera,
   CheckCircle2,
   ChevronDown,
+  Clock,
   Cpu,
   LogIn,
   Mail,
+  Map,
   MapPin,
   Send,
   Sparkles,
@@ -55,6 +58,43 @@ const ZONE_ORDER: LocationZone[] = [
   "office",
   "storage",
   "common",
+];
+
+const CATEGORY_PASTEL_META: Record<
+  RepairCategory,
+  { card: string; badge: string; iconBg: string }
+> = {
+  it_computer: {
+    card: "bg-[#FDF2F8] border-[#FCE7F3]",
+    badge: "bg-white text-[#9D174D] border-[#FCE7F3]",
+    iconBg: "bg-white text-[#9D174D]",
+  },
+  ac: {
+    card: "bg-[#EFF6FF] border-[#DBEAFE]",
+    badge: "bg-white text-[#1E40AF] border-[#DBEAFE]",
+    iconBg: "bg-white text-[#1E40AF]",
+  },
+  electrical: {
+    card: "bg-[#FEFCE8] border-[#FEF08A]",
+    badge: "bg-white text-[#854D0E] border-[#FEF08A]",
+    iconBg: "bg-white text-[#854D0E]",
+  },
+  sanitary: {
+    card: "bg-[#EFF6FF] border-[#DBEAFE]",
+    badge: "bg-white text-[#1D4ED8] border-[#DBEAFE]",
+    iconBg: "bg-white text-[#1D4ED8]",
+  },
+  other: {
+    card: "bg-[#FDF2F8] border-[#FCE7F3]",
+    badge: "bg-white text-[#831843] border-[#FCE7F3]",
+    iconBg: "bg-white text-[#831843]",
+  },
+};
+
+const TIME_SLOT_OPTIONS = [
+  { id: "morning", label: "ช่วงเช้า (09:00 - 12:00)" },
+  { id: "afternoon", label: "ช่วงบ่าย (13:00 - 16:30)" },
+  { id: "anytime", label: "สะดวกตลอดเวลาทำการ" },
 ];
 
 const QUICK_SYMPTOMS: Record<RepairCategory, string[]> = {
@@ -203,11 +243,32 @@ function ReportFormContent() {
     return "normal";
   });
   const [contactTel, setContactTel] = useState("");
+  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredTime, setPreferredTime] = useState("");
   const [photoFiles, setPhotoFiles] = useState<
     Array<{ file: File; previewUrl: string }>
   >([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const dateOptions = useMemo(() => {
+    const base = new Date();
+    const labels = ["วันนี้", "พรุ่งนี้"];
+    return Array.from({ length: 4 }, (_, i) => {
+      const d = new Date(base);
+      d.setDate(base.getDate() + i);
+      const formatted = d.toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "short",
+      });
+      return {
+        id: d.toISOString().slice(0, 10),
+        title: labels[i] ?? d.toLocaleDateString("th-TH", { weekday: "short" }),
+        sub: formatted,
+        fullText: `${labels[i] ? `${labels[i]} (${formatted})` : formatted}`,
+      };
+    });
+  }, []);
 
   const isGuest = !user;
 
@@ -402,13 +463,27 @@ function ReportFormContent() {
         };
       }
 
+      const scheduleNoteParts: string[] = [];
+      if (preferredDate) {
+        const matchedDate = dateOptions.find((d) => d.id === preferredDate);
+        scheduleNoteParts.push(matchedDate ? matchedDate.fullText : preferredDate);
+      }
+      if (preferredTime) {
+        const matchedTime = TIME_SLOT_OPTIONS.find((t) => t.id === preferredTime);
+        scheduleNoteParts.push(matchedTime ? matchedTime.label : preferredTime);
+      }
+      const finalDescription =
+        scheduleNoteParts.length > 0
+          ? `${description.trim()}${description.trim() ? "\n" : ""}[เวลาที่สะดวก: ${scheduleNoteParts.join(" • ")}]`
+          : description;
+
       // กรณีผู้ใช้งานที่ Login แล้ว
       if (user) {
         const { ticket } = await createRepairTicket(
           {
             category,
             title,
-            description,
+            description: finalDescription,
             locationId,
             asset: assetSnapshot,
             priority,
@@ -434,7 +509,7 @@ function ReportFormContent() {
           locationId,
           category,
           title: title.trim(),
-          description: description.trim(),
+          description: finalDescription.trim(),
           priority,
           asset: assetSnapshot,
           photosBefore: uploadedUrls,
@@ -468,7 +543,7 @@ function ReportFormContent() {
           {
             category,
             title,
-            description,
+            description: finalDescription,
             locationId,
             asset: assetSnapshot,
             priority,
@@ -493,33 +568,121 @@ function ReportFormContent() {
     }
   };
 
+  const selectedCategoryMeta = REPAIR_CATEGORIES.find((c) => c.id === category);
+  const categoryPastel = CATEGORY_PASTEL_META[category];
+
   const formBody = (
     <div className="max-w-2xl mx-auto space-y-5">
-      <div className="flex items-center gap-3">
-        {user && (
-          <Link
-            href="/"
-            className="p-2 rounded-lg border border-surface-200 bg-white text-stone-600 hover:bg-surface-100"
-            aria-label="กลับหน้าหลัก"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </Link>
-        )}
-        <div>
-          <h1 className="text-xl font-bold text-stone-900">
+      {/* Header: Circular back button + centered title */}
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href={user ? "/" : "/track"}
+          className="w-10 h-10 rounded-full border border-stone-200 bg-white text-[#1E1E1E] hover:bg-stone-100 flex items-center justify-center shadow-xs transition-colors shrink-0"
+          aria-label={user ? "กลับหน้าหลัก" : "ไปหน้าติดตามสถานะ"}
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Link>
+        <div className="text-center min-w-0">
+          <h1 className="text-lg sm:text-xl font-bold text-[#1E1E1E] truncate">
             แจ้งซ่อมบำรุงออนไลน์
           </h1>
-          <p className="text-xs text-stone-500">
+          <p className="text-[11px] text-stone-500 truncate">
             {isGuest
-              ? "สแกนแล้วแจ้งได้ทันทีโดยไม่ต้องเข้าสู่ระบบ • ระบบจะส่งสถานะงานกลับไปยังอีเมลของคุณ"
-              : "ระบบจะออกเลขใบงานอัตโนมัติ (REP-69-XXXX) และจ่ายงานให้ช่างที่รับผิดชอบทันที"}
+              ? "สแกนแล้วแจ้งได้ทันที • ส่งสถานะกลับทางอีเมล"
+              : "ออกเลขใบงานอัตโนมัติ (REP-69-XXXX)"}
           </p>
         </div>
+        <div className="w-10 shrink-0" aria-hidden="true" />
+      </div>
+
+      {/* Top Pastel Summary Card: Selected Repair Category */}
+      <div
+        className={`rounded-3xl border p-4 sm:p-5 transition-colors shadow-xs ${categoryPastel.card}`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3 min-w-0">
+            <div
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-xs shrink-0 ${categoryPastel.iconBg}`}
+            >
+              <Wrench className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold mb-1 ${categoryPastel.badge}`}
+              >
+                ประเภทงานซ่อมที่เลือก
+              </span>
+              <p className="font-bold text-[#1E1E1E] text-base leading-snug truncate">
+                {selectedCategoryMeta?.label}
+              </p>
+              <p className="text-xs text-stone-600 mt-0.5 line-clamp-1">
+                {selectedCategoryMeta?.examples}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditingCategory((v) => !v)}
+            className="shrink-0 rounded-full bg-white/90 hover:bg-white border border-stone-200 px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] transition-colors shadow-2xs"
+          >
+            {editingCategory ? "ซ่อนตัวเลือก" : "เปลี่ยนหมวด"}
+          </button>
+        </div>
+
+        {editingCategory && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 pt-3 border-t border-black/5">
+            {REPAIR_CATEGORIES.map((cat) => {
+              const selected = category === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat.id);
+                    setEditingCategory(false);
+                  }}
+                  className={`text-left rounded-2xl border p-3 transition-colors ${
+                    selected
+                      ? "bg-[#1E1E1E] text-white border-[#1E1E1E] shadow-sm"
+                      : "bg-white/90 text-stone-900 border-stone-200/80 hover:bg-white"
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-xs sm:text-sm">
+                      {cat.label}
+                    </span>
+                    {selected && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+                  </div>
+                  <p
+                    className={`text-[11px] mt-1 line-clamp-1 ${
+                      selected ? "text-stone-300" : "text-stone-500"
+                    }`}
+                  >
+                    {cat.examples}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {autoAssignee && (
+          <div className="mt-3 pt-3 border-t border-black/5 flex items-center gap-2 text-xs text-stone-700">
+            <UserCheck className="w-4 h-4 text-[#1E1E1E] shrink-0" />
+            <div className="min-w-0">
+              <span className="text-stone-600">ผู้รับผิดชอบอัตโนมัติ: </span>
+              <strong className="text-[#1E1E1E]">{autoAssignee.fullName}</strong>{" "}
+              <span className="text-stone-500 hidden sm:inline">
+                ({autoAssignee.position} • โทร. {autoAssignee.tel})
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-2xl border border-surface-200 p-5 sm:p-6 space-y-6 shadow-sm"
+        className="bg-white rounded-3xl border border-stone-200/80 p-5 sm:p-6 space-y-6 shadow-xs"
       >
         {error && (
           <div
@@ -619,27 +782,27 @@ function ReportFormContent() {
           </div>
         )}
 
-        {/* 1. Location (QR Default Card + ปุ่มเปลี่ยนห้องทีหลังได้) */}
-        <div className="space-y-1.5">
+        {/* 1. Location (Warm Cream-Yellow Address Card + Room Picker) */}
+        <div className="space-y-2">
           <label
             htmlFor="locationId"
-            className="block text-sm font-semibold text-stone-800"
+            className="block text-sm font-bold text-[#1E1E1E]"
           >
             1. สถานที่ / ห้องที่พบปัญหา{" "}
             <span className="text-red-600">*</span>
           </label>
 
           {selectedLocation && !editingRoom ? (
-            <div className="rounded-2xl bg-kku-50 border border-kku-200 p-4 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-xl bg-kku-600 text-white flex items-center justify-center shrink-0">
+            <div className="rounded-3xl bg-[#FEFCE8] border border-[#FEF08A] p-4 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-2xl bg-[#1E1E1E] text-white flex items-center justify-center shrink-0">
                   <MapPin className="w-5 h-5" />
                 </div>
-                <div>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-kku-200 px-2 py-0.5 text-[10px] font-bold text-kku-700 mb-1">
-                    ✓ เลือกสถานที่จาก QR Code อัตโนมัติ
+                <div className="min-w-0">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#FEF08A] px-2.5 py-0.5 text-[10px] font-bold text-[#854D0E] mb-1">
+                    ✓ สถานที่ที่เลือก
                   </span>
-                  <p className="font-bold text-stone-900 text-base leading-snug">
+                  <p className="font-bold text-[#1E1E1E] text-base leading-snug">
                     ห้อง {selectedLocation.roomCode} — {selectedLocation.name}
                   </p>
                   <p className="text-xs text-stone-600 mt-0.5">
@@ -655,13 +818,13 @@ function ReportFormContent() {
               <button
                 type="button"
                 onClick={() => setEditingRoom(true)}
-                className="shrink-0 rounded-full bg-white border border-kku-200 px-3 py-1.5 text-xs font-semibold text-kku-700 hover:bg-kku-100 transition-colors"
+                className="shrink-0 rounded-full bg-white border border-[#FEF08A] px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] hover:bg-stone-50 transition-colors"
               >
                 เปลี่ยนห้อง
               </button>
             </div>
           ) : (
-            <div className="space-y-2.5 rounded-2xl border border-surface-200 bg-surface-50/70 p-3">
+            <div className="space-y-3 rounded-3xl border border-[#FEF08A] bg-[#FEFCE8]/70 p-3.5">
               <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   id="locationSearch"
@@ -670,7 +833,7 @@ function ReportFormContent() {
                   onChange={(e) => setRoomQuery(e.target.value)}
                   placeholder="ค้นหาเลขห้องหรือชื่อห้อง เช่น 05, มณีเทวา..."
                   aria-label="ค้นหาห้องหรือสถานที่"
-                  className="flex-1 rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+                  className="flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#1E1E1E]"
                 />
               </div>
 
@@ -679,10 +842,10 @@ function ReportFormContent() {
                 <button
                   type="button"
                   onClick={() => setRoomZoneFilter("all")}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                  className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
                     roomZoneFilter === "all"
-                      ? "bg-kku-600 text-white border-kku-600"
-                      : "bg-white text-stone-600 border-surface-200 hover:bg-surface-100"
+                      ? "bg-[#1E1E1E] text-white border-[#1E1E1E]"
+                      : "bg-white text-stone-600 border-stone-200 hover:bg-stone-100"
                   }`}
                 >
                   ทั้งหมด ({locations.length})
@@ -692,10 +855,10 @@ function ReportFormContent() {
                     key={z}
                     type="button"
                     onClick={() => setRoomZoneFilter(z)}
-                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
                       roomZoneFilter === z
-                        ? "bg-kku-600 text-white border-kku-600"
-                        : "bg-white text-stone-600 border-surface-200 hover:bg-surface-100"
+                        ? "bg-[#1E1E1E] text-white border-[#1E1E1E]"
+                        : "bg-white text-stone-600 border-stone-200 hover:bg-stone-100"
                     }`}
                   >
                     {ZONE_LABELS[z]}
@@ -704,7 +867,7 @@ function ReportFormContent() {
               </div>
 
               {/* Tappable Room Cards (no cramped native <select> popup on mobile) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-56 overflow-y-auto pr-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
                 {filteredRoomList.map((loc) => {
                   const selected = locationId === loc.id;
                   return (
@@ -712,23 +875,31 @@ function ReportFormContent() {
                       key={loc.id}
                       type="button"
                       onClick={() => handleLocationChange(loc.id)}
-                      className={`text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
+                      className={`text-left rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
                         selected
-                          ? "border-kku-600 bg-kku-50 ring-1 ring-kku-600"
-                          : "border-surface-200 bg-white hover:border-kku-300"
+                          ? "border-[#1E1E1E] bg-[#1E1E1E] text-white"
+                          : "border-stone-200 bg-white text-stone-900 hover:border-stone-300"
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="shrink-0 font-mono text-[11px] font-bold text-kku-700 bg-kku-50 border border-kku-200 px-1.5 py-0.5 rounded">
+                        <span
+                          className={`shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                            selected
+                              ? "bg-white/15 text-white border-white/20"
+                              : "bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]"
+                          }`}
+                        >
                           {loc.roomCode}
                         </span>
-                        <span className="text-xs font-medium text-stone-900 truncate">
+                        <span className="text-xs font-medium truncate">
                           {loc.name}
                         </span>
                       </div>
                       {loc.defaultPriority === "high" && (
                         <span
-                          className="shrink-0 text-[10px] font-bold text-orange-600"
+                          className={`shrink-0 text-[10px] font-bold ${
+                            selected ? "text-amber-300" : "text-orange-600"
+                          }`}
                           title="ห้องสำคัญ (High Priority)"
                         >
                           ★
@@ -801,107 +972,99 @@ function ReportFormContent() {
           )}
         </div>
 
-        {/* 2. Category + Auto-Routing */}
-        <div className="space-y-2">
-          <span className="block text-sm font-semibold text-stone-800">
-            2. หมวดหมู่งานซ่อม <span className="text-red-600">*</span>
-          </span>
-          {!editingCategory ? (
-            <div className="rounded-xl bg-kku-50/70 border border-kku-200 px-3.5 py-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Wrench className="w-4 h-4 text-kku-600 shrink-0" />
-                <span className="text-sm font-bold text-stone-900 truncate">
-                  {REPAIR_CATEGORIES.find((c) => c.id === category)?.label}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setEditingCategory(true)}
-                className="shrink-0 rounded-full bg-white border border-kku-200 px-3 py-1 text-xs font-semibold text-kku-700 hover:bg-kku-100 transition-colors"
-              >
-                เปลี่ยนหมวด
-              </button>
+        {/* 2. Duplicate Ticket Warning (Category is summarized in top pastel card) */}
+        {duplicateActiveTickets.length > 0 && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-1.5">
+            <p className="font-bold flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              ห้องนี้มีรายการแจ้งซ่อมหมวดเดียวกันที่ยังไม่ปิดงานอยู่แล้ว (
+              {duplicateActiveTickets.length} รายการ)
+            </p>
+            <div className="space-y-1">
+              {duplicateActiveTickets.slice(0, 2).map((dup) => (
+                <Link
+                  key={dup.id}
+                  href={`/tickets/${dup.id}`}
+                  className="block rounded-xl bg-white/80 border border-amber-200 px-2.5 py-1.5 hover:bg-white"
+                >
+                  <span className="font-mono font-bold text-[#1E1E1E]">
+                    {dup.ticketNo}
+                  </span>{" "}
+                  — {dup.title}{" "}
+                  <span className="text-amber-800 font-semibold">
+                    ({STATUS_META[dup.status].label}) → ดูรายละเอียด
+                  </span>
+                </Link>
+              ))}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {REPAIR_CATEGORIES.map((cat) => {
-                const selected = category === cat.id;
+            <p className="text-[11px] text-amber-800">
+              หากเป็นอาการเดียวกันไม่จำเป็นต้องแจ้งซ้ำ แต่หากเป็นคนละจุด/คนละเครื่องสามารถกดส่งต่อได้ครับ
+            </p>
+          </div>
+        )}
+
+        {/* 2. Select Date & Select Time (Horizontal Capsule Pills) */}
+        <div className="space-y-3">
+          <div className="space-y-2">
+            <span className="flex items-center gap-1.5 text-sm font-bold text-[#1E1E1E]">
+              <Calendar className="w-4 h-4 text-stone-600" />
+              2. วันที่สะดวกให้ช่างเข้าซ่อม{" "}
+              <span className="text-xs font-normal text-stone-500">
+                (ไม่บังคับ)
+              </span>
+            </span>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {dateOptions.map((d) => {
+                const active = preferredDate === d.id;
                 return (
                   <button
-                    key={cat.id}
+                    key={d.id}
                     type="button"
-                    onClick={() => setCategory(cat.id)}
-                    className={`text-left rounded-xl border p-3 transition-[border-color,background-color] ${
-                      selected
-                        ? "border-kku-600 bg-kku-50/60 ring-1 ring-kku-600"
-                        : "border-surface-200 hover:border-stone-300 bg-white"
+                    onClick={() => setPreferredDate(active ? "" : d.id)}
+                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                      active
+                        ? "bg-[#1E1E1E] text-white shadow-xs"
+                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-sm text-stone-900">
-                        {cat.label}
-                      </span>
-                      {selected && (
-                        <CheckCircle2 className="w-4 h-4 text-kku-600 shrink-0" />
-                      )}
-                    </div>
-                    <p className="text-xs text-stone-500 mt-1 line-clamp-2">
-                      {cat.examples}
-                    </p>
+                    <span>{d.title}</span>
+                    <span className={active ? "text-stone-300" : "text-stone-500"}>
+                      {d.sub}
+                    </span>
                   </button>
                 );
               })}
             </div>
-          )}
+          </div>
 
-          {/* Auto-Routing Preview */}
-          {autoAssignee && (
-            <div className="flex items-center gap-2.5 rounded-xl bg-surface-50 border border-surface-200 px-3.5 py-2.5 text-xs text-stone-700">
-              <UserCheck className="w-4 h-4 text-kku-600 shrink-0" />
-              <div>
-                <span className="text-stone-500">
-                  จ่ายงานอัตโนมัติ (Auto-Routing) ไปยัง:{" "}
-                </span>
-                <strong className="text-stone-900">
-                  {autoAssignee.fullName}
-                </strong>{" "}
-                <span className="text-stone-500">
-                  ({autoAssignee.position} • โทร. {autoAssignee.tel})
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Duplicate Ticket Warning */}
-          {duplicateActiveTickets.length > 0 && (
-            <div className="rounded-xl bg-amber-50 border border-amber-300 p-3.5 text-xs text-amber-950 space-y-1.5">
-              <p className="font-bold flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                ห้องนี้มีรายการแจ้งซ่อมหมวดเดียวกันที่ยังไม่ปิดงานอยู่แล้ว (
-                {duplicateActiveTickets.length} รายการ)
-              </p>
-              <div className="space-y-1">
-                {duplicateActiveTickets.slice(0, 2).map((dup) => (
-                  <Link
-                    key={dup.id}
-                    href={`/tickets/${dup.id}`}
-                    className="block rounded-lg bg-white/80 border border-amber-200 px-2.5 py-1.5 hover:bg-white"
+          <div className="space-y-2">
+            <span className="flex items-center gap-1.5 text-sm font-bold text-[#1E1E1E]">
+              <Clock className="w-4 h-4 text-stone-600" />
+              ช่วงเวลาที่สะดวก{" "}
+              <span className="text-xs font-normal text-stone-500">
+                (ไม่บังคับ)
+              </span>
+            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {TIME_SLOT_OPTIONS.map((slot) => {
+                const active = preferredTime === slot.id;
+                return (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() => setPreferredTime(active ? "" : slot.id)}
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                      active
+                        ? "bg-[#1E1E1E] text-white shadow-xs"
+                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                    }`}
                   >
-                    <span className="font-mono font-bold text-kku-700">
-                      {dup.ticketNo}
-                    </span>{" "}
-                    — {dup.title}{" "}
-                    <span className="text-amber-800 font-semibold">
-                      ({STATUS_META[dup.status].label}) → ดูรายละเอียด
-                    </span>
-                  </Link>
-                ))}
-              </div>
-              <p className="text-[11px] text-amber-800">
-                หากเป็นอาการเดียวกันไม่จำเป็นต้องแจ้งซ้ำ แต่หากเป็นคนละจุด/คนละเครื่องสามารถกดส่งต่อได้ครับ
-              </p>
+                    {slot.label}
+                  </button>
+                );
+              })}
             </div>
-          )}
+          </div>
         </div>
 
         {/* 3. Title & Description + Quick Symptom Chips */}
@@ -923,10 +1086,10 @@ function ReportFormContent() {
                   key={symptom}
                   type="button"
                   onClick={() => setTitle(symptom)}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-colors ${
                     title === symptom
-                      ? "bg-kku-600 text-white border-kku-600"
-                      : "bg-surface-50 text-stone-700 border-surface-200 hover:border-kku-400"
+                      ? "bg-[#1E1E1E] text-white border-[#1E1E1E]"
+                      : "bg-stone-100 text-stone-700 border-stone-200 hover:bg-stone-200"
                   }`}
                 >
                   {symptom}
@@ -942,7 +1105,7 @@ function ReportFormContent() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="กดเลือกอาการด่วนด้านบน หรือพิมพ์อาการชำรุดโดยย่อ..."
-              className="w-full rounded-xl border border-surface-200 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50/50 px-4 py-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E1E1E]"
             />
             <p className="field-error-msg items-center gap-1 text-xs text-red-600">
               กรุณาระบุหัวข้อปัญหาอย่างน้อย 5 ตัวอักษร
@@ -964,38 +1127,93 @@ function ReportFormContent() {
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="ระบุตำแหน่งในห้อง หรือช่วงเวลาที่สะดวกให้ช่างเข้าซ่อม..."
-              className="w-full rounded-xl border border-surface-200 px-3.5 py-2.5 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+              placeholder="ระบุตำแหน่งในห้อง หรือรายละเอียดเพิ่มเติม..."
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50/50 px-4 py-3 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1E1E1E]"
             />
           </div>
         </div>
 
-        {/* Collapsible Optional Details */}
-        <div className="rounded-xl border border-surface-200 bg-surface-50/70 overflow-hidden">
+        {/* Collapsible Optional Details: + เพิ่มรายละเอียดเพิ่มเติม */}
+        <div className="rounded-3xl border border-stone-200 bg-[#F3F4F6]/60 overflow-hidden">
           <button
             type="button"
             onClick={() => setShowOptional((v) => !v)}
-            className="w-full px-4 py-3 flex items-center justify-between text-xs font-semibold text-stone-800 hover:bg-surface-100/70"
+            className="w-full px-4 py-3.5 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
           >
-            <span className="inline-flex items-center gap-1.5">
-              <Cpu className="w-4 h-4 text-kku-600" />
-              รายละเอียดเพิ่มเติม (เลขครุภัณฑ์นอกทะเบียน / ความเร่งด่วน
-              {!isGuest ? " / เบอร์โทร" : ""})
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <span className="w-6 h-6 rounded-full bg-[#222428] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                {showOptional ? "−" : "+"}
+              </span>
+              <span>เพิ่มรายละเอียดเพิ่มเติม</span>
+              <span className="text-[11px] font-normal text-stone-500">
+                (แนบรูปภาพ / เลขครุภัณฑ์ / แผนผังห้อง)
+              </span>
+              {photoFiles.length > 0 && (
+                <span className="rounded-full bg-[#EDF4FF] text-[#1E3A8A] border border-[#DBEAFE] px-2 py-0.5 text-[10px] font-bold">
+                  {photoFiles.length} รูป
+                </span>
+              )}
               {manualAssetCode && (
-                <span className="rounded-full bg-sky-100 text-sky-800 px-2 py-0.5 text-[10px]">
+                <span className="rounded-full bg-[#FDF7DF] text-[#854D0E] border border-[#FEF08A] px-2 py-0.5 text-[10px] font-bold">
                   ระบุเลขครุภัณฑ์แล้ว
                 </span>
               )}
             </span>
             <ChevronDown
-              className={`w-4 h-4 text-stone-500 transition-transform ${
+              className={`w-4 h-4 text-stone-500 transition-transform shrink-0 ${
                 showOptional ? "rotate-180" : ""
               }`}
             />
           </button>
 
           {showOptional && (
-            <div className="px-4 pb-4 pt-2 border-t border-surface-200 space-y-4">
+            <div className="px-4 pb-4 pt-3 border-t border-stone-200/80 space-y-4 bg-white/70">
+              {/* Photos (Moved into Collapsible Optional Section) */}
+              <div className="space-y-2">
+                <span className="block text-xs font-semibold text-[#1E1F24]">
+                  แนบรูปถ่ายจุดชำรุด (สูงสุด 4 รูป — ไม่บังคับ)
+                </span>
+                <div className="flex flex-wrap gap-3">
+                  {photoFiles.map((p, idx) => (
+                    <div
+                      key={p.previewUrl}
+                      className="relative w-20 h-20 rounded-2xl overflow-hidden border border-stone-200"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={p.previewUrl}
+                        alt={`รูปก่อนซ่อม ${idx + 1}`}
+                        width={80}
+                        height={80}
+                        className="w-full h-full object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(idx)}
+                        aria-label="ลบรูปภาพ"
+                        className="absolute top-1 right-1 bg-black/65 text-white p-1 rounded-full hover:bg-red-600"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+
+                  {photoFiles.length < 4 && (
+                    <label className="w-20 h-20 rounded-2xl border-2 border-dashed border-stone-300 hover:border-[#222428] bg-stone-50 flex flex-col items-center justify-center gap-1 cursor-pointer text-stone-500 hover:text-[#1E1F24] transition-colors">
+                      <Camera className="w-4 h-4" />
+                      <span className="text-[11px] font-medium">เพิ่มรูป</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        onChange={handleFilesSelected}
+                        className="hidden"
+                      />
+                    </label>
+                  )}
+                </div>
+              </div>
+
               {!selectedAssetId && (
                 <div className="space-y-1.5">
                   <label
@@ -1010,7 +1228,7 @@ function ReportFormContent() {
                     value={manualAssetCode}
                     onChange={(e) => setManualAssetCode(e.target.value)}
                     placeholder="พิมพ์หมายเลขครุภัณฑ์ มข. เช่น 7440-001-0012/65"
-                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs font-mono text-stone-800"
+                    className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-mono text-stone-800"
                   />
                 </div>
               )}
@@ -1029,7 +1247,7 @@ function ReportFormContent() {
                     onChange={(e) =>
                       setPriority(e.target.value as TicketPriority)
                     }
-                    className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-900"
+                    className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900"
                   >
                     {(["normal", "high", "urgent"] as const).map((p) => (
                       <option key={p} value={p}>
@@ -1053,67 +1271,31 @@ function ReportFormContent() {
                       value={contactTel}
                       onChange={(e) => setContactTel(e.target.value)}
                       placeholder="เช่น 42771 หรือ 50400"
-                      className="w-full rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-900"
+                      className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900"
                     />
                   </div>
                 )}
+              </div>
+
+              <div className="pt-1">
+                <Link
+                  href="/floor-plan"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FF] border border-[#DBEAFE] px-3.5 py-1.5 text-xs font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
+                >
+                  <Map className="w-3.5 h-3.5" />
+                  เปิดดูแผนผังห้อง 3D ชั้น 5
+                </Link>
               </div>
             </div>
           )}
         </div>
 
-        {/* Photos */}
-        <div className="space-y-2">
-          <span className="block text-sm font-semibold text-stone-800">
-            5. แนบรูปถ่ายจุดชำรุด (สูงสุด 4 รูป — ไม่บังคับ)
-          </span>
-          <div className="flex flex-wrap gap-3">
-            {photoFiles.map((p, idx) => (
-              <div
-                key={p.previewUrl}
-                className="relative w-24 h-24 rounded-xl overflow-hidden border border-surface-200"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={p.previewUrl}
-                  alt={`รูปก่อนซ่อม ${idx + 1}`}
-                  width={96}
-                  height={96}
-                  className="w-full h-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => removePhoto(idx)}
-                  aria-label="ลบรูปภาพ"
-                  className="absolute top-1 right-1 bg-black/65 text-white p-1 rounded-full hover:bg-red-600"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-
-            {photoFiles.length < 4 && (
-              <label className="w-24 h-24 rounded-xl border-2 border-dashed border-surface-200 hover:border-kku-400 bg-surface-50 flex flex-col items-center justify-center gap-1 cursor-pointer text-stone-500 hover:text-kku-600 transition-colors">
-                <Camera className="w-5 h-5" />
-                <span className="text-[11px] font-medium">เพิ่มรูป</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  onChange={handleFilesSelected}
-                  className="hidden"
-                />
-              </label>
-            )}
-          </div>
-        </div>
-
         {/* Submit */}
-        <div className="pt-2 flex items-center justify-end gap-3 border-t border-surface-100">
+        <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-stone-100">
           {user && (
             <Link
               href="/"
-              className="rounded-xl border border-surface-200 px-4 py-2.5 text-sm font-medium text-stone-600 hover:bg-surface-100"
+              className="rounded-full border border-stone-200 px-5 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 text-center transition-colors"
             >
               ยกเลิก
             </Link>
@@ -1121,10 +1303,10 @@ function ReportFormContent() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center gap-2 rounded-xl bg-kku-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-kku-700 disabled:opacity-60 shadow-sm transition-colors"
+            className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#1E1E1E] px-6 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-stone-800 disabled:opacity-60 shadow-md transition-colors"
           >
             <Send className="w-4 h-4" />
-            {submitting ? "กำลังส่งใบแจ้งซ่อม…" : "ส่งใบแจ้งซ่อม"}
+            {submitting ? "กำลังส่งใบแจ้งซ่อม…" : "ยืนยันแจ้งซ่อม"}
           </button>
         </div>
       </form>
@@ -1146,15 +1328,15 @@ function ReportFormContent() {
 
   // ถ้ายังไม่ Login (สแกน QR เข้ามา) ใช้ Public Header แบบสะอาด ไม่บังคับ Login
   return (
-    <div className="min-h-screen bg-surface-50 pb-10">
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200">
+    <div className="min-h-screen bg-[#FAFAFA] pb-14">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
         <div className="max-w-3xl mx-auto px-3 sm:px-4 min-h-[56px] py-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-kku-600 text-white flex items-center justify-center shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-full bg-[#1E1E1E] text-white flex items-center justify-center shrink-0">
               <Wrench className="w-4 h-4" />
             </div>
             <div className="leading-tight min-w-0">
-              <p className="font-bold text-stone-900 text-sm truncate">
+              <p className="font-bold text-[#1E1E1E] text-sm truncate">
                 OAS KKU Repair
               </p>
               <p className="text-[10px] text-stone-500 truncate">
@@ -1164,7 +1346,7 @@ function ReportFormContent() {
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-full border border-surface-200 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100 whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] hover:bg-stone-100 whitespace-nowrap shrink-0"
           >
             <LogIn className="w-3.5 h-3.5 shrink-0" />
             <span className="hidden sm:inline">เข้าสู่ระบบเจ้าหน้าที่</span>
