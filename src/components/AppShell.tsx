@@ -8,6 +8,7 @@ import {
   Building2,
   CalendarClock,
   ChevronDown,
+  Clock,
   Cpu,
   Home,
   LayoutGrid,
@@ -181,7 +182,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-surface-50 pb-24 md:pb-10">
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] pb-28 md:pb-10">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-xl focus:bg-kku-700 focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white focus:shadow-lg"
@@ -391,24 +392,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <NotificationBell />
             <Link
               href="/profile"
-              className="hidden sm:flex items-center gap-2 rounded-full bg-kku-50 hover:bg-kku-100 pl-3 pr-2 py-1.5 transition-colors"
-              title="ตั้งค่าโปรไฟล์ / ผูก LINE OA"
+              className="hidden sm:flex items-center gap-2 rounded-full bg-stone-100 hover:bg-stone-200/80 pl-3 pr-2 py-1.5 transition-colors"
+              title="โปรไฟล์ / บัญชีผู้ใช้"
             >
               <div className="text-right leading-tight">
                 <p className="text-xs font-semibold text-stone-900">
                   {user.firstName || user.fullName}
                 </p>
-                <p className="text-[10px] text-kku-700 font-medium">
+                <p className="text-[10px] text-stone-600 font-medium">
                   {roleLabels[0]}
                 </p>
               </div>
-              <div className="w-7 h-7 rounded-full bg-kku-600 text-white text-xs font-bold flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full bg-[#1E1E1E] text-white text-xs font-bold flex items-center justify-center">
                 {(user.firstName || user.fullName).slice(0, 1)}
               </div>
             </Link>
             <Link
               href="/profile"
-              className="sm:hidden w-10 h-10 rounded-full bg-kku-50 text-stone-700 flex items-center justify-center"
+              className="sm:hidden w-10 h-10 rounded-full bg-[#1E1E1E] text-white flex items-center justify-center shadow-sm"
               aria-label="โปรไฟล์"
             >
               <UserCircle className="w-5 h-5" />
@@ -432,70 +433,56 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      {/* Soft Pill Mobile Bottom Navigation Bar */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur border-t border-surface-200 px-3 py-2 print:hidden">
-        <div
-          className={`grid ${
-            isStaffOps ? "grid-cols-4" : "grid-cols-3"
-          } gap-2 max-w-md mx-auto`}
-        >
+      {/* Floating Dark Charcoal (#1E1E1E) Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="เมนูนำทางหลัก"
+        className="md:hidden fixed bottom-4 inset-x-4 z-30 max-w-md mx-auto rounded-full bg-[#1E1E1E] text-stone-300 shadow-2xl border border-white/10 px-2 py-1.5 print:hidden"
+      >
+        <div className="grid grid-cols-4 gap-1">
           <Link
             href="/"
-            className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-semibold transition-colors ${
+            className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname === "/"
-                ? "text-kku-700 bg-kku-50"
-                : "text-stone-500"
+                ? "bg-white text-[#1E1E1E] shadow-sm"
+                : "text-stone-300 hover:text-white"
             }`}
           >
-            <Home className="w-5 h-5 mb-0.5" />
+            <Home className="w-4 h-4 mb-0.5" />
             หน้าหลัก
           </Link>
           <Link
             href="/report"
-            className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-semibold transition-colors ${
+            className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
               pathname.startsWith("/report")
-                ? "text-kku-700 bg-kku-50"
-                : "text-stone-500"
+                ? "bg-white text-[#1E1E1E] shadow-sm"
+                : "text-stone-300 hover:text-white"
             }`}
           >
-            <PlusCircle className="w-5 h-5 mb-0.5" />
+            <PlusCircle className="w-4 h-4 mb-0.5" />
             แจ้งซ่อม
           </Link>
           <Link
-            href="/floor-plan"
-            className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-semibold transition-colors ${
-              pathname.startsWith("/floor-plan")
-                ? "text-kku-700 bg-kku-50"
-                : "text-stone-500"
+            href="/track"
+            className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+              pathname.startsWith("/track") || pathname.startsWith("/tickets")
+                ? "bg-white text-[#1E1E1E] shadow-sm"
+                : "text-stone-300 hover:text-white"
             }`}
           >
-            <Map className="w-5 h-5 mb-0.5" />
-            ผังชั้น 5
+            <Clock className="w-4 h-4 mb-0.5" />
+            ติดตาม
           </Link>
-          {isStaffOps && (
-            <Link
-              href={isTech ? "/tech" : "/procurements"}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-2xl text-[11px] font-semibold transition-colors ${
-                pathname.startsWith("/tech") ||
-                pathname.startsWith("/procurements") ||
-                pathname.startsWith("/dashboard")
-                  ? "text-kku-700 bg-kku-50"
-                  : "text-stone-500"
-              }`}
-            >
-              {isTech ? (
-                <>
-                  <Wrench className="w-5 h-5 mb-0.5" />
-                  คิวช่าง
-                </>
-              ) : (
-                <>
-                  <ShoppingCart className="w-5 h-5 mb-0.5" />
-                  อนุมัติ
-                </>
-              )}
-            </Link>
-          )}
+          <Link
+            href="/profile"
+            className={`flex flex-col items-center justify-center py-1.5 rounded-full text-[11px] font-semibold transition-colors ${
+              pathname.startsWith("/profile")
+                ? "bg-white text-[#1E1E1E] shadow-sm"
+                : "text-stone-300 hover:text-white"
+            }`}
+          >
+            <UserCircle className="w-4 h-4 mb-0.5" />
+            บัญชี
+          </Link>
         </div>
       </nav>
 
