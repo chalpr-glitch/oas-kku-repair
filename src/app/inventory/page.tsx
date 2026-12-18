@@ -153,27 +153,27 @@ export default function InventoryPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 flex items-center gap-2">
-              <Package className="w-6 h-6 text-kku-600" />
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1E1F24] flex items-center gap-2">
+              <Package className="w-6 h-6 text-[#222428]" />
               คลัง Stock อะไหล่ (ห้อง 015 ห้องเก็บพัสดุ)
             </h1>
-            <p className="text-sm text-stone-600 mt-0.5">
-              ตรวจสอบยอดคงเหลือ รับเข้า-ปรับยอด (เจ้าหน้าที่พัสดุ) และติดตามประวัติการเบิกซ่อมของช่าง
+            <p className="font-body text-sm text-stone-600 mt-0.5">
+              ตรวจสอบยอดคงเหลือ รับเข้า-ปรับยอด และติดตามประวัติการเบิกซ่อมของช่าง
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
             <Link
               href="/inventory/print-requisition"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-surface-200 bg-white px-4 py-2.5 text-sm font-semibold text-stone-700 hover:bg-surface-100 shadow-sm"
+              className="inline-flex items-center justify-center gap-1.5 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs sm:text-sm font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
             >
-              <Printer className="w-4 h-4 text-kku-600" />
+              <Printer className="w-4 h-4 text-[#222428]" />
               พิมพ์ใบเบิกพัสดุ
             </Link>
             {canManageStock && (
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-kku-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-kku-700 shadow-sm"
+                className="inline-flex items-center justify-center gap-1.5 rounded-full bg-[#222428] px-4 py-2 text-xs sm:text-sm font-semibold text-white hover:bg-[#1E1F24] shadow-sm transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 เพิ่มรายการอะไหล่ใหม่
@@ -184,13 +184,13 @@ export default function InventoryPage() {
 
         {/* Low Stock Alert */}
         {lowStockItems.length > 0 && (
-          <div className="rounded-xl bg-amber-50 border border-amber-300 p-4 flex items-start gap-3 text-sm text-amber-950">
-            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <div className="rounded-[24px] bg-[#FDF7DF] border border-[#FEF08A] p-4 flex items-start gap-3 text-sm text-[#854D0E]">
+            <AlertTriangle className="w-5 h-5 text-[#854D0E] shrink-0 mt-0.5" />
             <div>
               <p className="font-bold">
                 แจ้งเตือนสต็อกต่ำกว่าจุดสั่งซื้อ ({lowStockItems.length} รายการ)
               </p>
-              <p className="text-xs text-amber-900 mt-1">
+              <p className="font-body text-xs text-[#854D0E]/90 mt-1">
                 {lowStockItems
                   .map((i) => `${i.name} (เหลือ ${i.qtyOnHand} ${i.unit})`)
                   .join(" • ")}
@@ -199,29 +199,29 @@ export default function InventoryPage() {
           </div>
         )}
 
-        {/* KPI Cards */}
+        {/* KPI Cards — Pastel rounded-[24px] */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <p className="text-xs text-stone-500 font-medium">รายการอะไหล่</p>
-            <p className="text-2xl font-bold text-stone-900 mt-1">
+          <div className="rounded-[24px] bg-[#EDF4FF] border border-[#DBEAFE] p-4 sm:p-5">
+            <p className="text-xs text-[#1E3A8A] font-semibold">รายการอะไหล่</p>
+            <p className="text-2xl font-bold text-[#1E1F24] mt-1">
               {items.length}
             </p>
           </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <p className="text-xs text-red-700 font-medium">สต็อกต่ำ / ใกล้หมด</p>
-            <p className="text-2xl font-bold text-red-600 mt-1">
+          <div className="rounded-[24px] bg-[#FCEEF2] border border-[#FCE7F3] p-4 sm:p-5">
+            <p className="text-xs text-[#9D174D] font-semibold">สต็อกต่ำ / ใกล้หมด</p>
+            <p className="text-2xl font-bold text-[#1E1F24] mt-1">
               {lowStockItems.length}
             </p>
           </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <p className="text-xs text-stone-500 font-medium">มูลค่าคลังโดยประมาณ</p>
-            <p className="text-2xl font-bold text-kku-700 mt-1">
+          <div className="rounded-[24px] bg-[#FDF7DF] border border-[#FEF08A] p-4 sm:p-5">
+            <p className="text-xs text-[#854D0E] font-semibold">มูลค่าคลังโดยประมาณ</p>
+            <p className="text-2xl font-bold text-[#1E1F24] mt-1">
               ฿{totalValue.toLocaleString()}
             </p>
           </div>
-          <div className="bg-white rounded-xl border border-surface-200 p-4">
-            <p className="text-xs text-stone-500 font-medium">รายการเคลื่อนไหว</p>
-            <p className="text-2xl font-bold text-stone-900 mt-1">
+          <div className="rounded-[24px] bg-[#F3F4F6] border border-[#E5E7EB] p-4 sm:p-5">
+            <p className="text-xs text-[#222428] font-semibold">รายการเคลื่อนไหว</p>
+            <p className="text-2xl font-bold text-[#1E1F24] mt-1">
               {txs.length}
             </p>
           </div>
@@ -423,16 +423,16 @@ export default function InventoryPage() {
           </form>
         )}
 
-        {/* Tabs & Filter */}
+        {/* Tabs & Capsule Filter */}
         <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-          <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-surface-200">
+          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-stone-200 self-start">
             <button
               type="button"
               onClick={() => setTab("stock")}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                 tab === "stock"
-                  ? "bg-kku-600 text-white"
-                  : "text-stone-600 hover:bg-surface-100"
+                  ? "bg-[#222428] text-white shadow-xs"
+                  : "text-stone-600 hover:bg-[#F3F4F6]"
               }`}
             >
               <Package className="w-3.5 h-3.5" />
@@ -441,10 +441,10 @@ export default function InventoryPage() {
             <button
               type="button"
               onClick={() => setTab("history")}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold ${
+              className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
                 tab === "history"
-                  ? "bg-kku-600 text-white"
-                  : "text-stone-600 hover:bg-surface-100"
+                  ? "bg-[#222428] text-white shadow-xs"
+                  : "text-stone-600 hover:bg-[#F3F4F6]"
               }`}
             >
               <History className="w-3.5 h-3.5" />
@@ -458,7 +458,7 @@ export default function InventoryPage() {
                 value={catFilter}
                 onChange={(e) => setCatFilter(e.target.value)}
                 aria-label="กรองตามหมวดหมู่"
-                className="rounded-xl border border-surface-200 bg-white px-3 py-2 text-xs text-stone-700"
+                className="rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-700"
               >
                 <option value="all">ทุกหมวดหมู่</option>
                 {REPAIR_CATEGORIES.map((c) => (
@@ -467,104 +467,178 @@ export default function InventoryPage() {
                   </option>
                 ))}
               </select>
-              <div className="relative flex-1 sm:w-60">
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <div className="relative flex-1 sm:w-64">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="ค้นหา SKU, ชื่ออะไหล่…"
                   aria-label="ค้นหารายการอะไหล่ในคลัง"
-                  className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs"
+                  className="w-full rounded-full border border-stone-200 bg-white pl-10 pr-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#222428]"
                 />
               </div>
             </div>
           )}
         </div>
 
-        {/* Table Content */}
+        {/* Table Content (Desktop) + Cards (Mobile) */}
         {loading ? (
-          <div className="bg-white rounded-xl border border-surface-200 p-10 text-center text-sm text-stone-500">
+          <div className="bg-white rounded-[24px] border border-stone-200 p-10 text-center text-sm text-stone-500">
             กำลังโหลดข้อมูลคลังพัสดุ...
           </div>
         ) : tab === "stock" ? (
-          <div className="bg-white rounded-2xl border border-surface-200 overflow-hidden shadow-sm">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-surface-50 border-b border-surface-200 text-xs text-stone-600">
-                  <tr>
-                    <th className="px-4 py-3 font-semibold">รหัส / รายการ</th>
-                    <th className="px-4 py-3 font-semibold">หมวดหมู่</th>
-                    <th className="px-4 py-3 font-semibold text-right">คงเหลือ</th>
-                    <th className="px-4 py-3 font-semibold text-right">ราคา/หน่วย</th>
-                    <th className="px-4 py-3 font-semibold">ชั้นวาง</th>
-                    {canManageStock && (
-                      <th className="px-4 py-3 font-semibold text-right">จัดการ</th>
-                    )}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-surface-100">
-                  {filteredItems.map((item) => {
-                    const isLow = item.qtyOnHand <= item.minStock;
-                    const cat = CATEGORY_MAP[item.category];
-                    return (
-                      <tr key={item.id} className="hover:bg-surface-50/60">
-                        <td className="px-4 py-3">
-                          <p className="font-semibold text-stone-900">
-                            {item.name}
-                          </p>
-                          <p className="font-mono text-[11px] text-stone-500">
-                            {item.sku}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded px-2 py-0.5 border text-[11px] font-medium ${cat.accentClass}`}
-                          >
-                            {cat.shortLabel}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right">
-                          <span
-                            className={`inline-flex items-center gap-1 font-bold ${
-                              isLow ? "text-red-600" : "text-stone-900"
-                            }`}
-                          >
-                            {item.qtyOnHand} {item.unit}
-                          </span>
-                          <p className="text-[11px] text-stone-400">
-                            ขั้นต่ำ {item.minStock}
-                          </p>
-                        </td>
-                        <td className="px-4 py-3 text-right text-stone-700">
-                          ฿{item.unitPrice.toLocaleString()}
-                        </td>
-                        <td className="px-4 py-3 text-xs text-stone-600">
-                          {item.locationNote}
-                        </td>
-                        {canManageStock && (
-                          <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setActiveAdjustItem(item);
-                                setAdjustType("IN");
-                                setAdjustQty("5");
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg border border-surface-200 px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-surface-100"
-                            >
-                              <SlidersHorizontal className="w-3.5 h-3.5" />
-                              รับเข้า/ปรับยอด
-                            </button>
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <>
+            {/* Mobile Cards */}
+            <div className="md:hidden space-y-2.5">
+              {filteredItems.map((item) => {
+                const isOut = item.qtyOnHand === 0;
+                const isLow = item.qtyOnHand > 0 && item.qtyOnHand <= item.minStock;
+                const stockBadge = isOut
+                  ? { label: "หมด", cls: "bg-[#FCEEF2] text-[#9D174D] border-[#FCE7F3]" }
+                  : isLow
+                  ? { label: "ใกล้หมด", cls: "bg-[#FDF7DF] text-[#854D0E] border-[#FEF08A]" }
+                  : { label: "ปกติ", cls: "bg-[#EDF4FF] text-[#1E3A8A] border-[#DBEAFE]" };
+                const cat = CATEGORY_MAP[item.category];
+                return (
+                  <div
+                    key={item.id}
+                    className="bg-white rounded-[24px] border border-stone-200/80 p-4 space-y-2.5 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#1E1F24] text-sm truncate">
+                          {item.name}
+                        </p>
+                        <p className="font-mono text-[11px] text-stone-500">
+                          {item.sku} • {cat.shortLabel}
+                        </p>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${stockBadge.cls}`}
+                      >
+                        {stockBadge.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="text-xs text-stone-600">
+                        คงเหลือ{" "}
+                        <strong className="text-[#1E1F24] text-sm">
+                          {item.qtyOnHand} {item.unit}
+                        </strong>{" "}
+                        <span className="text-stone-400">
+                          (ขั้นต่ำ {item.minStock})
+                        </span>
+                      </div>
+                      {canManageStock && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveAdjustItem(item);
+                            setAdjustType("IN");
+                            setAdjustQty("5");
+                          }}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#222428] text-white px-3.5 py-1.5 text-xs font-semibold hover:bg-[#1E1F24]"
+                        >
+                          <SlidersHorizontal className="w-3 h-3" />
+                          รับเข้า/ปรับยอด
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block bg-white rounded-[24px] border border-stone-200/80 overflow-hidden shadow-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#F3F4F6]/70 border-b border-stone-200/70 text-xs text-stone-600">
+                    <tr>
+                      <th className="px-4 py-3 font-semibold">รหัส / รายการ</th>
+                      <th className="px-4 py-3 font-semibold">หมวดหมู่</th>
+                      <th className="px-4 py-3 font-semibold text-center">สถานะ</th>
+                      <th className="px-4 py-3 font-semibold text-right">คงเหลือ</th>
+                      <th className="px-4 py-3 font-semibold text-right">ราคา/หน่วย</th>
+                      <th className="px-4 py-3 font-semibold">ชั้นวาง</th>
+                      {canManageStock && (
+                        <th className="px-4 py-3 font-semibold text-right">จัดการ</th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-stone-100">
+                    {filteredItems.map((item) => {
+                      const isOut = item.qtyOnHand === 0;
+                      const isLow = item.qtyOnHand > 0 && item.qtyOnHand <= item.minStock;
+                      const stockBadge = isOut
+                        ? { label: "หมด", cls: "bg-[#FCEEF2] text-[#9D174D] border-[#FCE7F3]" }
+                        : isLow
+                        ? { label: "ใกล้หมด", cls: "bg-[#FDF7DF] text-[#854D0E] border-[#FEF08A]" }
+                        : { label: "ปกติ", cls: "bg-[#EDF4FF] text-[#1E3A8A] border-[#DBEAFE]" };
+                      const cat = CATEGORY_MAP[item.category];
+                      return (
+                        <tr key={item.id} className="hover:bg-[#F3F4F6]/40">
+                          <td className="px-4 py-3">
+                            <p className="font-semibold text-[#1E1F24]">
+                              {item.name}
+                            </p>
+                            <p className="font-mono text-[11px] text-stone-500">
+                              {item.sku}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 border text-[11px] font-medium ${cat.accentClass}`}
+                            >
+                              {cat.shortLabel}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-center">
+                            <span
+                              className={`inline-flex rounded-full px-2.5 py-0.5 border text-[11px] font-bold ${stockBadge.cls}`}
+                            >
+                              {stockBadge.label}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <span className="inline-flex items-center gap-1 font-bold text-[#1E1F24]">
+                              {item.qtyOnHand} {item.unit}
+                            </span>
+                            <p className="text-[11px] text-stone-400">
+                              ขั้นต่ำ {item.minStock}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3 text-right text-stone-700">
+                            ฿{item.unitPrice.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-3 text-xs text-stone-600">
+                            {item.locationNote}
+                          </td>
+                          {canManageStock && (
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setActiveAdjustItem(item);
+                                  setAdjustType("IN");
+                                  setAdjustQty("5");
+                                }}
+                                className="inline-flex items-center gap-1 rounded-full border border-stone-200 px-3 py-1.5 text-xs font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
+                              >
+                                <SlidersHorizontal className="w-3.5 h-3.5" />
+                                รับเข้า/ปรับยอด
+                              </button>
+                            </td>
+                          )}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
         ) : (
           <div className="bg-white rounded-2xl border border-surface-200 divide-y divide-surface-100 shadow-sm">
             {txs.length === 0 ? (

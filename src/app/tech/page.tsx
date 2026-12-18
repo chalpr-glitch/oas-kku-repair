@@ -14,6 +14,7 @@ import {
   Package,
   Phone,
   Play,
+  Printer,
   RefreshCw,
   Search,
   ShoppingCart,
@@ -50,10 +51,35 @@ type TechFilter =
   | "waiting_procurement"
   | "completed";
 
+const TECH_PROGRESS_STEPS = [
+  { key: "received", label: "รับเรื่อง" },
+  { key: "assigned", label: "มอบหมายช่าง" },
+  { key: "in_progress", label: "กำลังซ่อม" },
+  { key: "completed", label: "เสร็จสิ้น" },
+] as const;
+
+function getTechStepIndex(status: TicketStatus): number {
+  switch (status) {
+    case "pending":
+      return 0;
+    case "assigned":
+      return 1;
+    case "in_progress":
+    case "waiting_procurement":
+    case "approved_procurement":
+      return 2;
+    case "completed":
+      return 3;
+    case "cancelled":
+    default:
+      return -1;
+  }
+}
+
 function severityStripeClass(priority: RepairTicket["priority"]): string {
-  if (priority === "urgent") return "bg-red-600";
-  if (priority === "high") return "bg-orange-500";
-  return "bg-kku-500/60";
+  if (priority === "urgent") return "bg-rose-500";
+  if (priority === "high") return "bg-amber-500";
+  return "bg-[#222428]/30";
 }
 
 export default function TechWorkbenchPage() {
@@ -482,11 +508,51 @@ export default function TechWorkbenchPage() {
           </div>
         </dl>
 
+        {/* 4-Step Progress Stepper */}
+        {ticket.status !== "cancelled" && (
+          <div className="rounded-2xl bg-[#EDF4FF]/70 border border-[#DBEAFE] px-3 py-3">
+            <div className="grid grid-cols-4 gap-1 relative">
+              {TECH_PROGRESS_STEPS.map((step, idx) => {
+                const currentIdx = getTechStepIndex(ticket.status as TicketStatus);
+                const reached = idx <= currentIdx;
+                return (
+                  <div key={step.key} className="relative flex flex-col items-center text-center">
+                    {idx < TECH_PROGRESS_STEPS.length - 1 && (
+                      <div
+                        className={`absolute top-2.5 left-1/2 w-full h-0.5 ${
+                          idx < currentIdx ? "bg-[#222428]" : "bg-[#CBD5E1]"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div
+                      className={`relative z-10 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                        reached
+                          ? "bg-[#222428] text-white"
+                          : "bg-white border-2 border-[#CBD5E1] text-stone-400"
+                      }`}
+                    >
+                      {idx < currentIdx ? "✓" : idx + 1}
+                    </div>
+                    <span
+                      className={`mt-1 text-[10px] leading-tight ${
+                        reached ? "font-bold text-[#1E1F24]" : "font-medium text-stone-500"
+                      }`}
+                    >
+                      {step.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* Quick Action Console */}
         {(canAccept || canComplete) && (
-          <div className="rounded-2xl bg-kku-50/70 border border-kku-200 p-4 space-y-3">
-            <p className="text-xs font-bold text-kku-900">
-              ดำเนินการด่วน (Quick Action)
+          <div className="rounded-[24px] bg-[#FDF7DF]/80 border border-[#FEF08A] p-4 space-y-3">
+            <p className="text-xs font-bold text-[#1E1F24]">
+              ดำเนินการด่วน (อัปเดตสถานะงาน)
             </p>
             <input
               type="text"
@@ -502,7 +568,7 @@ export default function TechWorkbenchPage() {
                   ? "บันทึกเพิ่มเติมก่อนเข้าซ่อม"
                   : "สรุปผลการซ่อมก่อนปิดงาน"
               }
-              className="w-full rounded-xl border border-kku-200 bg-white px-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+              className="w-full rounded-full border border-stone-200 bg-white px-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
             />
             <div className="flex flex-wrap items-center gap-2">
               {canAccept && (
@@ -516,7 +582,7 @@ export default function TechWorkbenchPage() {
                       "ช่างรับงานและเริ่มเข้าตรวจสอบหน้างาน"
                     )
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 text-white px-4 py-2 text-xs font-semibold hover:bg-amber-700 disabled:opacity-60 shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#222428] text-white px-4 py-2 text-xs font-semibold hover:bg-[#1E1F24] disabled:opacity-60 shadow-sm transition-colors"
                 >
                   <Play className="w-3.5 h-3.5" />
                   {busyId === ticket.id
@@ -536,7 +602,7 @@ export default function TechWorkbenchPage() {
                         "ดำเนินการซ่อมแซมเรียบร้อยและทดสอบใช้งานปกติ"
                       )
                     }
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-kku-600 text-white px-4 py-2 text-xs font-semibold hover:bg-kku-700 disabled:opacity-60 shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#222428] text-white px-4 py-2 text-xs font-semibold hover:bg-[#1E1F24] disabled:opacity-60 shadow-sm transition-colors"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {busyId === ticket.id
@@ -548,14 +614,14 @@ export default function TechWorkbenchPage() {
                     onClick={() =>
                       setQuickPanel((p) => (p === "stock" ? "none" : "stock"))
                     }
-                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                       quickPanel === "stock"
-                        ? "bg-stone-900 text-white border-stone-900"
-                        : "bg-white text-stone-800 border-surface-200 hover:bg-surface-100"
+                        ? "bg-[#222428] text-white border-[#222428]"
+                        : "bg-white text-[#1E1F24] border-stone-200 hover:bg-[#F3F4F6]"
                     }`}
                   >
                     <Package className="w-3.5 h-3.5" />
-                    เบิกคลัง 015
+                    เบิกอะไหล่
                   </button>
                   <button
                     type="button"
@@ -563,10 +629,10 @@ export default function TechWorkbenchPage() {
                       setPrReason(ticket.description?.trim() || ticket.title);
                       setQuickPanel((p) => (p === "pr" ? "none" : "pr"));
                     }}
-                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-semibold transition-colors ${
                       quickPanel === "pr"
-                        ? "bg-purple-700 text-white border-purple-700"
-                        : "bg-white text-purple-800 border-purple-200 hover:bg-purple-50"
+                        ? "bg-[#222428] text-white border-[#222428]"
+                        : "bg-[#FCEEF2] text-[#9D174D] border-[#FCE7F3] hover:opacity-90"
                     }`}
                   >
                     <ShoppingCart className="w-3.5 h-3.5" />
@@ -575,8 +641,15 @@ export default function TechWorkbenchPage() {
                 </>
               )}
               <Link
+                href={`/tickets/${ticket.id}/print`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                พิมพ์ใบขออนุมัติ PDF
+              </Link>
+              <Link
                 href={`/tickets/${ticket.id}`}
-                className="inline-flex items-center gap-1 rounded-xl border border-kku-200 bg-white px-3 py-2 text-xs font-semibold text-kku-800 hover:bg-kku-100/60"
+                className="inline-flex items-center gap-1 rounded-full border border-[#DBEAFE] bg-[#EDF4FF] px-3.5 py-2 text-xs font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
               >
                 แนบรูปหลังซ่อม
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -745,7 +818,7 @@ export default function TechWorkbenchPage() {
           </div>
         </div>
 
-        {/* Clickable KPI Filter Tiles */}
+        {/* Clickable KPI Filter Tiles — Pastel rounded-[24px] */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {(
             [
@@ -753,35 +826,36 @@ export default function TechWorkbenchPage() {
                 id: "assigned" as TechFilter,
                 label: "รอรับงาน",
                 count: counts.assigned,
-                color: "text-blue-700",
-                activeRing: "ring-2 ring-blue-500 border-blue-300 bg-blue-50/40",
+                pastelBg: "bg-[#EDF4FF] border-[#DBEAFE]",
+                color: "text-[#1E3A8A]",
+                activeRing: "ring-2 ring-[#222428] border-[#222428]",
                 icon: Clock,
               },
               {
                 id: "in_progress" as TechFilter,
                 label: "กำลังซ่อม",
                 count: counts.inProgress,
-                color: "text-amber-700",
-                activeRing:
-                  "ring-2 ring-amber-500 border-amber-300 bg-amber-50/40",
+                pastelBg: "bg-[#FDF7DF] border-[#FEF08A]",
+                color: "text-[#854D0E]",
+                activeRing: "ring-2 ring-[#222428] border-[#222428]",
                 icon: Wrench,
               },
               {
                 id: "waiting_procurement" as TechFilter,
                 label: "รอจัดซื้อ/จัดจ้าง",
                 count: counts.waitingPr,
-                color: "text-purple-700",
-                activeRing:
-                  "ring-2 ring-purple-500 border-purple-300 bg-purple-50/40",
+                pastelBg: "bg-[#FCEEF2] border-[#FCE7F3]",
+                color: "text-[#9D174D]",
+                activeRing: "ring-2 ring-[#222428] border-[#222428]",
                 icon: AlertCircle,
               },
               {
                 id: "completed" as TechFilter,
                 label: "ปิดงานแล้ว",
                 count: counts.completed,
-                color: "text-emerald-700",
-                activeRing:
-                  "ring-2 ring-emerald-500 border-emerald-300 bg-emerald-50/40",
+                pastelBg: "bg-[#F3F4F6] border-[#E5E7EB]",
+                color: "text-[#222428]",
+                activeRing: "ring-2 ring-[#222428] border-[#222428]",
                 icon: CheckCircle2,
               },
             ] as const
@@ -793,11 +867,9 @@ export default function TechWorkbenchPage() {
                 key={tile.id}
                 type="button"
                 onClick={() => setFilter(active ? "active" : tile.id)}
-                className={`text-left rounded-xl border p-3.5 transition-[border-color,box-shadow] hover:shadow-sm ${
-                  active
-                    ? tile.activeRing
-                    : "bg-white border-surface-200 hover:border-stone-300"
-                }`}
+                className={`text-left rounded-[24px] border p-4 transition-[border-color,box-shadow] hover:shadow-xs ${
+                  tile.pastelBg
+                } ${active ? tile.activeRing : ""}`}
               >
                 <span
                   className={`text-xs font-semibold flex items-center gap-1.5 ${tile.color}`}
@@ -805,7 +877,7 @@ export default function TechWorkbenchPage() {
                   <Icon className="w-4 h-4" />
                   {tile.label}
                 </span>
-                <p className={`text-2xl font-bold mt-1 ${tile.color}`}>
+                <p className="text-2xl font-bold mt-1 text-[#1E1F24]">
                   {tile.count}
                 </p>
               </button>
@@ -813,9 +885,9 @@ export default function TechWorkbenchPage() {
           })}
         </div>
 
-        {/* Segmented Filter Control + Search Bar */}
+        {/* Segmented Filter Control + Capsule Search Bar */}
         <div className="flex flex-col lg:flex-row gap-3 items-stretch lg:items-center justify-between">
-          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-xl border border-surface-200 overflow-x-auto">
+          <div className="inline-flex items-center gap-1 bg-white p-1 rounded-full border border-stone-200 overflow-x-auto">
             {(
               [
                 { id: "active", label: "งานค้าง", count: counts.active },
@@ -841,10 +913,10 @@ export default function TechWorkbenchPage() {
                 key={f.id}
                 type="button"
                 onClick={() => setFilter(f.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                   filter === f.id
-                    ? "bg-kku-600 text-white shadow-sm"
-                    : "text-stone-600 hover:bg-surface-100"
+                    ? "bg-[#222428] text-white shadow-sm"
+                    : "text-stone-600 hover:bg-[#F3F4F6]"
                 }`}
               >
                 {f.label} ({f.count})
@@ -853,14 +925,14 @@ export default function TechWorkbenchPage() {
           </div>
 
           <div className="relative lg:w-72">
-            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="ค้นหาเลขใบงาน, ห้อง, อาการ, ครุภัณฑ์…"
               aria-label="ค้นหารายการงานซ่อมในคิว"
-              className="w-full rounded-xl border border-surface-200 bg-white pl-9 pr-3 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-kku-500"
+              className="w-full rounded-full border border-stone-200 bg-white pl-10 pr-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
             />
           </div>
         </div>
@@ -939,10 +1011,10 @@ export default function TechWorkbenchPage() {
                     key={ticket.id}
                     type="button"
                     onClick={() => handleSelectRow(ticket.id)}
-                    className={`w-full text-left relative overflow-hidden rounded-xl border p-3.5 pl-4 transition-[border-color,background-color,box-shadow] ${
+                    className={`w-full text-left relative overflow-hidden rounded-[24px] border p-4 pl-5 transition-[border-color,background-color,box-shadow] ${
                       selected
-                        ? "bg-kku-50/80 border-kku-500 ring-1 ring-kku-500 shadow-sm"
-                        : "bg-white border-surface-200 hover:border-kku-300 hover:shadow-sm"
+                        ? "bg-[#EDF4FF] border-[#222428] ring-1 ring-[#222428] shadow-sm"
+                        : "bg-white border-stone-200/80 hover:border-stone-300 hover:shadow-xs"
                     }`}
                   >
                     {/* Left Severity Stripe */}

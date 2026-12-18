@@ -500,6 +500,18 @@ export default function PublicTrackLookupPage() {
         {trackContent}
       </main>
 
+      <footer className="max-w-3xl mx-auto px-4 pt-2 pb-6 text-center text-[11px] text-stone-500 font-body">
+        ข้อมูลใบแจ้งซ่อมใช้เพื่อการติดตามสถานะงานซ่อมเท่านั้น •{" "}
+        <a
+          href="https://pdpa.kku.ac.th"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline hover:text-[#1E1F24]"
+        >
+          นโยบายคุ้มครองข้อมูลส่วนบุคคล (PDPA มข.)
+        </a>
+      </footer>
+
       {/* Floating Dark Charcoal (#1E1E1E) Mobile Bottom Navigation Bar */}
       <nav
         aria-label="เมนูนำทางหลัก"

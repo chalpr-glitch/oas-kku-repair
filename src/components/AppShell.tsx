@@ -246,21 +246,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       {/* Clean Modern Location-Style Top Header */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200/80 print:hidden">
-        <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-5 min-w-0">
+        <div className="max-w-5xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="flex items-center gap-5 min-w-0 flex-1">
             {/* Location Pin Brand Header */}
             <Link
               href="/"
-              className="flex items-center gap-2.5 shrink-0 group"
+              className="flex items-center gap-2 sm:gap-2.5 min-w-0 group"
             >
-              <div className="w-9 h-9 rounded-full bg-kku-50 text-kku-600 flex items-center justify-center group-hover:bg-kku-100 transition-colors">
+              <div className="w-9 h-9 rounded-full bg-kku-50 text-kku-600 flex items-center justify-center group-hover:bg-kku-100 transition-colors shrink-0">
                 <MapPin className="w-5 h-5" />
               </div>
-              <div className="leading-tight">
-                <p className="font-bold text-stone-900 text-sm">
+              <div className="leading-tight min-w-0">
+                <p className="font-bold text-stone-900 text-xs sm:text-sm truncate">
                   อาคารพิมล กลกิจ ชั้น 5
                 </p>
-                <p className="text-[11px] text-stone-500">
+                <p className="text-[10px] sm:text-[11px] text-stone-500 truncate">
                   สำนักบริการวิชาการ มข. (OAS Repair)
                 </p>
               </div>
@@ -349,7 +349,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           {/* Right Circular Action Buttons */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Mobile Ops Menu Button */}
             {isStaffOps && (
               <div className="relative md:hidden" ref={mobileDropdownRef}>
@@ -357,16 +357,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   onClick={() => setOpsOpen((v) => !v)}
                   aria-label="เมนูงานจัดการ"
-                  className={`w-10 h-10 rounded-full flex items-center justify-center transition-colors ${
+                  className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-colors ${
                     isOpsRouteActive || opsOpen
-                      ? "bg-kku-600 text-white"
-                      : "bg-kku-50 text-kku-700"
+                      ? "bg-[#222428] text-white"
+                      : "bg-[#EDF4FF] text-[#1E3A8A]"
                   }`}
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
                 {opsOpen && (
-                  <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-white border border-surface-200 shadow-xl p-2 z-50 space-y-0.5 max-h-[75vh] overflow-y-auto">
+                  <div className="fixed inset-x-3 top-16 mt-1 rounded-3xl bg-white border border-stone-200 shadow-2xl p-2.5 z-50 space-y-0.5 max-h-[70vh] overflow-y-auto">
                     {opsMenuItems.map((item) => {
                       const Icon = item.icon;
                       const baseHref = item.href.split("?")[0];
@@ -416,13 +416,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   {roleLabels[0]}
                 </p>
               </div>
-              <div className="w-7 h-7 rounded-full bg-[#222428] text-white text-xs font-bold flex items-center justify-center">
-                {(user.firstName || user.fullName).slice(0, 1)}
+              <div className="w-7 h-7 rounded-full bg-[#222428] text-white flex items-center justify-center">
+                <UserCircle className="w-4 h-4" />
               </div>
             </Link>
             <Link
               href="/profile"
-              className="sm:hidden w-10 h-10 rounded-full bg-[#222428] text-white flex items-center justify-center shadow-sm"
+              className="sm:hidden w-9 h-9 rounded-full bg-[#222428] text-white flex items-center justify-center shadow-sm"
               aria-label="โปรไฟล์"
             >
               <UserCircle className="w-5 h-5" />
@@ -431,7 +431,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={logout}
-              className="w-10 h-10 rounded-full bg-surface-100 hover:bg-rose-50 text-stone-600 hover:text-rose-700 flex items-center justify-center transition-colors"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-surface-100 hover:bg-rose-50 text-stone-600 hover:text-rose-700 flex items-center justify-center transition-colors"
               title="ออกจากระบบ"
               aria-label="ออกจากระบบ"
             >

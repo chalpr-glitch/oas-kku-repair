@@ -271,27 +271,27 @@ export default function ExecutiveDashboardPage() {
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-stone-900 flex items-center gap-2">
-              <BarChart3 className="w-6 h-6 text-kku-600" />
-              Executive Dashboard &amp; รายงานสรุปผล
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1E1F24] flex items-center gap-2">
+              <BarChart3 className="w-6 h-6 text-[#222428]" />
+              Admin &amp; Executive Dashboard
             </h1>
-            <p className="text-sm text-stone-600 mt-0.5">
-              ภาพรวมประสิทธิภาพงานซ่อมบำรุง งบประมาณจัดหา คะแนนความพึงพอใจ และแผน PM
+            <p className="font-body text-sm text-stone-600 mt-0.5">
+              ภาพรวมงานแจ้งซ่อมบำรุง งบประมาณจัดหา คะแนนความพึงพอใจ และแผน PM
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/qr-codes"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs font-semibold text-[#222428] hover:bg-[#F3F4F6] transition-colors"
             >
-              <QrCode className="w-4 h-4 text-kku-600" />
+              <QrCode className="w-4 h-4 text-[#222428]" />
               พิมพ์ QR หน้าห้อง
             </Link>
             <Link
               href="/pm"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-surface-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-surface-100"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#222428] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1E1F24] transition-colors"
             >
-              <CalendarClock className="w-4 h-4 text-kku-600" />
+              <CalendarClock className="w-4 h-4" />
               แผน PM {metrics.pmOverdue > 0 && `(${metrics.pmOverdue} เกินกำหนด)`}
             </Link>
           </div>
@@ -317,72 +317,76 @@ export default function ExecutiveDashboardPage() {
           </div>
         ) : (
           <>
-            {/* Executive KPI Row */}
+            {/* Executive KPI Row — Alternating Pastel Cards (rounded-[24px]) */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-              <div className="bg-white rounded-xl border border-surface-200 p-4">
-                <p className="text-xs text-stone-500 font-medium">ใบงานทั้งหมด</p>
-                <p className="text-2xl font-bold text-stone-900 mt-1">
+              {/* ฟ้าอ่อน = งานใหม่ / ทั้งหมด */}
+              <div className="rounded-[24px] bg-[#EDF4FF] border border-[#DBEAFE] p-4 sm:p-5">
+                <p className="text-xs text-[#1E3A8A] font-semibold">ใบงานทั้งหมด</p>
+                <p className="text-2xl sm:text-3xl font-bold text-[#1E1F24] mt-1">
                   {metrics.total}
                 </p>
-                <p className="text-[11px] text-stone-400 mt-0.5">
+                <p className="font-body text-[11px] text-[#1E40AF]/80 mt-0.5">
                   ค้างดำเนินการ {metrics.open} งาน
                 </p>
               </div>
 
-              <div className="bg-white rounded-xl border border-surface-200 p-4">
-                <p className="text-xs text-emerald-700 font-medium flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  ปิดงานแล้ว
+              {/* เหลืองครีม = กำลังซ่อม / รอจัดซื้อ */}
+              <div className="rounded-[24px] bg-[#FDF7DF] border border-[#FEF08A] p-4 sm:p-5">
+                <p className="text-xs text-[#854D0E] font-semibold flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  กำลังดำเนินการ
                 </p>
-                <p className="text-2xl font-bold text-emerald-700 mt-1">
+                <p className="text-2xl sm:text-3xl font-bold text-[#1E1F24] mt-1">
+                  {metrics.open}
+                </p>
+                <p className="font-body text-[11px] text-[#854D0E]/80 mt-0.5">
+                  รอจัดซื้อ {metrics.waitingPr} งาน
+                </p>
+              </div>
+
+              {/* ชมพูอ่อน = เร่งด่วน / รออนุมัติ */}
+              <div className="rounded-[24px] bg-[#FCEEF2] border border-[#FCE7F3] p-4 sm:p-5">
+                <p className="text-xs text-[#9D174D] font-semibold flex items-center gap-1">
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  เร่งด่วน / รออนุมัติ
+                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-[#1E1F24] mt-1">
+                  {triageAlerts.urgentOpenTickets.length +
+                    triageAlerts.pendingProcurements.length}
+                </p>
+                <p className="font-body text-[11px] text-[#9D174D]/80 mt-0.5">
+                  รออนุมัติ ฿{metrics.prPendingTotal.toLocaleString()}
+                </p>
+              </div>
+
+              {/* เทาอ่อน = เสร็จสิ้น */}
+              <div className="rounded-[24px] bg-[#F3F4F6] border border-[#E5E7EB] p-4 sm:p-5">
+                <p className="text-xs text-[#222428] font-semibold flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  เสร็จสิ้น
+                </p>
+                <p className="text-2xl sm:text-3xl font-bold text-[#1E1F24] mt-1">
                   {metrics.completed}
                 </p>
-                <p className="text-[11px] text-stone-400 mt-0.5">
+                <p className="font-body text-[11px] text-stone-600 mt-0.5">
                   {metrics.total > 0
                     ? `${Math.round((metrics.completed / metrics.total) * 100)}% ของทั้งหมด`
                     : "0%"}
                 </p>
               </div>
 
-              <div className="bg-white rounded-xl border border-surface-200 p-4">
-                <p className="text-xs text-purple-700 font-medium flex items-center gap-1">
-                  <ShoppingCart className="w-3.5 h-3.5" />
-                  รอจัดซื้อ/จัดจ้าง
-                </p>
-                <p className="text-2xl font-bold text-purple-700 mt-1">
-                  {metrics.waitingPr}
-                </p>
-                <p className="text-[11px] text-stone-400 mt-0.5">
-                  รออนุมัติ ฿{metrics.prPendingTotal.toLocaleString()}
-                </p>
-              </div>
-
-              <div className="bg-white rounded-xl border border-surface-200 p-4">
-                <p className="text-xs text-blue-700 font-medium flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5" />
-                  ระยะเวลาปิดงานเฉลี่ย (MTTR)
-                </p>
-                <p className="text-2xl font-bold text-blue-700 mt-1">
-                  {metrics.mttrHours > 0
-                    ? `${metrics.mttrHours.toFixed(1)} ชม.`
-                    : "-"}
-                </p>
-                <p className="text-[11px] text-stone-400 mt-0.5">
-                  คำนวณจากงานที่ปิดแล้ว
-                </p>
-              </div>
-
-              <div className="bg-white rounded-xl border border-surface-200 p-4 col-span-2 lg:col-span-1">
-                <p className="text-xs text-amber-700 font-medium flex items-center gap-1">
+              {/* ความพึงพอใจ */}
+              <div className="rounded-[24px] bg-white border border-stone-200/80 p-4 sm:p-5 col-span-2 lg:col-span-1">
+                <p className="text-xs text-amber-700 font-semibold flex items-center gap-1">
                   <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
                   ความพึงพอใจเฉลี่ย
                 </p>
-                <p className="text-2xl font-bold text-amber-600 mt-1">
+                <p className="text-2xl sm:text-3xl font-bold text-[#1E1F24] mt-1">
                   {metrics.ratedCount > 0
                     ? `${metrics.avgRating.toFixed(1)} / 5`
                     : "-"}
                 </p>
-                <p className="text-[11px] text-stone-400 mt-0.5">
+                <p className="font-body text-[11px] text-stone-500 mt-0.5">
                   จาก {metrics.ratedCount} การประเมิน
                 </p>
               </div>
@@ -394,9 +398,9 @@ export default function ExecutiveDashboardPage() {
               <div className="lg:col-span-8 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {/* Category Distribution Chart */}
-                  <div className="bg-white rounded-2xl border border-surface-200 p-5 space-y-4 shadow-sm">
-                    <h2 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-kku-600" />
+                  <div className="bg-white rounded-[24px] border border-stone-200/80 p-5 space-y-4 shadow-xs">
+                    <h2 className="text-sm font-bold text-[#1E1F24] flex items-center gap-2">
+                      <TrendingUp className="w-4 h-4 text-[#222428]" />
                       จำนวนงานแจ้งซ่อมแยกตามหมวดหมู่
                     </h2>
                     <div className="space-y-3">
@@ -406,13 +410,13 @@ export default function ExecutiveDashboardPage() {
                             <span className="font-medium text-stone-800">
                               {cat.label}
                             </span>
-                            <span className="font-bold text-stone-900">
+                            <span className="font-bold text-[#1E1F24]">
                               {cat.count} งาน
                             </span>
                           </div>
-                          <div className="h-2.5 w-full rounded-full bg-surface-100 overflow-hidden">
+                          <div className="h-2.5 w-full rounded-full bg-[#F3F4F6] overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-kku-600 transition-[width]"
+                              className="h-full rounded-full bg-[#222428] transition-[width]"
                               style={{ width: `${cat.percent}%` }}
                             />
                           </div>
@@ -422,7 +426,7 @@ export default function ExecutiveDashboardPage() {
                   </div>
 
                   {/* Top 5 Rooms */}
-                  <div className="bg-white rounded-2xl border border-surface-200 p-5 space-y-4 shadow-sm">
+                  <div className="bg-white rounded-[24px] border border-stone-200/80 p-5 space-y-4 shadow-xs">
                     <h2 className="text-sm font-bold text-stone-900">
                       Top 5 ห้องที่แจ้งซ่อมบ่อยที่สุด (ชั้น 5)
                     </h2>
@@ -582,10 +586,10 @@ export default function ExecutiveDashboardPage() {
               </div>
 
               {/* Right 4 Columns: Sticky Triage Alert Rail */}
-              <aside className="lg:col-span-4 lg:sticky lg:top-20 bg-white rounded-2xl border border-surface-200 p-5 shadow-sm space-y-4">
-                <div className="flex items-center justify-between gap-2 pb-3 border-b border-surface-100">
-                  <h2 className="text-sm font-bold text-stone-900 flex items-center gap-2">
-                    <BellRing className="w-4 h-4 text-kku-600" />
+              <aside className="lg:col-span-4 lg:sticky lg:top-20 bg-white rounded-[24px] border border-stone-200/80 p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-stone-100">
+                  <h2 className="text-sm font-bold text-[#1E1F24] flex items-center gap-2">
+                    <BellRing className="w-4 h-4 text-[#222428]" />
                     สิ่งที่ต้องติดตามวันนี้ (Alert Rail)
                   </h2>
                   <span
