@@ -36,8 +36,8 @@ const PROGRESS_STEPS = [
 ] as const;
 
 const OTHER_CARD_PASTELS = [
-  "bg-[#FEFCE8] border-[#FEF08A]",
-  "bg-[#FDF2F8] border-[#FCE7F3]",
+  "bg-[#FDF7DF] border-[#FEF08A]",
+  "bg-[#FCEEF2] border-[#FCE7F3]",
   "bg-[#F3F4F6] border-[#E5E7EB]",
 ];
 
@@ -230,10 +230,10 @@ export default function PublicTrackLookupPage() {
       {/* Header + Segmented Control Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#1E1E1E]">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1E1F24]">
             ติดตามสถานะงานซ่อม
           </h1>
-          <p className="text-xs text-stone-500 mt-0.5">
+          <p className="font-body text-xs text-stone-500 mt-0.5">
             {results !== null
               ? `ผลการค้นหา (${results.length} รายการ)`
               : user
@@ -262,8 +262,8 @@ export default function PublicTrackLookupPage() {
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                 activeTab === tab.id
-                  ? "bg-[#1E1E1E] text-white shadow-xs"
-                  : "text-stone-600 hover:bg-stone-100"
+                  ? "bg-[#222428] text-white shadow-xs"
+                  : "text-stone-600 hover:bg-[#F3F4F6]"
               }`}
             >
               {tab.label}
@@ -294,7 +294,7 @@ export default function PublicTrackLookupPage() {
             <button
               type="submit"
               disabled={searching}
-              className="flex-1 sm:flex-none rounded-full bg-[#1E1E1E] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold hover:bg-stone-800 disabled:opacity-60 transition-colors whitespace-nowrap"
+              className="flex-1 sm:flex-none rounded-full bg-[#222428] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold hover:bg-[#1E1F24] disabled:opacity-60 transition-colors whitespace-nowrap"
             >
               {searching ? "กำลังค้นหา…" : "ค้นหา"}
             </button>
@@ -324,7 +324,7 @@ export default function PublicTrackLookupPage() {
       ) : displaySource !== null ? (
         <div className="space-y-4">
           {filteredList.length === 0 ? (
-            <div className="bg-[#EFF6FF]/60 rounded-3xl border border-[#DBEAFE] p-10 text-center space-y-3">
+            <div className="bg-[#EDF4FF]/70 rounded-[24px] border border-[#DBEAFE] p-10 text-center space-y-3">
               <p className="text-sm font-semibold text-stone-700">
                 {activeTab === "active"
                   ? "ไม่มีใบแจ้งซ่อมที่กำลังดำเนินการ"
@@ -334,7 +334,7 @@ export default function PublicTrackLookupPage() {
               </p>
               <Link
                 href="/report"
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#1E1E1E] text-white px-5 py-2.5 text-xs font-semibold hover:bg-stone-800"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#222428] text-white px-5 py-2.5 text-xs font-semibold hover:bg-[#1E1F24]"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 แจ้งซ่อมใหม่
@@ -346,7 +346,7 @@ export default function PublicTrackLookupPage() {
               {featuredActiveTicket && (
                 <Link
                   href={getTicketHref(featuredActiveTicket)}
-                  className="block rounded-3xl bg-[#EFF6FF] border border-[#DBEAFE] hover:border-[#93C5FD] p-5 shadow-xs transition-colors"
+                  className="block rounded-[24px] bg-[#EDF4FF] border border-[#DBEAFE] hover:border-[#93C5FD] p-4 sm:p-5 shadow-2xs transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div className="flex flex-wrap items-center gap-2">

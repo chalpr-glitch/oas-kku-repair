@@ -77,7 +77,7 @@ export default function ProfilePage() {
         </div>
 
         {user && (
-          <div className="bg-white rounded-2xl border border-surface-200 p-6 space-y-5 shadow-sm">
+          <div className="bg-white rounded-[24px] border border-stone-200/80 p-5 sm:p-6 space-y-5 shadow-2xs">
             <div className="space-y-1 pb-4 border-b border-surface-100">
               <p className="text-lg font-bold text-stone-900">
                 {user.fullName}
@@ -126,7 +126,7 @@ export default function ProfilePage() {
                   required
                   value={tel}
                   onChange={(e) => setTel(e.target.value)}
-                  className="w-full rounded-xl border border-surface-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-kku-500"
+                  className="w-full rounded-full border border-stone-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#222428]"
                 />
               </div>
 
@@ -140,7 +140,7 @@ export default function ProfilePage() {
                     LINE User ID (สำหรับรับ Flex Message รายบุคคล)
                   </span>
                 </label>
-                <span className="block text-xs text-stone-500 mb-1.5">
+                <span className="font-body block text-xs text-stone-500 mb-1.5">
                   เริ่มต้นด้วยตัว U (เช่น U1234567890abcdef...) ได้จากการแอด LINE OA ของระบบแล้วพิมพ์คำสั่งเช็ก ID
                 </span>
                 <input
@@ -149,7 +149,7 @@ export default function ProfilePage() {
                   value={lineUserId}
                   onChange={(e) => setLineUserId(e.target.value)}
                   placeholder="Uxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  className="w-full rounded-xl border border-surface-200 px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-kku-500"
+                  className="w-full rounded-full border border-stone-200 px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#222428]"
                 />
               </div>
 
@@ -165,18 +165,17 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Role-based Secondary Features & Back-office Menu */}
-        {user && (
-          <div className="bg-white rounded-3xl border border-stone-200/80 p-5 space-y-3 shadow-xs">
+        {/* Role-based Back-office Menu (Hidden for General Users) */}
+        {user &&
+          (isTechnicianUser(user) ||
+            isStockManagerUser(user) ||
+            isAdminUser(user) ||
+            isApprover1User(user) ||
+            isProcurementUser(user) ||
+            isFinanceUser(user)) && (
+          <div className="bg-white rounded-[24px] border border-stone-200/80 p-5 space-y-3 shadow-2xs">
             <h2 className="text-sm font-bold text-[#1E1F24]">
-              {isTechnicianUser(user) ||
-              isStockManagerUser(user) ||
-              isAdminUser(user) ||
-              isApprover1User(user) ||
-              isProcurementUser(user) ||
-              isFinanceUser(user)
-                ? "เมนูจัดการงานซ่อม & ระบบหลังบ้าน"
-                : "เครื่องมือเพิ่มเติม"}
+              เมนูจัดการงานซ่อม &amp; ระบบหลังบ้าน
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Link
