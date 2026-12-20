@@ -97,6 +97,14 @@ const TIME_SLOT_OPTIONS = [
   { id: "anytime", label: "สะดวกตลอดเวลาทำการ" },
 ];
 
+const IT_EQUIPMENT_SUBTYPES = [
+  "คอมพิวเตอร์ (PC)",
+  "โน้ตบุ๊ก",
+  "เครื่องพิมพ์",
+  "Wi-Fi / LAN",
+  "โปรเจคเตอร์ / โสตฯ",
+];
+
 const QUICK_SYMPTOMS: Record<RepairCategory, string[]> = {
   it_computer: [
     "Wi-Fi / อินเทอร์เน็ตใช้งานไม่ได้",
@@ -245,6 +253,10 @@ function ReportFormContent() {
   const [contactTel, setContactTel] = useState("");
   const [preferredDate, setPreferredDate] = useState("");
   const [preferredTime, setPreferredTime] = useState("");
+  const [itScope, setItScope] = useState<"personal" | "shared">("personal");
+  const [targetUserName, setTargetUserName] = useState("");
+  const [equipmentType, setEquipmentType] = useState("");
+  const [itAssetNumber, setItAssetNumber] = useState("");
   const [photoFiles, setPhotoFiles] = useState<
     Array<{ file: File; previewUrl: string }>
   >([]);
@@ -276,7 +288,16 @@ function ReportFormContent() {
     if (user && !contactTel) {
       setContactTel(user.tel || "");
     }
-  }, [user, contactTel]);
+    if (user && !targetUserName) {
+      setTargetUserName(user.fullName);
+    }
+  }, [user, contactTel, targetUserName]);
+
+  useEffect(() => {
+    if (!user && reporterName && !targetUserName) {
+      setTargetUserName(reporterName);
+    }
+  }, [user, reporterName, targetUserName]);
 
   useEffect(() => {
     Promise.all([
@@ -295,6 +316,19 @@ function ReportFormContent() {
           setLocationId(matched.id);
           setPriority(matched.defaultPriority);
           setEditingRoom(false);
+        }
+      } else if (user) {
+        const userDefaultRoom =
+          user.defaultRoomId || user.roomId || user.defaultRoom;
+        if (userDefaultRoom) {
+          const matchedUserRoom = locs.find(
+            (l) => l.id === userDefaultRoom || l.roomCode === userDefaultRoom
+          );
+          if (matchedUserRoom) {
+            setLocationId(matchedUserRoom.id);
+            setPriority(matchedUserRoom.defaultPriority);
+            setEditingRoom(false);
+          }
         }
       }
       if (initialAssetParam) {
@@ -454,10 +488,11 @@ function ReportFormContent() {
             brandModel: foundAsset.brandModel,
           };
         }
-      } else if (manualAssetCode.trim()) {
+      } else if (manualAssetCode.trim() || itAssetNumber.trim()) {
+        const code = (itAssetNumber.trim() || manualAssetCode.trim());
         assetSnapshot = {
           id: `MANUAL-${Date.now()}`,
-          assetCode: manualAssetCode.trim(),
+          assetCode: code,
           name: title.trim(),
           brandModel: "",
         };
@@ -472,10 +507,29 @@ function ReportFormContent() {
         const matchedTime = TIME_SLOT_OPTIONS.find((t) => t.id === preferredTime);
         scheduleNoteParts.push(matchedTime ? matchedTime.label : preferredTime);
       }
-      const finalDescription =
-        scheduleNoteParts.length > 0
-          ? `${description.trim()}${description.trim() ? "\n" : ""}[เวลาที่สะดวก: ${scheduleNoteParts.join(" • ")}]`
-          : description;
+      const itMetaParts: string[] = [];
+      if (category === "it_computer") {
+        itMetaParts.push(
+          itScope === "personal" ? "เครื่องประจำตัว" : "อุปกรณ์ส่วนกลาง/ห้องประชุม"
+        );
+        if (equipmentType) itMetaParts.push(equipmentType);
+        if (itScope === "personal" && targetUserName.trim()) {
+          itMetaParts.push(`ผู้ใช้งาน: ${targetUserName.trim()}`);
+        }
+      }
+      let finalDescription = description.trim();
+      if (itMetaParts.length > 0) {
+        finalDescription = `${finalDescription}${finalDescription ? "\n" : ""}[${itMetaParts.join(" • ")}]`;
+      }
+      if (scheduleNoteParts.length > 0) {
+        finalDescription = `${finalDescription}${finalDescription ? "\n" : ""}[เวลาที่สะดวก: ${scheduleNoteParts.join(" • ")}]`;
+      }
+
+      const effectiveAssetNumber =
+        itAssetNumber.trim() ||
+        assetSnapshot?.assetCode ||
+        manualAssetCode.trim() ||
+        null;
 
       // กรณีผู้ใช้งานที่ Login แล้ว
       if (user) {
@@ -486,6 +540,17 @@ function ReportFormContent() {
             description: finalDescription,
             locationId,
             asset: assetSnapshot,
+            ...(category === "it_computer"
+              ? {
+                  itScope,
+                  targetUserName:
+                    itScope === "personal"
+                      ? targetUserName.trim() || user.fullName
+                      : null,
+                  equipmentType: equipmentType || null,
+                  assetNumber: effectiveAssetNumber,
+                }
+              : {}),
             priority,
             contactTel,
             photosBefore: uploadedUrls,
@@ -512,6 +577,17 @@ function ReportFormContent() {
           description: finalDescription.trim(),
           priority,
           asset: assetSnapshot,
+          ...(category === "it_computer"
+            ? {
+                itScope,
+                targetUserName:
+                  itScope === "personal"
+                    ? targetUserName.trim() || reporterName.trim()
+                    : null,
+                equipmentType: equipmentType || null,
+                assetNumber: effectiveAssetNumber,
+              }
+            : {}),
           photosBefore: uploadedUrls,
           website: honeypot,
         }),
@@ -546,6 +622,17 @@ function ReportFormContent() {
             description: finalDescription,
             locationId,
             asset: assetSnapshot,
+            ...(category === "it_computer"
+              ? {
+                  itScope,
+                  targetUserName:
+                    itScope === "personal"
+                      ? targetUserName.trim() || reporterName.trim()
+                      : null,
+                  equipmentType: equipmentType || null,
+                  assetNumber: effectiveAssetNumber,
+                }
+              : {}),
             priority,
             contactTel: contactTel || "-",
             photosBefore: uploadedUrls,
@@ -779,6 +866,194 @@ function ReportFormContent() {
                 </p>
               </div>
             </div>
+          </div>
+        )}
+
+        {/* IT / Computer Dynamic Form Section */}
+        {category === "it_computer" && (
+          <div className="space-y-4">
+            {/* Segmented Control: เครื่องประจำตัว vs อุปกรณ์ส่วนกลาง / ห้องประชุม */}
+            <div className="space-y-2">
+              <span className="block text-sm font-bold text-[#1E1F24]">
+                ประเภทการใช้งานอุปกรณ์ไอที
+              </span>
+              <div
+                role="tablist"
+                aria-label="ประเภทการใช้งานอุปกรณ์ไอที"
+                className="grid grid-cols-2 gap-1 rounded-full bg-[#F3F4F6] p-1 border border-stone-200/80"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={itScope === "personal"}
+                  onClick={() => setItScope("personal")}
+                  className={`rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
+                    itScope === "personal"
+                      ? "bg-[#222428] text-white shadow-xs"
+                      : "text-stone-600 hover:text-[#1E1F24]"
+                  }`}
+                >
+                  เครื่องประจำตัว
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={itScope === "shared"}
+                  onClick={() => setItScope("shared")}
+                  className={`rounded-full px-3 py-2 text-xs font-semibold transition-colors ${
+                    itScope === "shared"
+                      ? "bg-[#222428] text-white shadow-xs"
+                      : "text-stone-600 hover:text-[#1E1F24]"
+                  }`}
+                >
+                  อุปกรณ์ส่วนกลาง / ห้องประชุม
+                </button>
+              </div>
+            </div>
+
+            {/* Sub-type Capsules */}
+            <div className="space-y-2">
+              <span className="block text-xs font-bold text-[#1E1F24]">
+                ชนิดอุปกรณ์ย่อย{" "}
+                <span className="font-normal text-stone-500">(ไม่บังคับ)</span>
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {IT_EQUIPMENT_SUBTYPES.map((sub) => {
+                  const active = equipmentType === sub;
+                  return (
+                    <button
+                      key={sub}
+                      type="button"
+                      onClick={() => setEquipmentType(active ? "" : sub)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                        active
+                          ? "bg-[#222428] text-white border-[#222428] shadow-2xs"
+                          : "bg-[#EDF4FF]/70 text-[#1E3A8A] border-[#DBEAFE] hover:bg-[#EDF4FF]"
+                      }`}
+                    >
+                      {sub}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Personal Device Owner + Optional Asset Number */}
+            {itScope === "personal" && (
+              <div className="rounded-3xl bg-[#EDF4FF]/75 border border-[#DBEAFE] p-4 space-y-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="targetUserName"
+                    className="block text-xs font-bold text-[#1E3A8A]"
+                  >
+                    ผู้ใช้งาน / เจ้าของเครื่อง (แจ้งแทนเพื่อนร่วมงานได้)
+                  </label>
+                  {allUsers.length > 0 && (
+                    <select
+                      aria-label="เลือกชื่อบุคลากรจากรายชื่อ"
+                      value={
+                        allUsers.find((u) => u.fullName === targetUserName)
+                          ?.email ?? ""
+                      }
+                      onChange={(e) => {
+                        const chosen = allUsers.find(
+                          (u) => u.email === e.target.value
+                        );
+                        if (chosen) {
+                          setTargetUserName(chosen.fullName);
+                          const roomRef =
+                            chosen.defaultRoomId ||
+                            chosen.roomId ||
+                            chosen.defaultRoom;
+                          if (roomRef) {
+                            const matchedRoom = locations.find(
+                              (l) => l.id === roomRef || l.roomCode === roomRef
+                            );
+                            if (matchedRoom) {
+                              handleLocationChange(matchedRoom.id);
+                            }
+                          }
+                        }
+                      }}
+                      className="w-full rounded-full border border-[#DBEAFE] bg-white px-3.5 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                    >
+                      <option value="">
+                        — เลือกจากรายชื่อบุคลากรในระบบ ({allUsers.length} ท่าน) —
+                      </option>
+                      {allUsers.map((u) => (
+                        <option key={u.email} value={u.email}>
+                          {u.fullName} ({u.position})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    id="targetUserName"
+                    type="text"
+                    value={targetUserName}
+                    onChange={(e) => setTargetUserName(e.target.value)}
+                    placeholder="พิมพ์ชื่อ-สกุลผู้ใช้งานเครื่อง..."
+                    className="w-full rounded-full border border-[#DBEAFE] bg-white px-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="itAssetNumber"
+                    className="block text-xs font-bold text-[#1E3A8A]"
+                  >
+                    เลขครุภัณฑ์ / รหัสเครื่อง{" "}
+                    <span className="font-normal text-stone-500">
+                      (ไม่บังคับ)
+                    </span>
+                  </label>
+                  <input
+                    id="itAssetNumber"
+                    type="text"
+                    value={itAssetNumber}
+                    onChange={(e) => setItAssetNumber(e.target.value)}
+                    placeholder="เช่น 7440-001-0012/65 หรือเลือกจากรายการด้านล่าง"
+                    className="w-full rounded-full border border-[#DBEAFE] bg-white px-4 py-2 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                  />
+                  {assets.some((a) => a.category === "it_computer") && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {assets
+                        .filter(
+                          (a) =>
+                            a.category === "it_computer" &&
+                            (!locationId || a.locationId === locationId)
+                        )
+                        .slice(0, 4)
+                        .map((a) => {
+                          const picked = itAssetNumber === a.assetCode;
+                          return (
+                            <button
+                              key={a.id}
+                              type="button"
+                              onClick={() => {
+                                if (picked) {
+                                  setItAssetNumber("");
+                                  setSelectedAssetId("");
+                                } else {
+                                  setItAssetNumber(a.assetCode);
+                                  setSelectedAssetId(a.id);
+                                }
+                              }}
+                              className={`rounded-full border px-2.5 py-1 text-[10px] font-mono font-semibold transition-colors ${
+                                picked
+                                  ? "bg-[#222428] text-white border-[#222428]"
+                                  : "bg-white text-[#1E3A8A] border-[#DBEAFE] hover:bg-stone-50"
+                              }`}
+                            >
+                              {a.assetCode} • {a.name}
+                            </button>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

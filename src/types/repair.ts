@@ -54,6 +54,9 @@ export interface OasUser {
   roles: UserRole[];
   assignedCategories: RepairCategory[];
   lineUserId: string | null;
+  defaultRoomId?: string;
+  roomId?: string;
+  defaultRoom?: string;
   isActive: boolean;
 }
 
@@ -129,6 +132,10 @@ export interface RepairTicket {
   description: string;
   location: TicketLocationSnapshot;
   asset?: TicketAssetSnapshot | null;
+  itScope?: "personal" | "shared";
+  targetUserName?: string | null;
+  equipmentType?: string | null;
+  assetNumber?: string | null;
   priority: TicketPriority;
   status: TicketStatus;
   requester: TicketRequester;
@@ -169,6 +176,10 @@ export interface CreateTicketInput {
   description: string;
   locationId: string;
   asset?: TicketAssetSnapshot | null;
+  itScope?: "personal" | "shared";
+  targetUserName?: string | null;
+  equipmentType?: string | null;
+  assetNumber?: string | null;
   priority?: TicketPriority;
   photosBefore?: string[];
   contactTel?: string;

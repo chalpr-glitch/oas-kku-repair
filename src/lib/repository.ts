@@ -361,6 +361,14 @@ export async function createRepairTicket(
         zone: location.zone,
       },
       asset: input.asset ?? null,
+      ...(input.category === "it_computer"
+        ? {
+            itScope: input.itScope ?? "personal",
+            targetUserName: input.targetUserName?.trim() || null,
+            equipmentType: input.equipmentType?.trim() || null,
+            assetNumber: input.assetNumber?.trim() || null,
+          }
+        : {}),
       priority,
       status: initialStatus,
       requester: {
@@ -442,6 +450,14 @@ export async function createRepairTicket(
       zone: location.zone,
     },
     asset: input.asset ?? null,
+    ...(input.category === "it_computer"
+      ? {
+          itScope: input.itScope ?? "personal",
+          targetUserName: input.targetUserName?.trim() || null,
+          equipmentType: input.equipmentType?.trim() || null,
+          assetNumber: input.assetNumber?.trim() || null,
+        }
+      : {}),
     priority,
     status: initialStatus,
     requester: {

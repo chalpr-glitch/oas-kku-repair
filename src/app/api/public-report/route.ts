@@ -272,6 +272,10 @@ export async function POST(req: Request) {
       description?: string;
       priority?: TicketPriority;
       asset?: TicketAssetSnapshot | null;
+      itScope?: "personal" | "shared";
+      targetUserName?: string | null;
+      equipmentType?: string | null;
+      assetNumber?: string | null;
       photosBefore?: string[];
       website?: string; // Honeypot field
     };
@@ -475,6 +479,14 @@ export async function POST(req: Request) {
         zone: location.zone,
       },
       asset: body.asset ?? null,
+      ...(category === "it_computer"
+        ? {
+            itScope: body.itScope === "shared" ? "shared" : "personal",
+            targetUserName: body.targetUserName?.trim() || null,
+            equipmentType: body.equipmentType?.trim() || null,
+            assetNumber: body.assetNumber?.trim() || null,
+          }
+        : {}),
       priority,
       status: initialStatus,
       requester: {
