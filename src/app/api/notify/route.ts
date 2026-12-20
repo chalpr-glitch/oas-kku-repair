@@ -186,6 +186,16 @@ function buildLineFlexMessage(
   const priority = PRIORITY_META[ticket.priority];
   const ticketUrl = `${appUrl.replace(/\/$/, "")}/tickets/${ticket.id}`;
 
+  const rawDesc = (ticket.description || "").trim();
+  const scheduleMatch = rawDesc.match(/\[เวลาที่สะดวก:\s*([^\]]+)\]/);
+  const preferredSchedule = scheduleMatch ? scheduleMatch[1].trim() : "";
+  const cleanSymptomDesc = rawDesc
+    .replace(/\[เวลาที่สะดวก:\s*[^\]]+\]/g, "")
+    .replace(/\[(เครื่องประจำตัว|อุปกรณ์ส่วนกลาง\/ห้องประชุม)[^\]]*\]/g, "")
+    .trim();
+  const assetCodeText = (ticket.assetNumber || ticket.asset?.assetCode || "").trim();
+  const isItTicket = ticket.category === "it_computer";
+
   return {
     type: "flex",
     altText: `[${ticket.ticketNo}] ${title} — ห้อง ${ticket.location.roomCode} ${ticket.location.name}`,
@@ -256,6 +266,78 @@ function buildLineFlexMessage(
                 wrap: true,
                 color: "#334155",
               },
+              ...(isItTicket && ticket.itScope
+                ? [
+                    {
+                      type: "text",
+                      text: `ประเภทอุปกรณ์: ${
+                        ticket.itScope === "shared"
+                          ? "อุปกรณ์ส่วนกลาง / ห้องประชุม"
+                          : "เครื่องประจำตัว"
+                      }`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
+              ...(isItTicket && ticket.equipmentType
+                ? [
+                    {
+                      type: "text",
+                      text: `ชนิดอุปกรณ์: ${ticket.equipmentType}`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
+              ...(isItTicket && ticket.targetUserName
+                ? [
+                    {
+                      type: "text",
+                      text: `เจ้าของเครื่อง: ${ticket.targetUserName}`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
+              ...(assetCodeText
+                ? [
+                    {
+                      type: "text",
+                      text: `เลขครุภัณฑ์: ${assetCodeText}`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
+              ...(preferredSchedule
+                ? [
+                    {
+                      type: "text",
+                      text: `วัน/เวลาที่สะดวก: ${preferredSchedule}`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
+              ...(cleanSymptomDesc
+                ? [
+                    {
+                      type: "text",
+                      text: `อาการที่พบ: ${cleanSymptomDesc.slice(0, 160)}${
+                        cleanSymptomDesc.length > 160 ? "…" : ""
+                      }`,
+                      size: "sm",
+                      wrap: true,
+                      color: "#334155",
+                    },
+                  ]
+                : []),
               {
                 type: "text",
                 text: `สถานะ: ${status.label}`,
@@ -265,7 +347,7 @@ function buildLineFlexMessage(
               },
               {
                 type: "text",
-                text: `ผู้แจ้ง: ${ticket.requester.fullName} (โทร. ${ticket.requester.tel})`,
+                text: `ผู้แจ้ง: ${ticket.requester.fullName} (โทร. ${ticket.requester.tel || "-"})`,
                 size: "sm",
                 wrap: true,
                 color: "#334155",
@@ -588,7 +670,33 @@ export async function POST(req: Request) {
       <div style="font-family:sans-serif;line-height:1.6;color:#1e293b">
         <h2 style="color:#246B45;margin-bottom:4px">${escapeHtml(EVENT_TITLES[verifiedPayload.event])}</h2>
         <p><strong>รหัสอ้างอิง:</strong> ${escapeHtml(refCode)}</p>
-        ${verifiedTicket ? `<p><strong>หัวข้อ:</strong> ${escapeHtml(verifiedTicket.title)}</p><p><strong>สถานที่:</strong> ห้อง ${escapeHtml(verifiedTicket.location.roomCode)} ${escapeHtml(verifiedTicket.location.name)}</p>` : ""}
+        ${
+          verifiedTicket
+            ? `<p><strong>หัวข้อ:</strong> ${escapeHtml(verifiedTicket.title)}</p>
+               <p><strong>สถานที่:</strong> ห้อง ${escapeHtml(verifiedTicket.location.roomCode)} ${escapeHtml(verifiedTicket.location.name)}</p>
+               ${
+                 verifiedTicket.category === "it_computer" && verifiedTicket.itScope
+                   ? `<p><strong>ประเภทอุปกรณ์:</strong> ${
+                       verifiedTicket.itScope === "shared"
+                         ? "อุปกรณ์ส่วนกลาง / ห้องประชุม"
+                         : "เครื่องประจำตัว"
+                     }${verifiedTicket.equipmentType ? ` (${escapeHtml(verifiedTicket.equipmentType)})` : ""}</p>`
+                   : ""
+               }
+               ${
+                 verifiedTicket.targetUserName
+                   ? `<p><strong>เจ้าของเครื่อง:</strong> ${escapeHtml(verifiedTicket.targetUserName)}</p>`
+                   : ""
+               }
+               ${
+                 verifiedTicket.assetNumber || verifiedTicket.asset?.assetCode
+                   ? `<p><strong>เลขครุภัณฑ์:</strong> ${escapeHtml(
+                       verifiedTicket.assetNumber || verifiedTicket.asset?.assetCode || ""
+                     )}</p>`
+                   : ""
+               }`
+            : ""
+        }
         ${verifiedProcurement ? `<p><strong>เรื่อง:</strong> ${escapeHtml(verifiedProcurement.subject)}</p><p><strong>วงเงินประมาณการ:</strong> ${verifiedProcurement.totalAmount.toLocaleString()} บาท</p>` : ""}
         ${verifiedInventory ? `<p><strong>รายการพัสดุ:</strong> ${escapeHtml(verifiedInventory.name)} (คงเหลือ ${verifiedInventory.qtyOnHand} ${escapeHtml(verifiedInventory.unit)})</p>` : ""}
         ${verifiedPayload.note ? `<p><strong>หมายเหตุ:</strong> ${escapeHtml(verifiedPayload.note)}</p>` : ""}

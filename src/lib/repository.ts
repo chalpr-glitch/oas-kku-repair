@@ -273,10 +273,13 @@ export async function uploadTicketPhoto(
   const fb = getFirebaseClient();
   if (fb && isFirebaseConfigured && !forceDataUrl) {
     try {
+      const uploadTarget = await compressImageFile(file, 1280, 0.78);
       const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
       const storageRef = ref(fb.storage, `tickets/${ticketId}/${folder}/${safeName}`);
       await Promise.race([
-        uploadBytes(storageRef, file, { contentType: file.type }),
+        uploadBytes(storageRef, uploadTarget.blob, {
+          contentType: uploadTarget.contentType,
+        }),
         new Promise<never>((_, reject) =>
           setTimeout(() => reject(new Error("Storage upload timeout")), 12000)
         ),
@@ -288,7 +291,47 @@ export async function uploadTicketPhoto(
   }
 
   // Fallback / Demo Mode / Guest QR: ย่อขนาดภาพผ่าน Canvas ให้เล็กและปลอดภัย
-  return await compressImageToDataUrl(file, forceDataUrl ? 720 : 960, 0.68);
+  return await compressImageToDataUrl(file, forceDataUrl ? 720 : 1280, 0.76);
+}
+
+function compressImageFile(
+  file: File,
+  maxWidth: number,
+  quality: number
+): Promise<{ blob: Blob; contentType: string }> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onerror = () => resolve({ blob: file, contentType: file.type });
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => resolve({ blob: file, contentType: file.type });
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve({ blob: file, contentType: file.type });
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (compressed) => {
+            if (compressed && compressed.size < file.size) {
+              resolve({ blob: compressed, contentType: "image/jpeg" });
+            } else {
+              resolve({ blob: file, contentType: file.type });
+            }
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function compressImageToDataUrl(
