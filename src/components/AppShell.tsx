@@ -248,20 +248,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-surface-200/80 print:hidden">
         <div className="max-w-5xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-5 min-w-0 flex-1">
-            {/* Location Pin Brand Header */}
+            {/* Greeting Brand Header (No building address) */}
             <Link
               href="/"
               className="flex items-center gap-2 sm:gap-2.5 min-w-0 group"
             >
-              <div className="w-9 h-9 rounded-full bg-kku-50 text-kku-600 flex items-center justify-center group-hover:bg-kku-100 transition-colors shrink-0">
-                <MapPin className="w-5 h-5" />
+              <div className="w-9 h-9 rounded-full bg-[#EDF4FF] text-[#1E3A8A] flex items-center justify-center group-hover:bg-[#DBEAFE] transition-colors shrink-0">
+                <Wrench className="w-4 h-4" strokeWidth={1.75} />
               </div>
               <div className="leading-tight min-w-0">
-                <p className="font-bold text-stone-900 text-xs sm:text-sm truncate">
-                  อาคารพิมล กลกิจ ชั้น 5
+                <p className="font-bold text-[#1E1F24] text-xs sm:text-sm truncate">
+                  สวัสดีครับ, {user.firstName || user.fullName}
                 </p>
-                <p className="text-[10px] sm:text-[11px] text-stone-500 truncate">
-                  สำนักบริการวิชาการ มข. (OAS Repair)
+                <p className="font-body text-[10px] sm:text-[11px] text-stone-500 truncate">
+                  {pathname === "/"
+                    ? "เลือกประเภทงานที่ต้องการแจ้งซ่อม"
+                    : "OAS KKU Repair"}
                 </p>
               </div>
             </Link>
