@@ -16,12 +16,14 @@ import {
   Mail,
   Map,
   MapPin,
+  Search,
   Send,
   Sparkles,
   Trash2,
   User,
   UserCheck,
   Wrench,
+  X,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { useAuth } from "@/context/AuthContext";
@@ -104,6 +106,15 @@ const IT_EQUIPMENT_SUBTYPES = [
   "Wi-Fi / LAN",
   "โปรเจคเตอร์ / โสตฯ",
 ];
+
+const LAST_TARGET_USER_KEY = "oas_repair_last_target_user";
+
+function toLocalIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
 
 const QUICK_SYMPTOMS: Record<RepairCategory, string[]> = {
   it_computer: [
@@ -250,11 +261,33 @@ function ReportFormContent() {
     }
     return "normal";
   });
+  const { todayIso, tomorrowIso, dateOptions } = useMemo(() => {
+    const today = new Date();
+    const tomorrow = new Date(today);
+    tomorrow.setDate(today.getDate() + 1);
+    const tIso = toLocalIsoDate(today);
+    const tmIso = toLocalIsoDate(tomorrow);
+    const formatThaiShort = (d: Date) =>
+      d.toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+    return {
+      todayIso: tIso,
+      tomorrowIso: tmIso,
+      dateOptions: [
+        { id: tIso, title: "วันนี้", fullText: `วันนี้ (${formatThaiShort(today)})` },
+        { id: tmIso, title: "พรุ่งนี้", fullText: `พรุ่งนี้ (${formatThaiShort(tomorrow)})` },
+      ],
+    };
+  }, []);
+
   const [contactTel, setContactTel] = useState("");
-  const [preferredDate, setPreferredDate] = useState("");
+  const [preferredDate, setPreferredDate] = useState(todayIso);
   const [preferredTime, setPreferredTime] = useState("");
+  const [dateModalOpen, setDateModalOpen] = useState(false);
   const [itScope, setItScope] = useState<"personal" | "shared">("personal");
   const [targetUserName, setTargetUserName] = useState("");
+  const [staffSheetOpen, setStaffSheetOpen] = useState(false);
+  const [staffQuery, setStaffQuery] = useState("");
+  const [roomSheetOpen, setRoomSheetOpen] = useState(false);
   const [equipmentType, setEquipmentType] = useState("");
   const [itAssetNumber, setItAssetNumber] = useState("");
   const [photoFiles, setPhotoFiles] = useState<
@@ -263,33 +296,22 @@ function ReportFormContent() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const dateOptions = useMemo(() => {
-    const base = new Date();
-    const labels = ["วันนี้", "พรุ่งนี้"];
-    return Array.from({ length: 4 }, (_, i) => {
-      const d = new Date(base);
-      d.setDate(base.getDate() + i);
-      const formatted = d.toLocaleDateString("th-TH", {
-        day: "numeric",
-        month: "short",
-      });
-      return {
-        id: d.toISOString().slice(0, 10),
-        title: labels[i] ?? d.toLocaleDateString("th-TH", { weekday: "short" }),
-        sub: formatted,
-        fullText: `${labels[i] ? `${labels[i]} (${formatted})` : formatted}`,
-      };
-    });
-  }, []);
-
   const isGuest = !user;
 
   useEffect(() => {
     if (user && !contactTel) {
       setContactTel(user.tel || "");
     }
-    if (user && !targetUserName) {
-      setTargetUserName(user.fullName);
+    if (!targetUserName) {
+      const saved =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem(LAST_TARGET_USER_KEY)
+          : null;
+      if (saved) {
+        setTargetUserName(saved);
+      } else if (user) {
+        setTargetUserName(user.fullName);
+      }
     }
   }, [user, contactTel, targetUserName]);
 
@@ -298,6 +320,29 @@ function ReportFormContent() {
       setTargetUserName(reporterName);
     }
   }, [user, reporterName, targetUserName]);
+
+  const filteredStaffList = useMemo(() => {
+    const q = staffQuery.trim().toLowerCase();
+    if (!q) return allUsers;
+    return allUsers.filter(
+      (u) =>
+        u.fullName.toLowerCase().includes(q) ||
+        u.position.toLowerCase().includes(q) ||
+        u.email.toLowerCase().includes(q)
+    );
+  }, [allUsers, staffQuery]);
+
+  const customDateLabel = useMemo(() => {
+    if (!preferredDate || preferredDate === todayIso || preferredDate === tomorrowIso) {
+      return null;
+    }
+    const parsed = new Date(`${preferredDate}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return preferredDate;
+    return parsed.toLocaleDateString("th-TH", {
+      day: "numeric",
+      month: "short",
+    });
+  }, [preferredDate, todayIso, tomorrowIso]);
 
   useEffect(() => {
     Promise.all([
@@ -769,7 +814,7 @@ function ReportFormContent() {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-stone-200/80 p-5 sm:p-6 space-y-6 shadow-xs"
+        className="bg-white rounded-3xl border border-stone-200/80 p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-xs"
       >
         {error && (
           <div
@@ -940,64 +985,32 @@ function ReportFormContent() {
 
             {/* Personal Device Owner + Optional Asset Number */}
             {itScope === "personal" && (
-              <div className="rounded-3xl bg-[#EDF4FF]/75 border border-[#DBEAFE] p-4 space-y-3">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="targetUserName"
-                    className="block text-xs font-bold text-[#1E3A8A]"
-                  >
+              <div className="rounded-3xl bg-[#EDF4FF]/75 border border-[#DBEAFE] p-3.5 sm:p-4 space-y-2.5">
+                <div className="space-y-1">
+                  <span className="block text-xs font-bold text-[#1E3A8A]">
                     ผู้ใช้งาน / เจ้าของเครื่อง (แจ้งแทนเพื่อนร่วมงานได้)
-                  </label>
-                  {allUsers.length > 0 && (
-                    <select
-                      aria-label="เลือกชื่อบุคลากรจากรายชื่อ"
-                      value={
-                        allUsers.find((u) => u.fullName === targetUserName)
-                          ?.email ?? ""
-                      }
-                      onChange={(e) => {
-                        const chosen = allUsers.find(
-                          (u) => u.email === e.target.value
-                        );
-                        if (chosen) {
-                          setTargetUserName(chosen.fullName);
-                          const roomRef =
-                            chosen.defaultRoomId ||
-                            chosen.roomId ||
-                            chosen.defaultRoom;
-                          if (roomRef) {
-                            const matchedRoom = locations.find(
-                              (l) => l.id === roomRef || l.roomCode === roomRef
-                            );
-                            if (matchedRoom) {
-                              handleLocationChange(matchedRoom.id);
-                            }
-                          }
-                        }
-                      }}
-                      className="w-full rounded-full border border-[#DBEAFE] bg-white px-3.5 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
-                    >
-                      <option value="">
-                        — เลือกจากรายชื่อบุคลากรในระบบ ({allUsers.length} ท่าน) —
-                      </option>
-                      {allUsers.map((u) => (
-                        <option key={u.email} value={u.email}>
-                          {u.fullName} ({u.position})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <input
-                    id="targetUserName"
-                    type="text"
-                    value={targetUserName}
-                    onChange={(e) => setTargetUserName(e.target.value)}
-                    placeholder="พิมพ์ชื่อ-สกุลผู้ใช้งานเครื่อง..."
-                    className="w-full rounded-full border border-[#DBEAFE] bg-white px-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
-                  />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStaffQuery("");
+                      setStaffSheetOpen(true);
+                    }}
+                    className="w-full h-10 rounded-full border border-[#DBEAFE] bg-white px-4 text-xs text-stone-900 flex items-center justify-between gap-2 hover:border-[#93C5FD] transition-colors"
+                  >
+                    <span className="inline-flex items-center gap-2 min-w-0">
+                      <User className="w-3.5 h-3.5 text-[#1E3A8A] shrink-0" />
+                      <span className="truncate font-medium">
+                        {targetUserName || "แตะเพื่อเลือกรายชื่อบุคลากร..."}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[11px] font-semibold text-[#1E3A8A]">
+                      เปลี่ยน
+                    </span>
+                  </button>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="space-y-1">
                   <label
                     htmlFor="itAssetNumber"
                     className="block text-xs font-bold text-[#1E3A8A]"
@@ -1012,11 +1025,11 @@ function ReportFormContent() {
                     type="text"
                     value={itAssetNumber}
                     onChange={(e) => setItAssetNumber(e.target.value)}
-                    placeholder="เช่น 7440-001-0012/65 หรือเลือกจากรายการด้านล่าง"
-                    className="w-full rounded-full border border-[#DBEAFE] bg-white px-4 py-2 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                    placeholder="เช่น 7440-001-0012/65"
+                    className="w-full h-10 rounded-full border border-[#DBEAFE] bg-white px-4 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
                   />
                   {assets.some((a) => a.category === "it_computer") && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
                       {assets
                         .filter(
                           (a) =>
@@ -1057,30 +1070,24 @@ function ReportFormContent() {
           </div>
         )}
 
-        {/* 1. Location (Warm Cream-Yellow Address Card + Room Picker) */}
-        <div className="space-y-2">
-          <label
-            htmlFor="locationId"
-            className="block text-sm font-bold text-[#1E1E1E]"
-          >
+        {/* 1. Location (Warm Cream-Yellow Compact Card + Searchable Bottom Sheet Trigger) */}
+        <div className="space-y-1.5">
+          <span className="block text-xs sm:text-sm font-bold text-[#1E1F24]">
             1. สถานที่ / ห้องที่พบปัญหา{" "}
             <span className="text-red-600">*</span>
-          </label>
+          </span>
 
-          {selectedLocation && !editingRoom ? (
-            <div className="rounded-3xl bg-[#FEFCE8] border border-[#FEF08A] p-4 flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-2xl bg-[#1E1E1E] text-white flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
+          {selectedLocation ? (
+            <div className="rounded-3xl bg-[#FDF7DF] border border-[#FEF08A] p-3.5 flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-2xl bg-[#222428] text-white flex items-center justify-center shrink-0">
+                  <MapPin className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#FEF08A] px-2.5 py-0.5 text-[10px] font-bold text-[#854D0E] mb-1">
-                    ✓ สถานที่ที่เลือก
-                  </span>
-                  <p className="font-bold text-[#1E1E1E] text-base leading-snug">
+                  <p className="font-bold text-[#1E1F24] text-xs sm:text-sm leading-snug truncate">
                     ห้อง {selectedLocation.roomCode} — {selectedLocation.name}
                   </p>
-                  <p className="text-xs text-stone-600 mt-0.5">
+                  <p className="text-[11px] text-stone-600 truncate">
                     {selectedLocation.building} ชั้น {selectedLocation.floor}
                     {selectedLocation.defaultPriority === "high" && (
                       <span className="ml-1.5 font-semibold text-orange-700">
@@ -1092,104 +1099,30 @@ function ReportFormContent() {
               </div>
               <button
                 type="button"
-                onClick={() => setEditingRoom(true)}
-                className="shrink-0 rounded-full bg-white border border-[#FEF08A] px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] hover:bg-stone-50 transition-colors"
+                onClick={() => {
+                  setRoomQuery("");
+                  setRoomSheetOpen(true);
+                }}
+                className="shrink-0 rounded-full bg-white border border-[#FEF08A] px-3 py-1.5 text-xs font-semibold text-[#1E1F24] hover:bg-stone-50 transition-colors"
               >
                 เปลี่ยนห้อง
               </button>
             </div>
           ) : (
-            <div className="space-y-3 rounded-3xl border border-[#FEF08A] bg-[#FEFCE8]/70 p-3.5">
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  id="locationSearch"
-                  type="search"
-                  value={roomQuery}
-                  onChange={(e) => setRoomQuery(e.target.value)}
-                  placeholder="ค้นหาเลขห้องหรือชื่อห้อง เช่น 05, มณีเทวา..."
-                  aria-label="ค้นหาห้องหรือสถานที่"
-                  className="flex-1 rounded-full border border-stone-200 bg-white px-4 py-2 text-xs text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#1E1E1E]"
-                />
-              </div>
-
-              {/* Zone Filter Pills */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <button
-                  type="button"
-                  onClick={() => setRoomZoneFilter("all")}
-                  className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
-                    roomZoneFilter === "all"
-                      ? "bg-[#1E1E1E] text-white border-[#1E1E1E]"
-                      : "bg-white text-stone-600 border-stone-200 hover:bg-stone-100"
-                  }`}
-                >
-                  ทั้งหมด ({locations.length})
-                </button>
-                {ZONE_ORDER.map((z) => (
-                  <button
-                    key={z}
-                    type="button"
-                    onClick={() => setRoomZoneFilter(z)}
-                    className={`px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
-                      roomZoneFilter === z
-                        ? "bg-[#1E1E1E] text-white border-[#1E1E1E]"
-                        : "bg-white text-stone-600 border-stone-200 hover:bg-stone-100"
-                    }`}
-                  >
-                    {ZONE_LABELS[z]}
-                  </button>
-                ))}
-              </div>
-
-              {/* Tappable Room Cards (no cramped native <select> popup on mobile) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-56 overflow-y-auto pr-0.5">
-                {filteredRoomList.map((loc) => {
-                  const selected = locationId === loc.id;
-                  return (
-                    <button
-                      key={loc.id}
-                      type="button"
-                      onClick={() => handleLocationChange(loc.id)}
-                      className={`text-left rounded-2xl border px-3 py-2.5 flex items-center justify-between gap-2 transition-colors ${
-                        selected
-                          ? "border-[#1E1E1E] bg-[#1E1E1E] text-white"
-                          : "border-stone-200 bg-white text-stone-900 hover:border-stone-300"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className={`shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded-full border ${
-                            selected
-                              ? "bg-white/15 text-white border-white/20"
-                              : "bg-[#FEFCE8] text-[#854D0E] border-[#FEF08A]"
-                          }`}
-                        >
-                          {loc.roomCode}
-                        </span>
-                        <span className="text-xs font-medium truncate">
-                          {loc.name}
-                        </span>
-                      </div>
-                      {loc.defaultPriority === "high" && (
-                        <span
-                          className={`shrink-0 text-[10px] font-bold ${
-                            selected ? "text-amber-300" : "text-orange-600"
-                          }`}
-                          title="ห้องสำคัญ (High Priority)"
-                        >
-                          ★
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-                {filteredRoomList.length === 0 && (
-                  <p className="col-span-full text-center text-xs text-stone-500 py-4">
-                    ไม่พบห้องที่ตรงกับคำค้นหา
-                  </p>
-                )}
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setRoomQuery("");
+                setRoomSheetOpen(true);
+              }}
+              className="w-full h-11 rounded-full border border-[#FEF08A] bg-[#FDF7DF]/80 hover:bg-[#FDF7DF] px-4 text-xs text-[#854D0E] font-semibold flex items-center justify-between gap-2 transition-colors"
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <MapPin className="w-4 h-4 text-[#222428] shrink-0" />
+                <span>แตะเพื่อค้นหาและเลือกห้อง / สถานที่...</span>
+              </span>
+              <ChevronDown className="w-4 h-4 shrink-0" />
+            </button>
           )}
           {/* Linked Assets in Selected Room (1-tap quick select) */}
           {locationId && roomAssets.length > 0 && (
@@ -1278,49 +1211,60 @@ function ReportFormContent() {
           </div>
         )}
 
-        {/* 2. Select Date & Select Time (Horizontal Capsule Pills) */}
-        <div className="space-y-3">
-          <div className="space-y-2">
-            <span className="flex items-center gap-1.5 text-sm font-bold text-[#1E1E1E]">
-              <Calendar className="w-4 h-4 text-stone-600" />
+        {/* 2. Quick Date Pills (Single Compact Row <= 40px) & Select Time */}
+        <div className="space-y-2.5">
+          <div className="space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1E1F24]">
+              <Calendar className="w-3.5 h-3.5 text-stone-600" />
               2. วันที่สะดวกให้ช่างเข้าซ่อม{" "}
-              <span className="text-xs font-normal text-stone-500">
+              <span className="text-[11px] font-normal text-stone-500">
                 (ไม่บังคับ)
               </span>
             </span>
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+            <div className="grid grid-cols-3 gap-1.5">
               {dateOptions.map((d) => {
                 const active = preferredDate === d.id;
                 return (
                   <button
                     key={d.id}
                     type="button"
-                    onClick={() => setPreferredDate(active ? "" : d.id)}
-                    className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition-colors flex items-center gap-1.5 ${
+                    onClick={() => setPreferredDate(d.id)}
+                    className={`h-9 rounded-full px-3 text-xs font-semibold transition-colors flex items-center justify-center ${
                       active
-                        ? "bg-[#1E1E1E] text-white shadow-xs"
-                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                        ? "bg-[#222428] text-white shadow-xs"
+                        : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
                     }`}
                   >
-                    <span>{d.title}</span>
-                    <span className={active ? "text-stone-300" : "text-stone-500"}>
-                      {d.sub}
-                    </span>
+                    {d.title}
                   </button>
                 );
               })}
+              <button
+                type="button"
+                onClick={() => setDateModalOpen(true)}
+                className={`h-9 rounded-full px-2.5 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 truncate ${
+                  customDateLabel
+                    ? "bg-[#222428] text-white shadow-xs"
+                    : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
+                  {customDateLabel || "เลือกวันอื่น"}
+                </span>
+              </button>
             </div>
           </div>
 
-          <div className="space-y-2">
-            <span className="flex items-center gap-1.5 text-sm font-bold text-[#1E1E1E]">
-              <Clock className="w-4 h-4 text-stone-600" />
+          <div className="space-y-1.5">
+            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1E1F24]">
+              <Clock className="w-3.5 h-3.5 text-stone-600" />
               ช่วงเวลาที่สะดวก{" "}
-              <span className="text-xs font-normal text-stone-500">
+              <span className="text-[11px] font-normal text-stone-500">
                 (ไม่บังคับ)
               </span>
             </span>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               {TIME_SLOT_OPTIONS.map((slot) => {
                 const active = preferredTime === slot.id;
                 return (
@@ -1328,10 +1272,10 @@ function ReportFormContent() {
                     key={slot.id}
                     type="button"
                     onClick={() => setPreferredTime(active ? "" : slot.id)}
-                    className={`rounded-full px-4 py-2 text-xs font-semibold transition-colors ${
+                    className={`h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
                       active
-                        ? "bg-[#1E1E1E] text-white shadow-xs"
-                        : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+                        ? "bg-[#222428] text-white shadow-xs"
+                        : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
                     }`}
                   >
                     {slot.label}
@@ -1585,6 +1529,274 @@ function ReportFormContent() {
           </button>
         </div>
       </form>
+
+      {/* Searchable Bottom Sheet: Staff Picker */}
+      {staffSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center sm:justify-center"
+          onClick={() => setStaffSheetOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md h-[65vh] sm:h-auto sm:max-h-[75vh] bg-white rounded-t-[28px] sm:rounded-[28px] flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pt-2.5 pb-2 px-4 border-b border-stone-100 space-y-2.5">
+              <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto sm:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1E1F24]">
+                  เลือกรายชื่อผู้ใช้งาน / เจ้าของเครื่อง
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setStaffSheetOpen(false)}
+                  aria-label="ปิดหน้าต่างเลือกรายชื่อ"
+                  className="w-8 h-8 rounded-full bg-[#F3F4F6] text-stone-600 flex items-center justify-center hover:bg-stone-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="relative">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={staffQuery}
+                  onChange={(e) => setStaffQuery(e.target.value)}
+                  placeholder="พิมพ์ชื่อ, ตำแหน่ง หรืออีเมล เพื่อค้นหา..."
+                  className="w-full rounded-full border border-stone-200 bg-[#F3F4F6]/70 pl-10 pr-4 py-2 text-xs text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              {filteredStaffList.map((u) => {
+                const active = targetUserName === u.fullName;
+                return (
+                  <button
+                    key={u.email}
+                    type="button"
+                    onClick={() => {
+                      setTargetUserName(u.fullName);
+                      if (typeof window !== "undefined") {
+                        window.localStorage.setItem(LAST_TARGET_USER_KEY, u.fullName);
+                      }
+                      const roomRef = u.defaultRoomId || u.roomId || u.defaultRoom;
+                      if (roomRef) {
+                        const matchedRoom = locations.find(
+                          (l) => l.id === roomRef || l.roomCode === roomRef
+                        );
+                        if (matchedRoom) {
+                          handleLocationChange(matchedRoom.id);
+                        }
+                      }
+                      setStaffSheetOpen(false);
+                    }}
+                    className={`w-full text-left rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                      active
+                        ? "bg-[#222428] text-white"
+                        : "bg-[#F3F4F6]/50 hover:bg-[#EDF4FF] text-[#1E1F24]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold truncate">{u.fullName}</p>
+                      <p
+                        className={`text-[11px] truncate ${
+                          active ? "text-stone-300" : "text-stone-500"
+                        }`}
+                      >
+                        {u.position}
+                      </p>
+                    </div>
+                    {active && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+                  </button>
+                );
+              })}
+
+              {staffQuery.trim().length >= 2 && filteredStaffList.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const custom = staffQuery.trim();
+                    setTargetUserName(custom);
+                    if (typeof window !== "undefined") {
+                      window.localStorage.setItem(LAST_TARGET_USER_KEY, custom);
+                    }
+                    setStaffSheetOpen(false);
+                  }}
+                  className="w-full rounded-2xl bg-[#EDF4FF] border border-[#DBEAFE] px-4 py-3 text-xs font-semibold text-[#1E3A8A] text-left"
+                >
+                  ใช้ชื่อ &ldquo;{staffQuery.trim()}&rdquo; เป็นผู้ใช้งานเครื่อง
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Searchable Bottom Sheet: Room / Location Picker */}
+      {roomSheetOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center sm:justify-center"
+          onClick={() => setRoomSheetOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-md h-[65vh] sm:h-auto sm:max-h-[75vh] bg-white rounded-t-[28px] sm:rounded-[28px] flex flex-col overflow-hidden shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="pt-2.5 pb-2.5 px-4 border-b border-stone-100 space-y-2.5">
+              <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto sm:hidden" />
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1E1F24]">
+                  เลือกห้อง / สถานที่ที่พบปัญหา
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setRoomSheetOpen(false)}
+                  aria-label="ปิดหน้าต่างเลือกห้อง"
+                  className="w-8 h-8 rounded-full bg-[#F3F4F6] text-stone-600 flex items-center justify-center hover:bg-stone-200"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="relative">
+                <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={roomQuery}
+                  onChange={(e) => setRoomQuery(e.target.value)}
+                  placeholder="ค้นหาเลขห้องหรือชื่อห้อง เช่น 05, มณีเทวา..."
+                  className="w-full rounded-full border border-stone-200 bg-[#F3F4F6]/70 pl-10 pr-4 py-2 text-xs text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button
+                  type="button"
+                  onClick={() => setRoomZoneFilter("all")}
+                  className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                    roomZoneFilter === "all"
+                      ? "bg-[#222428] text-white border-[#222428]"
+                      : "bg-white text-stone-600 border-stone-200"
+                  }`}
+                >
+                  ทั้งหมด ({locations.length})
+                </button>
+                {ZONE_ORDER.map((z) => (
+                  <button
+                    key={z}
+                    type="button"
+                    onClick={() => setRoomZoneFilter(z)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap border transition-colors ${
+                      roomZoneFilter === z
+                        ? "bg-[#222428] text-white border-[#222428]"
+                        : "bg-white text-stone-600 border-stone-200"
+                    }`}
+                  >
+                    {ZONE_LABELS[z]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              {filteredRoomList.map((loc) => {
+                const selected = locationId === loc.id;
+                return (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    onClick={() => {
+                      handleLocationChange(loc.id);
+                      setRoomSheetOpen(false);
+                    }}
+                    className={`w-full text-left rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${
+                      selected
+                        ? "bg-[#222428] text-white"
+                        : "bg-[#F3F4F6]/50 hover:bg-[#FDF7DF] text-[#1E1F24]"
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`shrink-0 font-mono text-[11px] font-bold px-2 py-0.5 rounded-full border ${
+                          selected
+                            ? "bg-white/15 text-white border-white/20"
+                            : "bg-[#FDF7DF] text-[#854D0E] border-[#FEF08A]"
+                        }`}
+                      >
+                        {loc.roomCode}
+                      </span>
+                      <span className="text-xs font-medium truncate">
+                        {loc.name}
+                      </span>
+                    </div>
+                    {loc.defaultPriority === "high" && (
+                      <span
+                        className={`shrink-0 text-[10px] font-bold ${
+                          selected ? "text-amber-300" : "text-orange-600"
+                        }`}
+                      >
+                        ★
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+              {filteredRoomList.length === 0 && (
+                <p className="text-center text-xs text-stone-500 py-6">
+                  ไม่พบห้องที่ตรงกับคำค้นหา
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Custom Date Picker Bottom Sheet / Modal */}
+      {dateModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-[1px] flex items-end sm:items-center sm:justify-center"
+          onClick={() => setDateModalOpen(false)}
+        >
+          <div
+            className="w-full sm:max-w-sm bg-white rounded-t-[28px] sm:rounded-[28px] p-5 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-10 h-1 rounded-full bg-stone-300 mx-auto sm:hidden" />
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#1E1F24]">
+                เลือกวันที่สะดวกให้ช่างเข้าซ่อม
+              </h2>
+              <button
+                type="button"
+                onClick={() => setDateModalOpen(false)}
+                aria-label="ปิดหน้าต่างเลือกวันที่"
+                className="w-8 h-8 rounded-full bg-[#F3F4F6] text-stone-600 flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              type="date"
+              min={todayIso}
+              value={preferredDate || todayIso}
+              onChange={(e) => {
+                if (e.target.value) {
+                  setPreferredDate(e.target.value);
+                  setDateModalOpen(false);
+                }
+              }}
+              className="w-full rounded-2xl border border-stone-200 bg-[#F3F4F6]/60 px-4 py-3 text-sm text-[#1E1F24] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
+            />
+            <button
+              type="button"
+              onClick={() => setDateModalOpen(false)}
+              className="w-full rounded-full bg-[#222428] text-white py-2.5 text-xs font-semibold"
+            >
+              ตกลง
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
