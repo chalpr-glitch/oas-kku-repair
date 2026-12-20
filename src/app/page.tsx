@@ -305,7 +305,7 @@ export default function HomePage() {
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             {REPAIR_TILES.map((tile, idx) => {
               const Icon = tile.icon;
               const pastelStyle = PASTEL_TILE_VARIANTS[idx % PASTEL_TILE_VARIANTS.length];
@@ -313,12 +313,12 @@ export default function HomePage() {
                 <Link
                   key={tile.label}
                   href={tile.href}
-                  className={`group rounded-2xl border p-3.5 sm:p-4 flex flex-col items-center justify-center text-center gap-2 shadow-sm transition-colors ${pastelStyle}`}
+                  className={`group rounded-2xl border px-3 py-2.5 flex flex-col items-center justify-center text-center gap-1.5 shadow-2xs transition-colors ${pastelStyle}`}
                 >
-                  <div className="w-11 h-11 rounded-2xl bg-white/90 text-[#222428] flex items-center justify-center shadow-xs">
-                    <Icon className="w-5 h-5" />
+                  <div className="w-8 h-8 rounded-full bg-white/90 text-[#222428] flex items-center justify-center shadow-2xs">
+                    <Icon className="w-3.5 h-3.5" strokeWidth={1.75} />
                   </div>
-                  <span className="text-xs font-bold leading-tight line-clamp-2">
+                  <span className="text-xs font-semibold leading-tight line-clamp-2">
                     {tile.label}
                   </span>
                 </Link>

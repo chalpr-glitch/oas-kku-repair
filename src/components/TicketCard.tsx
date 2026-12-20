@@ -26,7 +26,7 @@ export function TicketCard({ ticket }: { ticket: RepairTicket }) {
   return (
     <Link
       href={`/tickets/${ticket.id}`}
-      className="block bg-white rounded-xl border border-surface-200 p-4 hover:border-kku-300 hover:shadow-sm transition-[border-color,box-shadow]"
+      className="block bg-white rounded-2xl border border-stone-200/80 p-4 hover:border-stone-300 hover:shadow-xs transition-[border-color,box-shadow]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -48,7 +48,7 @@ export function TicketCard({ ticket }: { ticket: RepairTicket }) {
           )}
         </div>
         <span className="text-xs text-stone-400 inline-flex items-center gap-1">
-          <Calendar className="w-3.5 h-3.5" />
+          <Calendar className="w-3.5 h-3.5" strokeWidth={1.75} />
           {formatThaiDateTime(ticket.createdAt)}
         </span>
       </div>
@@ -64,7 +64,7 @@ export function TicketCard({ ticket }: { ticket: RepairTicket }) {
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-surface-100 text-xs text-stone-600">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           <span className="inline-flex items-center gap-1 font-medium text-stone-800">
-            <MapPin className="w-3.5 h-3.5 text-kku-600" />
+            <MapPin className="w-3.5 h-3.5 text-[#222428]" strokeWidth={1.75} />
             ห้อง {ticket.location.roomCode} {ticket.location.name}
           </span>
           <span
