@@ -36,7 +36,11 @@ import {
   fetchInventory,
   withdrawPartForTicket,
 } from "@/lib/phase2-repository";
-import { fetchTickets, updateTicketStatus } from "@/lib/repository";
+import {
+  fetchTickets,
+  updateTicketAssetNumber,
+  updateTicketStatus,
+} from "@/lib/repository";
 import type {
   InventoryItem,
   ProcurementType,
@@ -92,6 +96,8 @@ export default function TechWorkbenchPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   const [quickNote, setQuickNote] = useState("");
+  const [techAssetNumber, setTechAssetNumber] = useState("");
+  const [savingAsset, setSavingAsset] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -195,6 +201,38 @@ export default function TechWorkbenchPage() {
     [filteredTickets, selectedId]
   );
 
+  useEffect(() => {
+    setTechAssetNumber(
+      selectedTicket?.assetNumber || selectedTicket?.asset?.assetCode || ""
+    );
+  }, [selectedTicket?.id, selectedTicket?.assetNumber, selectedTicket?.asset?.assetCode]);
+
+  const handleSaveAssetNumber = async (ticket: RepairTicket) => {
+    if (!user || savingAsset) return;
+    setSavingAsset(true);
+    try {
+      const updated = await updateTicketAssetNumber(
+        ticket,
+        techAssetNumber,
+        user
+      );
+      setTickets((prev) =>
+        prev.map((t) => (t.id === updated.id ? updated : t))
+      );
+      showToast(
+        updated.assetNumber
+          ? `บันทึกเลขครุภัณฑ์ ${updated.assetNumber} แล้ว`
+          : "อัปเดตข้อมูลเลขครุภัณฑ์แล้ว"
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : "ไม่สามารถบันทึกเลขครุภัณฑ์ได้"
+      );
+    } finally {
+      setSavingAsset(false);
+    }
+  };
+
   const handleSelectRow = (id: string) => {
     setSelectedId(id);
     setQuickNote("");
@@ -295,8 +333,13 @@ export default function TechWorkbenchPage() {
     if (!user) return;
     setBusyId(ticket.id);
     try {
+      const currentAsset =
+        ticket.assetNumber || ticket.asset?.assetCode || "";
       const updated = await updateTicketStatus(ticket, nextStatus, user, {
         note: quickNote.trim() || defaultNote,
+        ...(techAssetNumber.trim() !== currentAsset
+          ? { assetNumber: techAssetNumber }
+          : {}),
       });
       setTickets((prev) =>
         prev.map((t) => (t.id === updated.id ? updated : t))
@@ -482,7 +525,7 @@ export default function TechWorkbenchPage() {
           </div>
 
           <div className="rounded-xl border border-surface-200/80 bg-white p-3">
-            <dt className="text-[11px] text-stone-500">ครุภัณฑ์ที่ผูกอยู่</dt>
+            <dt className="text-[11px] text-stone-500">เลขครุภัณฑ์ / รหัสเครื่อง</dt>
             {ticket.asset ? (
               <dd className="mt-0.5">
                 {!ticket.asset.id.startsWith("MANUAL-") ? (
@@ -491,22 +534,54 @@ export default function TechWorkbenchPage() {
                     className="inline-flex items-center gap-1 font-mono font-bold text-kku-700 hover:underline"
                   >
                     <Cpu className="w-3.5 h-3.5 shrink-0" />
-                    {ticket.asset.assetCode}
+                    {ticket.assetNumber || ticket.asset.assetCode}
                   </Link>
                 ) : (
                   <span className="font-mono font-bold text-stone-800">
-                    {ticket.asset.assetCode}
+                    {ticket.assetNumber || ticket.asset.assetCode}
                   </span>
                 )}
                 <p className="text-[11px] text-stone-500 truncate">
                   {ticket.asset.name}
                 </p>
               </dd>
+            ) : ticket.assetNumber ? (
+              <dd className="font-mono font-bold text-[#1E1F24] mt-0.5">
+                {ticket.assetNumber}
+              </dd>
             ) : (
-              <dd className="text-stone-400 mt-0.5">ไม่ได้ระบุครุภัณฑ์</dd>
+              <dd className="text-stone-400 mt-0.5">รอช่างตรวจสอบ</dd>
             )}
           </div>
         </dl>
+
+        {/* Technician Asset Number Editor (Available at any ticket status) */}
+        <div className="rounded-2xl bg-[#EDF4FF]/70 border border-[#DBEAFE] p-3 space-y-1.5">
+          <label
+            htmlFor={`tech-asset-${ticket.id}-${isSheet ? "sheet" : "pane"}`}
+            className="block text-[11px] font-bold text-[#1E3A8A]"
+          >
+            บันทึก/แก้ไข เลขครุภัณฑ์ / รหัสเครื่อง (สำหรับช่าง)
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              id={`tech-asset-${ticket.id}-${isSheet ? "sheet" : "pane"}`}
+              type="text"
+              value={techAssetNumber}
+              onChange={(e) => setTechAssetNumber(e.target.value)}
+              placeholder="กรอกเลขครุภัณฑ์ มข. เช่น 7440-001-0012/65"
+              className="flex-1 rounded-full border border-[#DBEAFE] bg-white px-3.5 py-1.5 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+            />
+            <button
+              type="button"
+              disabled={savingAsset}
+              onClick={() => handleSaveAssetNumber(ticket)}
+              className="shrink-0 rounded-full bg-[#222428] text-white px-3.5 py-1.5 text-xs font-semibold hover:bg-[#1E1F24] disabled:opacity-60 transition-colors"
+            >
+              {savingAsset ? "กำลังบันทึก..." : "บันทึก"}
+            </button>
+          </div>
+        </div>
 
         {/* 4-Step Progress Stepper */}
         {ticket.status !== "cancelled" && (

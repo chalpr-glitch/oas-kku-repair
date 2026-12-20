@@ -94,17 +94,18 @@ const CATEGORY_PASTEL_META: Record<
 };
 
 const TIME_SLOT_OPTIONS = [
+  { id: "immediate", label: "ทันทีที่ช่างสะดวก" },
   { id: "morning", label: "ช่วงเช้า (09:00 - 12:00)" },
   { id: "afternoon", label: "ช่วงบ่าย (13:00 - 16:30)" },
-  { id: "anytime", label: "สะดวกตลอดเวลาทำการ" },
+  { id: "anytime", label: "ตลอดเวลาทำการ" },
 ];
 
 const IT_EQUIPMENT_SUBTYPES = [
-  "คอมพิวเตอร์ (PC)",
-  "โน้ตบุ๊ก",
-  "เครื่องพิมพ์",
-  "Wi-Fi / LAN",
-  "โปรเจคเตอร์ / โสตฯ",
+  "PC",
+  "Notebook",
+  "Printer",
+  "Wi-Fi/LAN",
+  "โปรเจกเตอร์",
 ];
 
 const LAST_TARGET_USER_KEY = "oas_repair_last_target_user";
@@ -283,7 +284,7 @@ function ReportFormContent() {
 
   const [contactTel, setContactTel] = useState("");
   const [preferredDate, setPreferredDate] = useState(todayIso);
-  const [preferredTime, setPreferredTime] = useState("");
+  const [preferredTime, setPreferredTime] = useState("immediate");
   const [dateModalOpen, setDateModalOpen] = useState(false);
   const [itScope, setItScope] = useState<"personal" | "shared">("personal");
   const [targetUserName, setTargetUserName] = useState("");
@@ -730,42 +731,32 @@ function ReportFormContent() {
         <div className="w-10 shrink-0" aria-hidden="true" />
       </div>
 
-      {/* Top Pastel Summary Card: Selected Repair Category */}
+      {/* Top 1-Line Compact Category Capsule Bar */}
       <div
-        className={`rounded-3xl border p-4 sm:p-5 transition-colors shadow-xs ${categoryPastel.card}`}
+        className={`rounded-2xl border px-3.5 py-2 transition-colors ${categoryPastel.card}`}
       >
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3 min-w-0">
-            <div
-              className={`w-11 h-11 rounded-2xl flex items-center justify-center shadow-xs shrink-0 ${categoryPastel.iconBg}`}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${categoryPastel.iconBg}`}
             >
-              <Wrench className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold mb-1 ${categoryPastel.badge}`}
-              >
-                ประเภทงานซ่อมที่เลือก
-              </span>
-              <p className="font-bold text-[#1E1E1E] text-base leading-snug truncate">
-                {selectedCategoryMeta?.label}
-              </p>
-              <p className="text-xs text-stone-600 mt-0.5 line-clamp-1">
-                {selectedCategoryMeta?.examples}
-              </p>
-            </div>
+              <Wrench className="w-3.5 h-3.5" />
+            </span>
+            <span className="font-bold text-[#1E1F24] text-xs sm:text-sm truncate">
+              {selectedCategoryMeta?.label}
+            </span>
           </div>
           <button
             type="button"
             onClick={() => setEditingCategory((v) => !v)}
-            className="shrink-0 rounded-full bg-white/90 hover:bg-white border border-stone-200 px-3.5 py-1.5 text-xs font-semibold text-[#1E1E1E] transition-colors shadow-2xs"
+            className="shrink-0 rounded-full bg-white/90 hover:bg-white border border-stone-200 px-3 py-1 text-[11px] font-semibold text-[#1E1F24] transition-colors"
           >
-            {editingCategory ? "ซ่อนตัวเลือก" : "เปลี่ยนหมวด"}
+            {editingCategory ? "ปิด" : "เปลี่ยน"}
           </button>
         </div>
 
         {editingCategory && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4 pt-3 border-t border-black/5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mt-2.5 pt-2.5 border-t border-black/5">
             {REPAIR_CATEGORIES.map((cat) => {
               const selected = category === cat.id;
               return (
@@ -776,41 +767,24 @@ function ReportFormContent() {
                     setCategory(cat.id);
                     setEditingCategory(false);
                   }}
-                  className={`text-left rounded-2xl border p-3 transition-colors ${
+                  className={`text-left rounded-xl border px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
                     selected
-                      ? "bg-[#1E1E1E] text-white border-[#1E1E1E] shadow-sm"
+                      ? "bg-[#222428] text-white border-[#222428]"
                       : "bg-white/90 text-stone-900 border-stone-200/80 hover:bg-white"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold text-xs sm:text-sm">
-                      {cat.label}
-                    </span>
-                    {selected && <CheckCircle2 className="w-4 h-4 shrink-0" />}
-                  </div>
-                  <p
-                    className={`text-[11px] mt-1 line-clamp-1 ${
-                      selected ? "text-stone-300" : "text-stone-500"
-                    }`}
-                  >
-                    {cat.examples}
-                  </p>
+                  <span className="font-semibold text-xs truncate">
+                    {cat.label}
+                  </span>
+                  {selected && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
                 </button>
               );
             })}
-          </div>
-        )}
-
-        {autoAssignee && (
-          <div className="mt-3 pt-3 border-t border-black/5 flex items-center gap-2 text-xs text-stone-700">
-            <UserCheck className="w-4 h-4 text-[#1E1E1E] shrink-0" />
-            <div className="min-w-0">
-              <span className="text-stone-600">ผู้รับผิดชอบอัตโนมัติ: </span>
-              <strong className="text-[#1E1E1E]">{autoAssignee.fullName}</strong>{" "}
-              <span className="text-stone-500 hidden sm:inline">
-                ({autoAssignee.position} • โทร. {autoAssignee.tel})
-              </span>
-            </div>
+            {autoAssignee && (
+              <p className="col-span-full text-[11px] text-stone-600 pt-1">
+                ผู้รับผิดชอบอัตโนมัติ: <strong>{autoAssignee.fullName}</strong>
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -986,147 +960,61 @@ function ReportFormContent() {
               </div>
             </div>
 
-            {/* Personal Device Owner + Optional Asset Number */}
+            {/* Personal Device Owner (Compact 1-Line Trigger) */}
             {itScope === "personal" && (
-              <div className="rounded-3xl bg-[#EDF4FF]/75 border border-[#DBEAFE] p-3.5 sm:p-4 space-y-2.5">
-                <div className="space-y-1">
-                  <span className="block text-xs font-bold text-[#1E3A8A]">
-                    ผู้ใช้งาน / เจ้าของเครื่อง (แจ้งแทนเพื่อนร่วมงานได้)
+              <div className="space-y-1">
+                <span className="block text-xs font-bold text-[#1E3A8A]">
+                  ผู้ใช้งาน / เจ้าของเครื่อง (แจ้งแทนเพื่อนร่วมงานได้)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStaffQuery("");
+                    setStaffSheetOpen(true);
+                  }}
+                  className="w-full h-10 rounded-full border border-[#DBEAFE] bg-[#EDF4FF]/60 px-3.5 text-xs text-stone-900 flex items-center justify-between gap-2 hover:bg-[#EDF4FF] transition-colors"
+                >
+                  <span className="inline-flex items-center gap-2 min-w-0">
+                    <User className="w-3.5 h-3.5 text-[#1E3A8A] shrink-0" />
+                    <span className="truncate font-semibold">
+                      {targetUserName || "แตะเพื่อเลือกรายชื่อบุคลากร..."}
+                    </span>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setStaffQuery("");
-                      setStaffSheetOpen(true);
-                    }}
-                    className="w-full h-10 rounded-full border border-[#DBEAFE] bg-white px-4 text-xs text-stone-900 flex items-center justify-between gap-2 hover:border-[#93C5FD] transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2 min-w-0">
-                      <User className="w-3.5 h-3.5 text-[#1E3A8A] shrink-0" />
-                      <span className="truncate font-medium">
-                        {targetUserName || "แตะเพื่อเลือกรายชื่อบุคลากร..."}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-[11px] font-semibold text-[#1E3A8A]">
-                      เปลี่ยน
-                    </span>
-                  </button>
-                </div>
-
-                <div className="space-y-1">
-                  <label
-                    htmlFor="itAssetNumber"
-                    className="block text-xs font-bold text-[#1E3A8A]"
-                  >
-                    เลขครุภัณฑ์ / รหัสเครื่อง{" "}
-                    <span className="font-normal text-stone-500">
-                      (ไม่บังคับ)
-                    </span>
-                  </label>
-                  <input
-                    id="itAssetNumber"
-                    type="text"
-                    value={itAssetNumber}
-                    onChange={(e) => setItAssetNumber(e.target.value)}
-                    placeholder="เช่น 7440-001-0012/65"
-                    className="w-full h-10 rounded-full border border-[#DBEAFE] bg-white px-4 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
-                  />
-                  {assets.some((a) => a.category === "it_computer") && (
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {assets
-                        .filter(
-                          (a) =>
-                            a.category === "it_computer" &&
-                            (!locationId || a.locationId === locationId)
-                        )
-                        .slice(0, 4)
-                        .map((a) => {
-                          const picked = itAssetNumber === a.assetCode;
-                          return (
-                            <button
-                              key={a.id}
-                              type="button"
-                              onClick={() => {
-                                if (picked) {
-                                  setItAssetNumber("");
-                                  setSelectedAssetId("");
-                                } else {
-                                  setItAssetNumber(a.assetCode);
-                                  setSelectedAssetId(a.id);
-                                }
-                              }}
-                              className={`rounded-full border px-2.5 py-1 text-[10px] font-mono font-semibold transition-colors ${
-                                picked
-                                  ? "bg-[#222428] text-white border-[#222428]"
-                                  : "bg-white text-[#1E3A8A] border-[#DBEAFE] hover:bg-stone-50"
-                              }`}
-                            >
-                              {a.assetCode} • {a.name}
-                            </button>
-                          );
-                        })}
-                    </div>
-                  )}
-                </div>
+                  <span className="shrink-0 text-[11px] font-semibold text-[#1E3A8A]">
+                    เปลี่ยน
+                  </span>
+                </button>
               </div>
             )}
           </div>
         )}
 
-        {/* 1. Location (Warm Cream-Yellow Compact Card + Searchable Bottom Sheet Trigger) */}
-        <div className="space-y-1.5">
-          <span className="block text-xs sm:text-sm font-bold text-[#1E1F24]">
-            1. สถานที่ / ห้องที่พบปัญหา{" "}
-            <span className="text-red-600">*</span>
+        {/* 1. Location (Compact 1-Line Cream-Yellow Button -> Searchable Bottom Sheet) */}
+        <div className="space-y-1">
+          <span className="block text-xs font-bold text-[#1E1F24]">
+            1. สถานที่ / ห้องที่พบปัญหา <span className="text-red-600">*</span>
           </span>
 
-          {selectedLocation ? (
-            <div className="rounded-3xl bg-[#FDF7DF] border border-[#FEF08A] p-3.5 flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-2xl bg-[#222428] text-white flex items-center justify-center shrink-0">
-                  <MapPin className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-bold text-[#1E1F24] text-xs sm:text-sm leading-snug truncate">
-                    ห้อง {selectedLocation.roomCode} — {selectedLocation.name}
-                  </p>
-                  <p className="text-[11px] text-stone-600 truncate">
-                    {selectedLocation.building} ชั้น {selectedLocation.floor}
-                    {selectedLocation.defaultPriority === "high" && (
-                      <span className="ml-1.5 font-semibold text-orange-700">
-                        • ★ High Priority
-                      </span>
-                    )}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setRoomQuery("");
-                  setRoomSheetOpen(true);
-                }}
-                className="shrink-0 rounded-full bg-white border border-[#FEF08A] px-3 py-1.5 text-xs font-semibold text-[#1E1F24] hover:bg-stone-50 transition-colors"
-              >
-                เปลี่ยนห้อง
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => {
-                setRoomQuery("");
-                setRoomSheetOpen(true);
-              }}
-              className="w-full h-11 rounded-full border border-[#FEF08A] bg-[#FDF7DF]/80 hover:bg-[#FDF7DF] px-4 text-xs text-[#854D0E] font-semibold flex items-center justify-between gap-2 transition-colors"
-            >
-              <span className="inline-flex items-center gap-2 truncate">
-                <MapPin className="w-4 h-4 text-[#222428] shrink-0" />
-                <span>แตะเพื่อค้นหาและเลือกห้อง / สถานที่...</span>
+          <button
+            type="button"
+            onClick={() => {
+              setRoomQuery("");
+              setRoomSheetOpen(true);
+            }}
+            className="w-full h-10 rounded-full border border-[#FEF08A] bg-[#FDF7DF] hover:bg-[#FEF08A]/60 px-3.5 text-xs text-[#1E1F24] flex items-center justify-between gap-2 transition-colors"
+          >
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-[#854D0E] shrink-0" />
+              <span className="truncate font-semibold">
+                {selectedLocation
+                  ? `ห้อง ${selectedLocation.roomCode} — ${selectedLocation.name}`
+                  : "แตะเพื่อค้นหาและเลือกห้อง / สถานที่..."}
               </span>
-              <ChevronDown className="w-4 h-4 shrink-0" />
-            </button>
-          )}
+            </span>
+            <span className="shrink-0 text-[11px] font-semibold text-[#854D0E]">
+              {selectedLocation ? "เปลี่ยน" : "เลือก"}
+            </span>
+          </button>
           {/* Linked Assets in Selected Room (1-tap quick select) */}
           {locationId && roomAssets.length > 0 && (
             <div className="rounded-2xl bg-surface-50 border border-surface-200 p-3.5 space-y-2.5 mt-2">
@@ -1214,89 +1102,46 @@ function ReportFormContent() {
           </div>
         )}
 
-        {/* 2. Quick Date Pills (Single Compact Row <= 40px) & Select Time */}
-        <div className="space-y-2.5">
-          <div className="space-y-1.5">
-            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1E1F24]">
-              <Calendar className="w-3.5 h-3.5 text-stone-600" />
-              2. วันที่สะดวกให้ช่างเข้าซ่อม{" "}
-              <span className="text-[11px] font-normal text-stone-500">
-                (ไม่บังคับ)
-              </span>
+        {/* 2. อาการที่พบ + แนบรูปภาพ */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500">
+              <Sparkles className="w-3 h-3 text-[#222428]" />
+              อาการยอดฮิต:
             </span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {dateOptions.map((d) => {
-                const active = preferredDate === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setPreferredDate(d.id)}
-                    className={`h-9 rounded-full px-3 text-xs font-semibold transition-colors flex items-center justify-center ${
-                      active
-                        ? "bg-[#222428] text-white shadow-xs"
-                        : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
-                    }`}
-                  >
-                    {d.title}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() => setDateModalOpen(true)}
-                className={`h-9 rounded-full px-2.5 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 truncate ${
-                  customDateLabel
-                    ? "bg-[#222428] text-white shadow-xs"
-                    : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">
-                  {customDateLabel || "เลือกวันอื่น"}
-                </span>
-              </button>
-            </div>
+            {QUICK_SYMPTOMS[category].map((symptom) => {
+              const active = title === symptom || description.includes(symptom);
+              return (
+                <button
+                  key={symptom}
+                  type="button"
+                  onClick={() => {
+                    setTitle(symptom);
+                    setDescription((prev) => {
+                      const trimmed = prev.trim();
+                      if (!trimmed) return symptom;
+                      if (trimmed.includes(symptom)) return prev;
+                      return `${trimmed} • ${symptom}`;
+                    });
+                  }}
+                  className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    active
+                      ? "bg-[#222428] text-white border-[#222428]"
+                      : "bg-[#F3F4F6] text-stone-700 border-stone-200 hover:bg-stone-200"
+                  }`}
+                >
+                  {symptom}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="space-y-1.5">
-            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#1E1F24]">
-              <Clock className="w-3.5 h-3.5 text-stone-600" />
-              ช่วงเวลาที่สะดวก{" "}
-              <span className="text-[11px] font-normal text-stone-500">
-                (ไม่บังคับ)
-              </span>
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              {TIME_SLOT_OPTIONS.map((slot) => {
-                const active = preferredTime === slot.id;
-                return (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    onClick={() => setPreferredTime(active ? "" : slot.id)}
-                    className={`h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
-                      active
-                        ? "bg-[#222428] text-white shadow-xs"
-                        : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
-                    }`}
-                  >
-                    {slot.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Title & Description + Quick Symptom Chips */}
-        <div className="space-y-3">
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <label
               htmlFor="title"
-              className="block text-xs sm:text-sm font-bold text-[#1E1F24]"
+              className="block text-xs font-bold text-[#1E1F24]"
             >
-              3. หัวข้อปัญหา <span className="text-red-600">*</span>
+              2. อาการที่พบ <span className="text-red-600">*</span>
             </label>
             <input
               id="title"
@@ -1306,189 +1151,210 @@ function ReportFormContent() {
               maxLength={140}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="พิมพ์อาการชำรุดโดยย่อ หรือแตะเลือกอาการยอดฮิตด้านล่าง..."
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50/50 px-4 py-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
+              placeholder="แตะอาการยอดฮิตด้านบน หรือพิมพ์หัวข้ออาการ..."
+              className="w-full h-10 rounded-full border border-stone-200 bg-stone-50/50 px-4 text-xs sm:text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
             />
             <p className="field-error-msg items-center gap-1 text-xs text-red-600">
               กรุณาระบุหัวข้อปัญหาอย่างน้อย 5 ตัวอักษร
             </p>
           </div>
 
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500">
-                <Sparkles className="w-3 h-3 text-[#222428]" />
-                อาการยอดฮิต:
-              </span>
-              {QUICK_SYMPTOMS[category].map((symptom) => {
-                const active = title === symptom || description.includes(symptom);
-                return (
-                  <button
-                    key={symptom}
-                    type="button"
-                    onClick={() => {
-                      setTitle(symptom);
-                      setDescription((prev) => {
-                        const trimmed = prev.trim();
-                        if (!trimmed) return symptom;
-                        if (trimmed.includes(symptom)) return prev;
-                        return `${trimmed} • ${symptom}`;
-                      });
-                    }}
-                    className={`rounded-full border px-3 py-1 text-[11px] font-semibold transition-colors ${
-                      active
-                        ? "bg-[#222428] text-white border-[#222428]"
-                        : "bg-[#F3F4F6] text-stone-700 border-stone-200 hover:bg-stone-200"
-                    }`}
-                  >
-                    {symptom}
-                  </button>
-                );
-              })}
-            </div>
-            <label
-              htmlFor="description"
-              className="block text-xs sm:text-sm font-bold text-[#1E1F24]"
-            >
-              4. รายละเอียดอาการ / ตำแหน่งที่พบ{" "}
-              <span className="text-[11px] font-normal text-stone-500">
-                (ไม่บังคับ)
-              </span>
-            </label>
+          <div className="flex items-stretch gap-2">
             <textarea
               id="description"
+              aria-label="รายละเอียดอาการเพิ่มเติม"
               rows={2}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="ระบุตำแหน่งในห้อง หรือรายละเอียดเพิ่มเติม..."
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50/50 px-4 py-2.5 text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
+              placeholder="รายละเอียดอาการ / ตำแหน่งในห้อง (ไม่บังคับ)..."
+              className="flex-1 rounded-2xl border border-stone-200 bg-stone-50/50 px-3.5 py-2 text-xs sm:text-sm text-stone-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#222428]"
             />
+            {photoFiles.length < 4 && (
+              <label className="w-16 shrink-0 rounded-2xl border border-dashed border-stone-300 hover:border-[#222428] bg-[#F3F4F6]/60 flex flex-col items-center justify-center gap-0.5 cursor-pointer text-stone-600 hover:text-[#1E1F24] transition-colors">
+                <Camera className="w-4 h-4" />
+                <span className="text-[10px] font-semibold">แนบรูป</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleFilesSelected}
+                  className="hidden"
+                />
+              </label>
+            )}
           </div>
+
+          {photoFiles.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-0.5">
+              {photoFiles.map((p, idx) => (
+                <div
+                  key={p.previewUrl}
+                  className="relative w-14 h-14 rounded-xl overflow-hidden border border-stone-200"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={p.previewUrl}
+                    alt={`รูปก่อนซ่อม ${idx + 1}`}
+                    width={56}
+                    height={56}
+                    className="w-full h-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(idx)}
+                    aria-label="ลบรูปภาพ"
+                    className="absolute top-0.5 right-0.5 bg-black/70 text-white p-0.5 rounded-full hover:bg-red-600"
+                  >
+                    <Trash2 className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Collapsible Optional Details: + เพิ่มรายละเอียดเพิ่มเติม */}
-        <div className="rounded-3xl border border-stone-200 bg-[#F3F4F6]/60 overflow-hidden">
-          <button
-            type="button"
-            onClick={() => setShowOptional((v) => !v)}
-            className="w-full px-4 py-3.5 flex items-center justify-between text-xs sm:text-sm font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
-          >
-            <span className="inline-flex items-center gap-2 flex-wrap">
-              <span className="w-6 h-6 rounded-full bg-[#222428] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
-                {showOptional ? "−" : "+"}
-              </span>
-              <span>เพิ่มรายละเอียดเพิ่มเติม</span>
-              <span className="text-[11px] font-normal text-stone-500">
-                (แนบรูปภาพ / เลขครุภัณฑ์ / แผนผังห้อง)
-              </span>
-              {photoFiles.length > 0 && (
-                <span className="rounded-full bg-[#EDF4FF] text-[#1E3A8A] border border-[#DBEAFE] px-2 py-0.5 text-[10px] font-bold">
-                  {photoFiles.length} รูป
-                </span>
-              )}
-              {manualAssetCode && (
-                <span className="rounded-full bg-[#FDF7DF] text-[#854D0E] border border-[#FEF08A] px-2 py-0.5 text-[10px] font-bold">
-                  ระบุเลขครุภัณฑ์แล้ว
-                </span>
-              )}
+        {/* 3. Urgent Toggle (1-line) + Collapsible "+ ตัวเลือกเพิ่มเติม (นัดวัน-เวลา / เลขครุภัณฑ์)" */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between rounded-full bg-[#FCEEF2]/65 border border-[#FCE7F3] px-4 py-2">
+            <span className="text-xs font-bold text-[#9D174D]">
+              แจ้งเป็นงานเร่งด่วน
             </span>
-            <ChevronDown
-              className={`w-4 h-4 text-stone-500 transition-transform shrink-0 ${
-                showOptional ? "rotate-180" : ""
+            <button
+              type="button"
+              role="switch"
+              aria-checked={priority === "urgent"}
+              aria-label="แจ้งเป็นงานเร่งด่วน"
+              onClick={() =>
+                setPriority((p) => (p === "urgent" ? "normal" : "urgent"))
+              }
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
+                priority === "urgent" ? "bg-[#222428]" : "bg-stone-300"
               }`}
-            />
-          </button>
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  priority === "urgent" ? "translate-x-5" : "translate-x-0"
+                }`}
+              />
+            </button>
+          </div>
 
-          {showOptional && (
-            <div className="px-4 pb-4 pt-3 border-t border-stone-200/80 space-y-4 bg-white/70">
-              {/* Photos (Moved into Collapsible Optional Section) */}
-              <div className="space-y-2">
-                <span className="block text-xs font-semibold text-[#1E1F24]">
-                  แนบรูปถ่ายจุดชำรุด (สูงสุด 4 รูป — ไม่บังคับ)
+          <div className="rounded-2xl border border-stone-200 bg-[#F3F4F6]/60 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowOptional((v) => !v)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-[#1E1F24] hover:bg-[#F3F4F6] transition-colors"
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <span className="w-5 h-5 rounded-full bg-[#222428] text-white text-xs font-bold inline-flex items-center justify-center shrink-0">
+                  {showOptional ? "−" : "+"}
                 </span>
-                <div className="flex flex-wrap gap-3">
-                  {photoFiles.map((p, idx) => (
-                    <div
-                      key={p.previewUrl}
-                      className="relative w-20 h-20 rounded-2xl overflow-hidden border border-stone-200"
-                    >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={p.previewUrl}
-                        alt={`รูปก่อนซ่อม ${idx + 1}`}
-                        width={80}
-                        height={80}
-                        className="w-full h-full object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removePhoto(idx)}
-                        aria-label="ลบรูปภาพ"
-                        className="absolute top-1 right-1 bg-black/65 text-white p-1 rounded-full hover:bg-red-600"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ))}
+                <span className="truncate">
+                  ตัวเลือกเพิ่มเติม (นัดวัน-เวลา / เลขครุภัณฑ์)
+                </span>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-stone-500 transition-transform shrink-0 ${
+                  showOptional ? "rotate-180" : ""
+                }`}
+              />
+            </button>
 
-                  {photoFiles.length < 4 && (
-                    <label className="w-20 h-20 rounded-2xl border-2 border-dashed border-stone-300 hover:border-[#222428] bg-stone-50 flex flex-col items-center justify-center gap-1 cursor-pointer text-stone-500 hover:text-[#1E1F24] transition-colors">
-                      <Camera className="w-4 h-4" />
-                      <span className="text-[11px] font-medium">เพิ่มรูป</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        multiple
-                        onChange={handleFilesSelected}
-                        className="hidden"
-                      />
-                    </label>
-                  )}
-                </div>
-              </div>
-
-              {!selectedAssetId && (
+            {showOptional && (
+              <div className="px-3.5 pb-3.5 pt-3 border-t border-stone-200/80 space-y-3 bg-white/80">
+                {/* นัดวัน-เวลาล่วงหน้า (ค่าเริ่มต้น: วันนี้ • ทันทีที่ช่างสะดวก) */}
                 <div className="space-y-1.5">
-                  <label
-                    htmlFor="manualAssetCode"
-                    className="block text-xs font-semibold text-stone-800"
-                  >
-                    หมายเลขครุภัณฑ์นอกทะเบียน (กรณีไม่มีในการ์ดด้านบน) — ไม่บังคับ
-                  </label>
-                  <input
-                    id="manualAssetCode"
-                    type="text"
-                    value={manualAssetCode}
-                    onChange={(e) => setManualAssetCode(e.target.value)}
-                    placeholder="พิมพ์หมายเลขครุภัณฑ์ มข. เช่น 7440-001-0012/65"
-                    className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-mono text-stone-800"
-                  />
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[#1E1F24]">
+                    <Calendar className="w-3.5 h-3.5 text-stone-600" />
+                    วันที่สะดวกให้ช่างเข้าซ่อม
+                  </span>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {dateOptions.map((d) => {
+                      const active = preferredDate === d.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={() => setPreferredDate(d.id)}
+                          className={`h-9 rounded-full px-3 text-xs font-semibold transition-colors flex items-center justify-center ${
+                            active
+                              ? "bg-[#222428] text-white shadow-xs"
+                              : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
+                          }`}
+                        >
+                          {d.title}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setDateModalOpen(true)}
+                      className={`h-9 rounded-full px-2.5 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1 truncate ${
+                        customDateLabel
+                          ? "bg-[#222428] text-white shadow-xs"
+                          : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
+                      }`}
+                    >
+                      <Calendar className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">
+                        {customDateLabel || "เลือกวันอื่น"}
+                      </span>
+                    </button>
+                  </div>
                 </div>
-              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label
-                    htmlFor="priority"
-                    className="block text-xs font-semibold text-stone-800"
-                  >
-                    ระดับความเร่งด่วน
-                  </label>
-                  <select
-                    id="priority"
-                    value={priority}
-                    onChange={(e) =>
-                      setPriority(e.target.value as TicketPriority)
-                    }
-                    className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900"
-                  >
-                    {(["normal", "high", "urgent"] as const).map((p) => (
-                      <option key={p} value={p}>
-                        {PRIORITY_META[p].label}
-                      </option>
-                    ))}
-                  </select>
+                <div className="space-y-1.5">
+                  <span className="flex items-center gap-1.5 text-xs font-bold text-[#1E1F24]">
+                    <Clock className="w-3.5 h-3.5 text-stone-600" />
+                    ช่วงเวลาที่สะดวก
+                  </span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {TIME_SLOT_OPTIONS.map((slot) => {
+                      const active = preferredTime === slot.id;
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          onClick={() => setPreferredTime(slot.id)}
+                          className={`h-8 rounded-full px-3 text-[11px] font-semibold transition-colors ${
+                            active
+                              ? "bg-[#222428] text-white shadow-xs"
+                              : "bg-[#F3F4F6] text-stone-700 hover:bg-stone-200"
+                          }`}
+                        >
+                          {slot.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
+
+                {/* เลขครุภัณฑ์ / รหัสเครื่อง (Optional) */}
+                {!selectedAssetId && (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor={category === "it_computer" ? "itAssetNumber" : "manualAssetCode"}
+                      className="block text-xs font-bold text-[#1E1F24]"
+                    >
+                      เลขครุภัณฑ์ / รหัสเครื่อง{" "}
+                      <span className="font-normal text-stone-500">
+                        (ไม่บังคับ)
+                      </span>
+                    </label>
+                    <input
+                      id={category === "it_computer" ? "itAssetNumber" : "manualAssetCode"}
+                      type="text"
+                      value={category === "it_computer" ? itAssetNumber : manualAssetCode}
+                      onChange={(e) =>
+                        category === "it_computer"
+                          ? setItAssetNumber(e.target.value)
+                          : setManualAssetCode(e.target.value)
+                      }
+                      placeholder="ไม่ทราบเว้นว่างไว้ได้ ช่างจะตรวจสอบหน้างาน"
+                      className="w-full h-9 rounded-full border border-stone-200 bg-white px-3.5 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                    />
+                  </div>
+                )}
 
                 {!isGuest && (
                   <div className="space-y-1">
@@ -1504,39 +1370,31 @@ function ReportFormContent() {
                       value={contactTel}
                       onChange={(e) => setContactTel(e.target.value)}
                       placeholder="เช่น 42771 หรือ 50400"
-                      className="w-full rounded-2xl border border-stone-200 bg-white px-3.5 py-2 text-xs text-stone-900"
+                      className="w-full h-9 rounded-full border border-stone-200 bg-white px-3.5 text-xs text-stone-900"
                     />
                   </div>
                 )}
-              </div>
 
-              <div className="pt-1">
-                <Link
-                  href="/floor-plan"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FF] border border-[#DBEAFE] px-3.5 py-1.5 text-xs font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
-                >
-                  <Map className="w-3.5 h-3.5" />
-                  เปิดดูแผนผังห้อง 3D ชั้น 5
-                </Link>
+                <div>
+                  <Link
+                    href="/floor-plan"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#EDF4FF] border border-[#DBEAFE] px-3 py-1.5 text-[11px] font-semibold text-[#1E3A8A] hover:opacity-90 transition-opacity"
+                  >
+                    <Map className="w-3.5 h-3.5" />
+                    เปิดดูแผนผังห้อง 3D ชั้น 5
+                  </Link>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Submit */}
-        <div className="pt-3 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 border-t border-stone-100">
-          {user && (
-            <Link
-              href="/"
-              className="rounded-full border border-stone-200 px-5 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 text-center transition-colors"
-            >
-              ยกเลิก
-            </Link>
-          )}
+        {/* Sticky Bottom CTA (Full-width Charcoal Capsule) */}
+        <div className="sticky bottom-20 md:bottom-4 z-20 pt-2">
           <button
             type="submit"
             disabled={submitting}
-            className="w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-full bg-[#222428] px-6 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-[#1E1F24] disabled:opacity-60 disabled:cursor-not-allowed shadow-md transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#222428] px-6 py-3.5 text-sm sm:text-base font-bold text-white hover:bg-[#1E1F24] disabled:opacity-60 disabled:cursor-not-allowed shadow-lg transition-colors"
           >
             <Send className="w-4 h-4" />
             {submitting ? "กำลังส่งข้อมูล..." : "ยืนยันแจ้งซ่อม"}

@@ -132,8 +132,10 @@ export default function PrintRepairApprovalPage() {
 
   const equipmentLabel = ticket.asset
     ? `${ticket.asset.name} (ห้อง ${ticket.location.roomCode})`
+    : ticket.equipmentType
+    ? `${ticket.equipmentType} (ห้อง ${ticket.location.roomCode})`
     : `อุปกรณ์/ระบบ ห้อง ${ticket.location.roomCode} ${ticket.location.name}`;
-  const assetNumber = ticket.asset?.assetCode || "-";
+  const assetNumber = ticket.assetNumber || ticket.asset?.assetCode || "-";
   const symptomText = ticket.description?.trim()
     ? `${ticket.title} (${ticket.description.trim()})`
     : ticket.title;

@@ -546,6 +546,60 @@ export async function createRepairTicket(
   return { ticket: createdTicket, notifyResult };
 }
 
+export async function updateTicketAssetNumber(
+  ticket: RepairTicket,
+  assetNumber: string,
+  actor: OasUser
+): Promise<RepairTicket> {
+  const nowIso = new Date().toISOString();
+  const cleaned = assetNumber.trim() || null;
+  const updatedTicket: RepairTicket = {
+    ...ticket,
+    assetNumber: cleaned,
+    updatedAt: nowIso,
+  };
+
+  const fb = getFirebaseClient();
+  if (!fb) {
+    const store = readDemoStore();
+    store.tickets = store.tickets.map((t) =>
+      t.id === ticket.id ? updatedTicket : t
+    );
+    const logEntry: TicketLog = {
+      id: `log-${Date.now()}`,
+      action: "note_added",
+      fromStatus: ticket.status,
+      toStatus: ticket.status,
+      actionBy: actor.email.toLowerCase(),
+      actorName: actor.fullName,
+      note: cleaned
+        ? `บันทึก/แก้ไขเลขครุภัณฑ์เป็น: ${cleaned}`
+        : "ล้างข้อมูลเลขครุภัณฑ์",
+      createdAt: nowIso,
+    };
+    store.logs[ticket.id] = [logEntry, ...(store.logs[ticket.id] ?? [])];
+    writeDemoStore(store);
+    return updatedTicket;
+  }
+
+  await updateDoc(doc(fb.db, "tickets", ticket.id), {
+    assetNumber: cleaned,
+    updatedAt: nowIso,
+  });
+  await addDoc(collection(fb.db, "tickets", ticket.id, "logs"), {
+    action: "note_added",
+    fromStatus: ticket.status,
+    toStatus: ticket.status,
+    actionBy: actor.email.toLowerCase(),
+    actorName: actor.fullName,
+    note: cleaned
+      ? `บันทึก/แก้ไขเลขครุภัณฑ์เป็น: ${cleaned}`
+      : "ล้างข้อมูลเลขครุภัณฑ์",
+    createdAt: nowIso,
+  });
+  return updatedTicket;
+}
+
 export async function updateTicketStatus(
   ticket: RepairTicket,
   nextStatus: TicketStatus,
@@ -554,10 +608,14 @@ export async function updateTicketStatus(
     note?: string;
     resolutionNote?: string;
     photosAfter?: string[];
+    assetNumber?: string;
   }
 ): Promise<RepairTicket> {
   const nowIso = new Date().toISOString();
   const patch: Partial<RepairTicket> = {
+    ...(options?.assetNumber !== undefined
+      ? { assetNumber: options.assetNumber.trim() || null }
+      : {}),
     status: nextStatus,
     updatedAt: nowIso,
   };

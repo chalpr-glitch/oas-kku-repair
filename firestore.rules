@@ -99,7 +99,7 @@ service cloud.firestore {
         // (ก) ช่างผู้รับผิดชอบตามหมวดหมู่: อัปเดตสถานะซ่อม, รูปหลังซ่อม, อะไหล่ที่ใช้, ลิงก์ใบจัดหา
         || (
           canHandleCategory(resource.data.category)
-          && onlyUpdating(['status', 'assignee', 'photosAfter', 'usedParts', 'procurementId', 'assignedAt', 'completedAt', 'updatedAt'])
+          && onlyUpdating(['status', 'assignee', 'photosAfter', 'usedParts', 'procurementId', 'assetNumber', 'assignedAt', 'completedAt', 'updatedAt'])
         )
         // (ข) สายงานอนุมัติ/พัสดุ/การเงิน: เปลี่ยนสถานะงานเมื่ออนุมัติหรือปฏิเสธใบจัดหา
         || (

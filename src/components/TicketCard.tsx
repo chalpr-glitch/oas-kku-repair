@@ -72,9 +72,9 @@ export function TicketCard({ ticket }: { ticket: RepairTicket }) {
           >
             {category.shortLabel}
           </span>
-          {ticket.asset && (
-            <span className="inline-flex items-center rounded bg-sky-50 border border-sky-200 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-800">
-              ครุภัณฑ์: {ticket.asset.assetCode}
+          {(ticket.assetNumber || ticket.asset?.assetCode) && (
+            <span className="inline-flex items-center rounded-full bg-[#EDF4FF] border border-[#DBEAFE] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#1E3A8A]">
+              ครุภัณฑ์: {ticket.assetNumber || ticket.asset?.assetCode}
             </span>
           )}
           <span className="inline-flex items-center gap-1 text-stone-500">

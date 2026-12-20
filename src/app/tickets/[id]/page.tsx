@@ -37,6 +37,7 @@ import {
   fetchTicketById,
   fetchTicketLogs,
   rateRepairTicket,
+  updateTicketAssetNumber,
   updateTicketStatus,
   uploadTicketPhoto,
 } from "@/lib/repository";
@@ -70,6 +71,8 @@ export default function TicketDetailPage() {
 
   // Technician form states
   const [actionNote, setActionNote] = useState("");
+  const [editAssetNumber, setEditAssetNumber] = useState("");
+  const [savingAssetNumber, setSavingAssetNumber] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [afterPhotos, setAfterPhotos] = useState<
     Array<{ file: File; previewUrl: string }>
@@ -126,6 +129,7 @@ export default function TicketDetailPage() {
       setLogs(l);
       setInventory(inv);
       if (t) {
+        setEditAssetNumber(t.assetNumber || t.asset?.assetCode || "");
         setPrSubject(
           `ขออนุมัติจัดซื้อ/จัดจ้างซ่อมบำรุง ห้อง ${t.location.roomCode} ${t.location.name} (อ้างอิง ${t.ticketNo})`
         );
@@ -528,29 +532,79 @@ export default function TicketDetailPage() {
             </div>
           )}
 
-          {/* Linked Asset Badge (หมายเลขครุภัณฑ์ประจำเครื่อง) */}
-          {ticket.asset && (
-            <div className="pt-3 border-t border-surface-100 flex flex-wrap items-center justify-between gap-2 bg-sky-50/70 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3">
-              <div className="text-xs text-sky-950">
-                <span className="font-semibold">ครุภัณฑ์ประจำเครื่อง:</span>{" "}
-                <span className="font-mono font-bold text-sky-800">
-                  {ticket.asset.assetCode}
-                </span>{" "}
-                — {ticket.asset.name}
-                {ticket.asset.brandModel && (
-                  <span className="text-sky-700">
-                    {" "}
-                    ({ticket.asset.brandModel})
+          {/* Linked Asset Badge & Technician/Admin Asset Number Editor */}
+          {(ticket.asset || ticket.assetNumber || canManageAsTech || isAdminUser(user)) && (
+            <div className="pt-3 border-t border-stone-100 space-y-2.5 bg-[#EDF4FF]/70 -mx-5 sm:-mx-6 px-5 sm:px-6 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-[#1E3A8A]">
+                  <span className="font-semibold">เลขครุภัณฑ์ / รหัสเครื่อง:</span>{" "}
+                  <span className="font-mono font-bold text-[#1E1F24]">
+                    {ticket.assetNumber || ticket.asset?.assetCode || "รอช่างตรวจสอบ"}
                   </span>
+                  {ticket.asset && (
+                    <>
+                      {" "}
+                      — {ticket.asset.name}
+                      {ticket.asset.brandModel && (
+                        <span className="text-[#1E40AF]">
+                          {" "}
+                          ({ticket.asset.brandModel})
+                        </span>
+                      )}
+                    </>
+                  )}
+                </div>
+                {ticket.asset && !ticket.asset.id.startsWith("MANUAL-") && (
+                  <Link
+                    href={`/assets/${ticket.asset.id}`}
+                    className="rounded-full border border-[#DBEAFE] bg-white px-3 py-1 text-xs font-semibold text-[#1E3A8A] hover:bg-stone-50"
+                  >
+                    ดูประวัติซ่อมเครื่องนี้ →
+                  </Link>
                 )}
               </div>
-              {!ticket.asset.id.startsWith("MANUAL-") && (
-                <Link
-                  href={`/assets/${ticket.asset.id}`}
-                  className="rounded-lg border border-sky-200 bg-white px-2.5 py-1 text-xs font-semibold text-sky-800 hover:bg-sky-100"
-                >
-                  ดูประวัติซ่อมเครื่องนี้ →
-                </Link>
+
+              {(canManageAsTech || isAdminUser(user)) && user && (
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <input
+                    type="text"
+                    aria-label="แก้ไขเลขครุภัณฑ์ / รหัสเครื่อง"
+                    value={editAssetNumber}
+                    onChange={(e) => setEditAssetNumber(e.target.value)}
+                    placeholder="กรอก/แก้ไขเลขครุภัณฑ์ เช่น 7440-001-0012/65"
+                    className="flex-1 rounded-full border border-[#DBEAFE] bg-white px-3.5 py-1.5 text-xs font-mono text-stone-900 focus:outline-none focus:ring-2 focus:ring-[#222428]"
+                  />
+                  <button
+                    type="button"
+                    disabled={savingAssetNumber}
+                    onClick={async () => {
+                      if (!ticket || !user || savingAssetNumber) return;
+                      setSavingAssetNumber(true);
+                      setActionError(null);
+                      try {
+                        const updated = await updateTicketAssetNumber(
+                          ticket,
+                          editAssetNumber,
+                          user
+                        );
+                        setTicket(updated);
+                        const latestLogs = await fetchTicketLogs(ticket.id);
+                        setLogs(latestLogs);
+                      } catch (err) {
+                        setActionError(
+                          err instanceof Error
+                            ? err.message
+                            : "ไม่สามารถบันทึกเลขครุภัณฑ์ได้"
+                        );
+                      } finally {
+                        setSavingAssetNumber(false);
+                      }
+                    }}
+                    className="rounded-full bg-[#222428] text-white px-4 py-1.5 text-xs font-semibold hover:bg-[#1E1F24] disabled:opacity-60 transition-colors shrink-0"
+                  >
+                    {savingAssetNumber ? "กำลังบันทึก..." : "บันทึกเลขครุภัณฑ์"}
+                  </button>
+                </div>
               )}
             </div>
           )}
